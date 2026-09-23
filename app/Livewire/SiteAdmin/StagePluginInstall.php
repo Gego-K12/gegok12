@@ -136,7 +136,10 @@ class StagePluginInstall extends Component
         ];
 
         if ($this->source_type === 'git') {
-            $rules['git_url'] = 'required|url';
+            // Accepts both URL-style (https://, git://, ssh://) and the
+            // SCP-like shorthand (git@host:org/repo.git) git actually uses --
+            // the plain `url` rule rejects that second, very common form.
+            $rules['git_url'] = ['required', 'string', 'regex:/^(?:(?:https?|git|ssh):\/\/\S+|[\w.-]+@[\w.-]+:\S+)$/i'];
         } else {
             $rules['zip'] = 'required|file|mimes:zip|max:51200';
         }

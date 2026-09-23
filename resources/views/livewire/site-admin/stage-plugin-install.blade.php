@@ -9,8 +9,8 @@
             <div class="my-3">
                 <label class="tw-form-label">Source</label>
                 <div class="flex gap-4 mt-1">
-                    <label class="flex items-center"><input type="radio" wire:model="source_type" value="git" class="mr-1"> Git URL</label>
-                    <label class="flex items-center"><input type="radio" wire:model="source_type" value="zip" class="mr-1"> Zip upload</label>
+                    <label class="flex items-center"><input type="radio" wire:model.live="source_type" value="git" class="mr-1"> Git URL</label>
+                    <label class="flex items-center"><input type="radio" wire:model.live="source_type" value="zip" class="mr-1"> Zip upload</label>
                 </div>
             </div>
 

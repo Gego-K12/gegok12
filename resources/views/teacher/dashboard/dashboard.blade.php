@@ -279,7 +279,7 @@
                     {{-- @if(config('gquiz.enabled', false)) --}}
 
                      <!-- new -->
-                    <livewire:timetable.dashboard-timetable-teacher />
+                    {{-- <livewire:timetable.dashboard-timetable-teacher /> --}}
                     
 
                    

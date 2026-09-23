@@ -1,7 +1,7 @@
 <form>
 <div class="w-full px-1 my-2 bg-white">
 
-   <!--  <div class="flex items-center justify-between">
+     {{--<div class="flex items-center justify-between">
                     <h1 class="text-gray-800 px-3 font-semibold text-xl py-2 pb-3">Teacher Timetable</h1>
                         <div class="flex  items-center mt-3">
                             <select class="tw-form-control w-full" id="class_teacher_id" wire:model="teacher_id"  name="class_teacher_id" >
@@ -15,7 +15,7 @@
                             @endif
                         </div>
                         
-                </div> -->
+                </div> --}}
 
 <div class="relative" id="div-print">    
     <form>
@@ -68,7 +68,7 @@
         @endphp
 
     
-         @if(count($Monday)>0)
+         @if(!empty($Monday))
 
          @php
 
@@ -130,7 +130,7 @@
         @endphp
 
     
-         @if(count($Tuesday)>0)
+         @if(!empty($Tuesday))
 
            @php
 
@@ -189,7 +189,7 @@
         @endphp
 
     
-         @if(count($Wednesday)>0)
+         @if(!empty($Wednesday))
 
 
           @php
@@ -250,7 +250,7 @@
         @endphp
 
     
-         @if(count($Thursday)>0)
+         @if(!empty($Thursday))
 
 
           @php
@@ -311,7 +311,7 @@
         @endphp
 
     
-         @if(count($Friday)>0)
+         @if(!empty($Friday))
 
 
           @php

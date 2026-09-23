@@ -538,7 +538,16 @@ class AdmissionForm extends Component
 
     public function nextStep()
     {
-        $this->validate($this->rules());
+        $rules = $this->rules();
+
+        // A step with nothing to validate (e.g. Additional Info when no
+        // custom fields are configured for admissions) has nothing to
+        // check -- calling validate() with an empty rule set throws
+        // Livewire's MissingRulesException instead of just passing.
+        if (! empty($rules)) {
+            $this->validate($rules);
+        }
+
         $this->currentStep++;
     }
 

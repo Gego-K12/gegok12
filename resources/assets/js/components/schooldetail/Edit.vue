@@ -200,62 +200,6 @@
                 </div>
             </div>
 
-            <div class="flex flex-col lg:flex-row">
-                <div class="tw-form-group w-full lg:w-1/3">
-                    <div class="lg:mr-8 md:mr-8">
-                        <div class="mb-2">
-                            <label for="admission_open" class="tw-form-label">Admission Open Status<span class="text-red-500">*</span></label>
-                        </div>
-                        <div class="w-full lg:w-3/4 my-2">
-                            <label class='toggle-label'>
-                                <input type='checkbox' v-model="admission_open" id="admission_open" @click="checkStatus($event)">
-                                <span class='back'>
-                                    <span class='toggle'></span>
-                                    <span class='label on'>ON</span>
-                                    <span class='label off'>OFF</span> 
-                                </span>
-                            </label>
-                        </div>
-                        <span v-if="errors.admission_open" class="text-red-500 text-xs font-semibold">{{errors.admission_open[0]}}</span>
-                    </div>
-                </div>
-                
-                <input type="hidden" name="admission_open" :value="this.admission_open">
-                <input type="hidden" name="admission_close_message" :value="this.admission_close_message">
-                <input type="hidden" name="admission_close_on" :value="this.admission_close_on">
-
-                <div class="tw-form-group w-full lg:w-1/3">
-                    <div class="lg:mr-8 md:mr-8">
-                        <div class="mb-2">
-                            <label for="admission_close_message" class="tw-form-label">Admission Closed Message<span class="text-red-500">*</span></label>
-                        </div>
-                        <div class="w-full lg:w-3/4 my-2">
-                            <textarea type="textarea" name="admission_close_message" v-model="admission_close_message" id="admission_close_message" class="tw-form-control w-full" placeholder="Admission Closed Message"></textarea>
-                        </div>
-                        <span v-if="errors.admission_close_message" class="text-red-500 text-xs font-semibold">{{errors.admission_close_message[0]}}</span>
-                    </div>
-                </div>
-                <div class="tw-form-group w-full lg:w-1/3">
-                    <div class="lg:mr-8 md:mr-8">
-                        <div class="mb-2">
-                            <label for="admission_close_on" class="tw-form-label">Admission Closes On<span class="text-red-500">*</span></label>
-                        </div>
-                        <div class="mb-2 flex items-center relative">
-                            <VueDatePicker
-                              v-model="admission_close_on"
-                              format="dd-MM-yyyy HH:mm:ss"
-                              model-type="format"
-                              :enable-time-picker="true"
-                              :is-24="true"
-                              :auto-apply="true"
-                              input-class-name="w-full rounded"
-                            />
-                            </div>
-                        <span v-if="errors.admission_close_on" class="text-red-500 text-xs font-semibold">{{errors.admission_close_on[0]}}</span>
-                    </div>
-                </div>
-            </div>
-
                 <div class="py-3">
                     <a href="#" dusk="submit-btn" class="btn btn-primary submit-btn" @click="updateDetails()">Submit</a>
                     <a href="#" class="btn btn-reset reset-btn" @click="resetForm()">Reset</a>
@@ -294,9 +238,6 @@
                 city_id:'',
                 pincode:'',
                 website:'',
-                admission_open:'',
-                admission_close_message:'',
-                admission_close_on:'',
                 countrylist:[],
                 statelist:[],
                 citylist:[],
@@ -335,28 +276,11 @@
                     this.city_id                    = this.details.city_id;
                     this.pincode                    = this.details.pincode;
                     this.website                    = this.details.website;
-                    this.admission_open             = this.details.admission_open;
-                    this.admission_close_message    = this.details.admission_close_message;
-                    this.admission_close_on         = this.details.admission_close_on;
                     this.name                       = this.details.name;
 
                     this.countrylist                = this.details.countrylist;
                     this.statelist                  = this.details.statelist;
                     this.citylist                   = this.details.citylist;
-                }
-            },
-
-            checkStatus(e)
-            {
-                if(e.target.checked == true)
-                {
-                    this.admission_open = 1;
-                }
-                else if(e.target.checked == false)
-                {
-                    this.admission_open = 0;
-                    this.admission_close_message = '-';
-                    this.admission_close_on = '-';
                 }
             },
 
@@ -381,9 +305,6 @@
                 formData.append('city_id',this.city_id);          
                 formData.append('pincode',this.pincode);
                 formData.append('website',this.website);
-                formData.append('admission_open',this.admission_open);
-                formData.append('admission_close_message',this.admission_close_message);
-                formData.append('admission_close_on',this.admission_close_on);
                 formData.append('address',this.address);
               
                 axios.post('/admin/schooldetails/update/validationUpdate/'+this.school_id,formData).then(response => {              

@@ -66,23 +66,7 @@ class StudentController extends Controller
      */
     public function index()
     {
-        // Default view is all classes filtered to names starting with A --
-        // the list is unpaginated, so an unfiltered load is too heavy.
-        if (count((array) \Request::getQueryString()) == 0) {
-            return redirect(url()->current().'?alphabet=A');
-        }
-
-        $school_id = Auth::user()->school_id;
-        $count = StudentUser::ByRole(6)->where('school_id', $school_id)->where('deleted_at', null)->count();
-        $alphabet = request('alphabet') ? request('alphabet') : '';
-        $query = \Request::getQueryString();
-        $standardLink = SiteHelper::getStandardLinkList($school_id);
-
-        $birthday = request('date_of_birth') != null ? 'true' : false;
-
-        $selected_standard = request('standard') != null ? request('standard') : '';
-
-        return view('/admin/member/index', ['alphabet' => $alphabet, 'query' => $query, 'count' => $count, 'standardLinks' => $standardLink, 'standard' => $selected_standard, 'birthday' => $birthday, 'selected_standard' => $selected_standard]);
+        return view('/admin/member/index');
     }
 
     /**

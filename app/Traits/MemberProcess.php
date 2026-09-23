@@ -236,7 +236,7 @@ trait MemberProcess
 
                 $job_type = $request->job_type;
                 if ($job_type != '') {
-                    $users = $users->ByJopType($job_type);
+                    $users = $users->ByJobType($job_type);
                 }
             }
             $users = $users->get();
@@ -336,7 +336,7 @@ trait MemberProcess
 
                 $job_type = $request->job_type;
                 if ($job_type != '') {
-                    $users = $users->ByJopType($job_type);
+                    $users = $users->ByJobType($job_type);
                 }
             }
             $users = $users->get();

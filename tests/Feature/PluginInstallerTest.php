@@ -110,7 +110,7 @@ class PluginInstallerTest extends TestCase
      * it wherever prepareZipSource() expects to find the staged upload:
      * storagePath('app/'.source_ref).
      */
-    private function putPluginZipFixture(Plugin $plugin, array $manifestOverrides = []): void
+    private function putPluginZipFixture(Plugin $plugin, array $manifestOverrides = [], bool $includePackageJson = true): void
     {
         $manifest = array_merge([
             'slug' => $plugin->slug,
@@ -128,6 +128,16 @@ class PluginInstallerTest extends TestCase
         $zip = new ZipArchive;
         $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
         $zip->addFromString('plugin.json', json_encode($manifest));
+
+        // Include package.json so npm install/prod are triggered
+        if ($includePackageJson) {
+            $zip->addFromString('package.json', json_encode([
+                'name' => $plugin->composer_package,
+                'version' => $plugin->version,
+                'scripts' => ['build' => 'echo "Building plugin"'],
+            ]));
+        }
+
         $zip->close();
     }
 

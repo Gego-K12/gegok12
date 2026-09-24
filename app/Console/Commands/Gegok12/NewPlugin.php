@@ -190,6 +190,7 @@ class NewPlugin extends Command
         $this->put("{$destination}/readme.md", $this->readme($d));
         $this->put("{$destination}/src/{$d['studly']}ServiceProvider.php", $this->serviceProvider($d));
         $this->put("{$destination}/database/migrations/.gitkeep", '');
+        $this->put("{$destination}/database/seeders/.gitkeep", '');
         $this->put("{$destination}/resources/assets/js/g{$d['slug']}.js", $this->jsFile($d));
 
         foreach ($d['portals'] as $portal) {
@@ -235,15 +236,18 @@ class NewPlugin extends Command
     private function composerJson(array $d): string
     {
         $namespace = "{$d['vendorStudly']}\\\\{$d['studly']}\\\\";
+        $seederNamespace = "{$d['vendorStudly']}\\\\{$d['studly']}\\\\Database\\\\Seeders\\\\";
 
         return <<<JSON
         {
             "name": "{$d['vendor']}/{$d['slug']}",
             "type": "library",
             "version": "{$d['version']}",
+            "description": {$this->jsonString($d['description'])},
             "autoload": {
                 "psr-4": {
-                    "{$namespace}": "src/"
+                    "{$namespace}": "src/",
+                    "{$seederNamespace}": "database/seeders/"
                 }
             },
             "require": {
@@ -301,15 +305,19 @@ class NewPlugin extends Command
             "slug": "{$d['slug']}",
             "name": "{$d['name']}",
             "version": "{$d['version']}",
-            "vendor": "{$d['vendor']}",
             "description": {$description},
             "author_name": {$authorName},
             "author_email": {$authorEmail},
             "license": {$license},
             "thumbnail": {$thumbnail},
             "cover_image": {$coverImage},
+            "repository": "https://github.com/Gego-K12/Plugin-{$d['studly']}",
+            "homepage": "https://github.com/Gego-K12/Plugin-{$d['studly']}",
+            "vendor": "{$d['vendor']}",
+            "namespace": "{$d['vendorStudly']}\\\\{$d['studly']}",
             "composer_package": "{$d['vendor']}/{$d['slug']}",
             "provider_class": "{$d['vendorStudly']}\\\\{$d['studly']}\\\\{$d['studly']}ServiceProvider",
+            "service_provider": "{$d['vendorStudly']}\\\\{$d['studly']}\\\\{$d['studly']}ServiceProvider",
             "portal": [{$portals}]{$extra}
         }
 
@@ -382,21 +390,31 @@ class NewPlugin extends Command
             public function boot()
             {
                 // Publish Migrations
+                // Run: php artisan vendor:publish --tag={$d['slug']}-migrations
                 \$this->publishes([
                     __DIR__.'/../database/migrations/' => database_path('migrations'),
                 ], '{$d['slug']}-migrations');
 
+                // Publish Seeders
+                // Place seeders in database/seeders and run: php artisan db:seed
+                \$this->publishes([
+                    __DIR__.'/../database/seeders/' => database_path('seeders'),
+                ], '{$d['slug']}-seeders');
+
                 // Publish Views
+                // Run: php artisan vendor:publish --tag={$d['slug']}-views
                 \$this->publishes([
                     __DIR__.'/../resources/views' => resource_path('views'),
                 ], '{$d['slug']}-views');
 
                 // Publish Routes — one file per portal
+                // Run: php artisan vendor:publish --tag={$d['slug']}-routes
                 \$this->publishes([
         {$routePublishes}
                 ], '{$d['slug']}-routes');
 
-                // Publish components
+                // Publish assets (JS, CSS, etc.)
+                // Run: php artisan vendor:publish --tag={$d['slug']}-components
                 \$this->publishes([
                     __DIR__.'/../resources/assets/' => resource_path('assets'),
                 ], '{$d['slug']}-components');

@@ -610,10 +610,10 @@ class PluginInstaller
 
     private function runNpmBuild(Plugin $plugin): void
     {
-        $this->runProcess($plugin, ['npm', 'install'], 300);
+        $this->runProcess($plugin, ['npm', 'install'], 600);
         // Laravel Mix, not Vite -- there is no "build" script, "prod" is the
         // production build (package.json:9-10).
-        $this->runProcess($plugin, ['npm', 'run', 'prod'], 300);
+        $this->runProcess($plugin, ['npm', 'run', 'prod'], 600);
     }
 
     private function runMigrations(Plugin $plugin): void

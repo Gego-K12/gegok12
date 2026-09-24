@@ -62,7 +62,6 @@ app.component('example-component', () => import('./components/ExampleComponent.v
 app.component('demo-tab', () => import('./components/demo/Tab.vue').then(m => m.default));
 
 //admission
-app.component('admission-list', () => import('./components/admission/List.vue').then(m => m.default));
 app.component('edit-admission-form', () => import('./components/admission/Edit.vue').then(m => m.default));
 
 
@@ -109,13 +108,10 @@ app.component('create-bulletin', () => import('./components/bulletin/Create.vue'
 
 
 //parent
-app.component('parent-list', () => import('./components/parent/List.vue').then(m => m.default));
 app.component('parent-search-filter', () => import('./components/parent/Filter.vue').then(m => m.default));
 app.component('profile-tab-parent', () => import('./components/parent/profile/ProfileTab.vue').then(m => m.default));
 
 //teacher
-app.component('teacher-list', () => import('./components/teacher/List.vue').then(m => m.default));
-app.component('teacher-filter', () => import('./components/teacher/Filter.vue').then(m => m.default));
 app.component('create-teacher', () => import('./components/teacher/Create.vue').then(m => m.default));
 app.component('profile-tab-teacher', () => import('./components/teacher/profile/ProfileTab.vue').then(m => m.default));
 app.component('edit-teacher', () => import('./components/teacher/Edit.vue').then(m => m.default));
@@ -125,10 +121,6 @@ app.component('add-tab-teacher', () => import('./components/teacher/addTab.vue')
 
 app.component('change-password-teacher', () => import('./components/teacher/ChangePassword.vue').then(m => m.default));
 app.component('change-avatar-teacher', () => import('./components/teacher/ChangeAvatar.vue').then(m => m.default));
-
-//Staff
-app.component('staff-list', () => import('./components/staff/List.vue').then(m => m.default));
-app.component('staff-filter', () => import('./components/staff/Filter.vue').then(m => m.default));
 
 //promotion
 app.component('create-promotion', () => import('./components/promotion/Create.vue').then(m => m.default));
@@ -152,8 +144,6 @@ app.component('edit-discipline', () => import('./components/discipline/Edit.vue'
 //academic
 app.component('standard-setup', () => import('./components/settings/StandardSetup.vue').then(m => m.default));
 app.component('class-tab', () => import('./components/academic/class/classTab.vue').then(m => m.default));
-app.component('create-class', () => import('./components/academic/Create1.vue').then(m => m.default));
-app.component('edit-class', () => import('./components/academic/Edit.vue').then(m => m.default));
 app.component('standardfilter', () => import('./components/academic/Filter.vue').then(m => m.default));
 
 //academic year

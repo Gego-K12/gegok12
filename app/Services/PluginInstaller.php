@@ -610,10 +610,28 @@ class PluginInstaller
 
     private function runNpmBuild(Plugin $plugin): void
     {
+        // Only run npm if the plugin has a package.json (i.e., has assets to build).
+        $pluginPath = $this->basePath("custompackages/{$this->getVendorFromPlugin($plugin)}/{$plugin->slug}");
+        if (! file_exists($pluginPath.'/package.json')) {
+            $plugin->appendLog('No package.json found — skipping npm build.');
+            return;
+        }
+
         $this->runProcess($plugin, ['npm', 'install'], 600);
         // Laravel Mix, not Vite -- there is no "build" script, "prod" is the
         // production build (package.json:9-10).
         $this->runProcess($plugin, ['npm', 'run', 'prod'], 600);
+    }
+
+    private function getVendorFromPlugin(Plugin $plugin): string
+    {
+        $pluginPath = $this->basePath("custompackages/*/{$plugin->slug}");
+        foreach (glob($pluginPath, GLOB_ONLYDIR) ?: [] as $dir) {
+            if (file_exists($dir.'/plugin.json')) {
+                return basename(dirname($dir));
+            }
+        }
+        return 'gegok12'; // fallback
     }
 
     private function runMigrations(Plugin $plugin): void

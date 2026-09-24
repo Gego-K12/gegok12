@@ -49,6 +49,10 @@
                                 <a href="#" wire:click.prevent="uninstall({{ $plugin->id }})"
                                    onclick="return confirm('Uninstall {{ $plugin->name }}? Its code will be removed (composer remove, routes/menu un-wired). Its own database tables and data will NOT be touched.')"
                                    class="text-red-700 text-xs font-semibold">Uninstall</a>
+                            @elseif(in_array($plugin->status, ['failed', 'staged', 'uninstalled']))
+                                <a href="#" wire:click.prevent="delete({{ $plugin->id }})"
+                                   onclick="return confirm('Delete {{ $plugin->name }}? This will remove the plugin record entirely.')"
+                                   class="text-red-700 text-xs font-semibold">Delete</a>
                             @endif
                         </td>
                         <td class="py-2 px-2">

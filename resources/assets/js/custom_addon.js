@@ -1,4 +1,5 @@
 import { registerAlumni } from './galumni'
+import { registerHelloTeacher } from './ghello-teacher'
 import { registerIncomeExpense } from './gincome-expense'
 import { registerCertificate } from './gcertificate'
 import { registerChat } from './gchat'
@@ -16,6 +17,8 @@ import { registerExam } from './gexam'
 // later you can import:
 
 export default function registerCustomAddon(app) {
+
+    registerHelloTeacher(app)
 
     registerIncomeExpense(app)
 

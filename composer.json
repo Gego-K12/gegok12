@@ -146,10 +146,6 @@
         {
             "type": "path",
             "url": "custompackages/gegok12/income-expense"
-        },
-        {
-            "type": "path",
-            "url": "custompackages/gegok12/hello-teacher"
         }
     ]
 }

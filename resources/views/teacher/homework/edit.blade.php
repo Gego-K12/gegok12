@@ -9,6 +9,6 @@
 	      	<span class="mx-3">Edit Home Work</span>
 	    </h1>
 	    @include('partials.message')
-	    <edit-homework url="{{ url('/') }}" id="{{ $homework->id }}" mode="teacher"></edit-homework>  
+	    @livewire('teacher.homework.homework-form', ['id' => $homework->id])
 	</div>
 @endsection

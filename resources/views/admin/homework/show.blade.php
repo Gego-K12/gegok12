@@ -9,6 +9,6 @@
 	      	<span class="mx-3">Show Home Work</span>
 	    </h1>
 	    @include('partials.message')
-	    <show-homework url="{{ url('/') }}" id="{{ $homework->id }}" mode="admin"></show-homework>  
+	    @livewire('admin.homework.homework-show', ['id' => $homework->id])
 	</div>
 @endsection

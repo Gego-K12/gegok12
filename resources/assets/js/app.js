@@ -100,10 +100,6 @@ app.component('create-medical-history', () => import('./components/student/Creat
 
 app.component('change-password-student', () => import('./components/student/ChangePassword.vue').then(m => m.default));
 
-//Bulletin
-app.component('create-bulletin', () => import('./components/bulletin/Create.vue').then(m => m.default));
-
-
 
 
 
@@ -160,13 +156,6 @@ app.component('add-subjects', () => import('./components/subject/Create.vue').th
 app.component('edit-subjects', () => import('./components/subject/Edit.vue').then(m => m.default));
 
 
-
-//Homework
-app.component('create-homework', () => import('./components/homework/Create.vue').then(m => m.default));
-app.component('edit-homework', () => import('./components/homework/Edit.vue').then(m => m.default));
-app.component('show-homework', () => import('./components/homework/Show.vue').then(m => m.default));
-app.component('home-work-list', () => import('./components/homework/List.vue').then(m => m.default));
-app.component('list-tab-homework', () => import('./components/homework/approvedhomework/listTab.vue').then(m => m.default));
 
 //Notice Board
 app.component('create-circular', () => import('./components/noticeboard/Create.vue').then(m => m.default));
@@ -419,3 +408,61 @@ app.component('PickList', PickList);
 app.use(PrimeVue)
 
 app.mount('#app');
+
+// Used by the Livewire class-quick-tabs Attendance tab (a plain Alpine
+// x-init/wire:ignore chart, not a Vue component) -- highcharts is loaded
+// lazily so it doesn't add weight to pages that never show a chart.
+window.renderClassAttendanceChart = function (elementId, data) {
+    const el = document.getElementById(elementId);
+    if (! el) {
+        return;
+    }
+
+    import('highcharts').then(({ default: Highcharts }) => {
+        Highcharts.chart(elementId, {
+            chart: { type: 'column' },
+            credits: { enabled: false },
+            plotOptions: { column: { stacking: 'percent' } },
+            legend: { enabled: false },
+            title: { text: 'Attendance Trend' },
+            xAxis: { title: {}, categories: data.dates },
+            yAxis: [{
+                min: 0,
+                allowDecimals: false,
+                title: { text: '' },
+                labels: { enabled: false },
+            }],
+            tooltip: {
+                shared: true,
+                useHTML: true,
+                headerFormat: '{point.x}<table>',
+                pointFormat: '<tr><td><b>{series.userOptions.stack}</b><span style="color: {series.color}"> ({series.name})</span> : </td>'
+                    + '<td style="text-align: right"><b>{point.y}</b></td></tr>',
+                footerFormat: '</table>',
+                backgroundColor: '#fad5c0',
+            },
+            series: [
+                { name: 'Present', color: '#82f5b6', data: data.forenoon_present, stack: 'Forenoon' },
+                { name: 'Absent', color: '#f56c7c', data: data.forenoon_absent, stack: 'Forenoon' },
+                { name: 'Present', color: '#82f5b6', data: data.afternoon_present, stack: 'Afternoon' },
+                { name: 'Absent', color: '#f56c7c', data: data.afternoon_absent, stack: 'Afternoon' },
+            ],
+        });
+    });
+};
+
+// Used by Livewire forms (e.g. the Homework form's Description field) that need
+// the same Quill editor the legacy Vue forms use, via a plain Alpine x-init on
+// a wire:ignore'd element -- loaded lazily so Quill doesn't weigh down every
+// page that never shows a rich-text field.
+window.renderQuillEditor = function (element, initialHtml, onChange) {
+    Promise.all([import('quill'), import('quill/dist/quill.snow.css')]).then(([{ default: Quill }]) => {
+        const quill = new Quill(element, { theme: 'snow' });
+
+        if (initialHtml) {
+            quill.clipboard.dangerouslyPasteHTML(initialHtml);
+        }
+
+        quill.on('text-change', () => onChange(quill.root.innerHTML));
+    });
+};

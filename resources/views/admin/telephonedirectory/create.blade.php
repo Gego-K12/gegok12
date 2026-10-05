@@ -9,6 +9,6 @@
       	<span class="mx-3">Add Phone Number</span>
     </h1>
     @include('partials.message')
-    <add-phone-number url="{{ url('/') }}" mode="admin"></add-phone-number>
+    @livewire('admin.telephonedirectory.telephonedirectory-form')
 </div>
 @endsection

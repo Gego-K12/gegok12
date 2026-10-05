@@ -11,12 +11,8 @@ use App\Events\Notification\SingleNotificationEvent;
 use App\Events\SinglePushEvent;
 use App\Helpers\SiteHelper;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\DisciplineRequest;
-use App\Http\Resources\API\Teacher\Studentlist as StudentlistResource;
-use App\Http\Resources\Teacherlist as TeacherlistResource;
 use App\Models\Discipline;
 use App\Models\StandardLink;
-use App\Models\StudentAcademic;
 use App\Models\User;
 use App\Traits\Common;
 use App\Traits\LogActivity;
@@ -70,100 +66,10 @@ class DisciplineController extends Controller
      *
      * @return Response
      */
-    public function list()
-    {
-        //
-        $array = [];
-
-        $teachers = User::where([['school_id', Auth::user()->school_id], ['usergroup_id', 5]])->get();
-        $teacherlist = TeacherlistResource::collection($teachers);
-
-        $array['teacherlist'] = $teacherlist;
-
-        return $array;
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return Response
-     */
     public function create()
     {
         //
-        $ref_name = Request('ref_name') ? Request('ref_name') : '';
-
-        return view('/admin/discipline/create', ['ref_name' => $ref_name]);
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  Request  $request
-     * @return Response
-     */
-    public function store(DisciplineRequest $request)
-    {
-        //
-        try {
-            $academic_year = SiteHelper::getAcademicYear(Auth::user()->school_id);
-            $student = User::where('name', $request->ref_name)->first();
-
-            $discipline = new Discipline;
-
-            $discipline->school_id = Auth::user()->school_id;
-            $discipline->academic_year_id = $academic_year->id;
-            $discipline->user_id = $student->id;
-            $discipline->incident_date = date('Y-m-d H:i:s', strtotime($request->incident_date));
-            $discipline->reported_by = $request->teacher_id;
-            $discipline->incident_detail = $request->incident_detail;
-            $discipline->action_taken = $request->action_taken;
-            $discipline->notify_parents = $request->notify_parents;
-            $discipline->type = 'discipline';
-
-            $file = $request->file('attachments');
-            if ($file) {
-                $folder = Auth::user()->school->slug.'/uploads/admin/discipline';
-                $attachments = $this->uploadFile($folder, $file);
-            }
-            $discipline->attachments = $attachments;
-
-            $discipline->save();
-
-            if ($discipline->notify_parents == '1') {
-                foreach ($student->parents as $parent) {
-                    $array = [];
-
-                    $array['school_id'] = $discipline->school_id;
-                    $array['user_id'] = $parent->userParent->id;
-                    $array['message'] = 'New Discipline Complaint Received';
-                    $array['type'] = 'discipline';
-
-                    event(new SinglePushEvent($array));
-                }
-
-                $data = [];
-
-                $data['user'] = $student;
-                $data['details'] = trans('notification.discipline_add_success_msg');
-
-                event(new SingleNotificationEvent($data));
-            }
-
-            $ip = $this->getRequestIP();
-            $this->doActivityLog(
-                $discipline,
-                Auth::user(),
-                ['ip' => $ip, 'details' => $_SERVER['HTTP_USER_AGENT']],
-                LOGNAME_ADD_DISCIPLINE,
-                trans('messages.add_success_msg', ['module' => 'Discipline'])
-            );
-
-            $res['success'] = trans('messages.add_success_msg', ['module' => 'Discipline']);
-
-            return $res;
-        } catch (Exception $e) {
-        }
+        return view('/admin/discipline/create');
     }
 
     /**
@@ -181,44 +87,6 @@ class DisciplineController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
-     *
-     * @return Response
-     */
-    public function editlist($id)
-    {
-        //
-        $array = [];
-
-        $academic_year = SiteHelper::getAcademicYear(Auth::user()->school_id);
-        $standardLinklist = StandardLink::with('standard', 'section')->where('school_id', Auth::user()->school_id)->get();
-        $studentAcademic = StudentAcademic::where([['school_id', Auth::user()->school_id], ['academic_year_id', $academic_year->id]])->get();
-        $studentlist = StudentlistResource::collection($studentAcademic)->groupBy('standardLink_id');
-        $teachers = User::where([['school_id', Auth::user()->school_id], ['usergroup_id', 5]])->get();
-        $teacherlist = TeacherlistResource::collection($teachers);
-
-        $discipline = Discipline::where('id', $id)->first();
-
-        $student = StudentAcademic::where('user_id', $discipline->user_id)->first();
-
-        $array['standardlink_id'] = $student->standardLink_id;
-        $array['student_id'] = $discipline->user_id;
-        $array['incident_date'] = date('d-m-Y H:i:s', strtotime($discipline->incident_date));
-        $array['teacher_id'] = $discipline->reported_by;
-        $array['incident_detail'] = $discipline->incident_detail;
-        $array['response'] = $discipline->response;
-        $array['action_taken'] = $discipline->action_taken;
-        $array['attachments'] = $discipline->attachments == null ? '' : $discipline->AttachmentPath;
-        $array['notify_parents'] = $discipline->notify_parents;
-        $array['is_seen'] = $discipline->is_seen;
-        $array['standardLinklist'] = $standardLinklist;
-        $array['studentlist'] = $studentlist;
-        $array['teacherlist'] = $teacherlist;
-
-        return $array;
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
      * @param  int  $id
@@ -230,73 +98,6 @@ class DisciplineController extends Controller
         $discipline = Discipline::where('id', $id)->first();
 
         return view('/admin/discipline/edit', ['discipline' => $discipline]);
-    }
-
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  Request  $request
-     * @param  int  $id
-     * @return Response
-     */
-    public function update(DisciplineRequest $request, $id)
-    {
-        //
-        try {
-            $discipline = Discipline::where('id', $id)->first();
-
-            $discipline->user_id = $request->student_id;
-            $discipline->incident_date = date('Y-m-d H:i:s', strtotime($request->incident_date));
-            $discipline->reported_by = $request->teacher_id;
-            $discipline->incident_detail = $request->incident_detail;
-            $discipline->action_taken = $request->action_taken;
-            $discipline->notify_parents = $request->notify_parents;
-
-            $file = $request->file('attachments');
-            if ($file) {
-                $folder = Auth::user()->school->slug.'/uploads/admin/discipline';
-                $attachments = $this->uploadFile($folder, $file);
-                $discipline->attachments = $attachments;
-            }
-            // $discipline->attachments = $attachments;
-
-            $discipline->save();
-
-            if ($discipline->notify_parents == 1) {
-                $student = User::where('id', $request->student_id)->first();
-                foreach ($student->parents as $parent) {
-                    $array = [];
-
-                    $array['school_id'] = $discipline->school_id;
-                    $array['user_id'] = $parent->userParent->id;
-                    $array['message'] = 'Discipline Complaint Updated';
-                    $array['type'] = 'discipline';
-
-                    event(new SinglePushEvent($array));
-                }
-
-                $data = [];
-
-                $data['user'] = $student;
-                $data['details'] = trans('notification.discipline_update_success_msg');
-
-                event(new SingleNotificationEvent($data));
-            }
-
-            $ip = $this->getRequestIP();
-            $this->doActivityLog(
-                $discipline,
-                Auth::user(),
-                ['ip' => $ip, 'details' => $_SERVER['HTTP_USER_AGENT']],
-                LOGNAME_EDIT_DISCIPLINE,
-                trans('messages.update_success_msg', ['module' => 'Discipline'])
-            );
-
-            $res['success'] = trans('messages.update_success_msg', ['module' => 'Discipline']);
-
-            return $res;
-        } catch (Exception $e) {
-        }
     }
 
     public function updateStatus(Request $request, $id)

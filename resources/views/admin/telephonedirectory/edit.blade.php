@@ -9,6 +9,6 @@
       	<span class="mx-3">Edit Phone Numbers</span>
     </h1>
     @include('partials.message')
-    <edit-phone-number  id="{{ $telephonedirectory->id }}" url="{{ url('/') }}" mode="admin"></edit-phone-number>
+    @livewire('admin.telephonedirectory.telephonedirectory-form', ['id' => $telephonedirectory->id])
 </div>
 @endsection

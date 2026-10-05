@@ -32,9 +32,9 @@
           gtransport_enabled: @json(config('gtransport.enabled')),
           gcertificate_enabled: @json(config('gcertificate.enabled')),
           gtimetable_enabled: @json(config('gtimetable.enabled')),
-          gvideoroom_enabled: @json(config('gvideoroom.enabled')),
+          gvideoroom_enabled: @json(config('gvideoroom.enabled') && class_exists('Gegok12\Videoroom\Models\VideoConference')),
           galumni_enabled: @json(config('galumni.enabled')),
-          gfee_enabled: @json(config('gfee.enabled'))
+          gfee_enabled: @json(config('gfee.enabled') && class_exists('Gegok12\Fee\Models\Fee') && class_exists('Gegok12\Fee\Models\FeePayment'))
 
        };
     </script>

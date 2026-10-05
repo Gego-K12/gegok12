@@ -259,18 +259,20 @@ Route::group(['namespace' => 'Approval'], function () {
     Route::get('/homework/show/{status}/list', 'HomeWorkController@showList');
     Route::get('/homeworks', 'HomeWorkController@index');
 
-    // add
+    // add -- create/store now handled by the Livewire HomeworkForm component
+    // mounted in resources/views/teacher/homework/create.blade.php; @list
+    // stays (it also backs the class/subject dropdowns for other still-Vue
+    // features).
     Route::get('/homework/list', 'HomeWorkController@list');
     Route::get('/homework/add', 'HomeWorkController@create');
-    Route::post('/homework/add', 'HomeWorkController@store');
 
     // show
     Route::get('/homework/show/{id}', 'HomeWorkController@show');
 
-    // edit
+    // edit -- edit/update now handled by the same Livewire HomeworkForm
+    // component, mounted in resources/views/teacher/homework/edit.blade.php.
     Route::get('/homework/edit/list/{id}', 'HomeWorkController@editList');
     Route::get('/homework/edit/{id}', 'HomeWorkController@edit');
-    Route::post('/homework/edit/{id}', 'HomeWorkController@update');
 
     // delete
     Route::get('/homework/delete/{id}', 'HomeWorkController@destroy');
@@ -432,3 +434,7 @@ Route::get('/notice/list', 'NoticeBoardController@noticelist');
 // Group
 Route::get('groups/{standardLinkId}', 'GroupController@index');
 
+
+if (file_exists(base_path('routes/ghello-teacher-teacher.php'))) {
+    require base_path('routes/ghello-teacher-teacher.php');
+}

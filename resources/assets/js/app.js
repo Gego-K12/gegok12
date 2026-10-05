@@ -133,10 +133,6 @@ app.component('admin-student-attendance-register', () => import('./components/at
 
 
 
-//discipline
-app.component('create-discipline', () => import('./components/discipline/Create.vue').then(m => m.default));
-app.component('edit-discipline', () => import('./components/discipline/Edit.vue').then(m => m.default));
-
 //academic
 app.component('standard-setup', () => import('./components/settings/StandardSetup.vue').then(m => m.default));
 app.component('class-tab', () => import('./components/academic/class/classTab.vue').then(m => m.default));

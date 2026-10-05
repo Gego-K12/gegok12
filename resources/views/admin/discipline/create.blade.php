@@ -13,7 +13,7 @@
          </div>
       </div>
       @include('partials.message')
-      <create-discipline url="{{ url('/') }}" ref_name="{{ $ref_name }}"></create-discipline>
+      @livewire('admin.discipline.discipline-form', ['refName' => request('ref_name', '')])
    </div>
 @endsection
 

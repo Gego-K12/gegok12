@@ -7,17 +7,13 @@
 
 namespace App\Http\Controllers\Teacher;
 
-use App\Helpers\SiteHelper;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\LessonPlan as LessonPlanResource;
 use App\Models\LessonPlan;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Exception;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 use PDF;
 
 class LessonPlanController extends Controller
@@ -30,52 +26,10 @@ class LessonPlanController extends Controller
      *
      * @return Response
      */
-    public function list(Request $request, $status)
-    {
-        //
-        $academic_year = SiteHelper::getAcademicYear(Auth::user()->school_id);
-        if (Auth::user()->hasRole('principal')) {
-            $lessonplan = LessonPlan::with('teacherlink')->whereHas('teacherlink', function ($query) use ($academic_year) {
-                $query->where([
-                    ['school_id', Auth::user()->school_id],
-                    ['academic_year_id', $academic_year->id],
-                ]);
-            })->where('status', $status);
-            if ($request->searches != null) {
-                $lessonplan = LessonPlan::search($request->searches);
-            }
-        } else {
-            $lessonplan = LessonPlan::with('teacherlink')->whereHas('teacherlink', function ($query) use ($academic_year) {
-                $query->where([
-                    ['school_id', Auth::user()->school_id],
-                    ['academic_year_id', $academic_year->id],
-                    ['teacher_id', Auth::id()],
-                ]);
-            })->where('status', $status);
-            if ($request->searches != null) {
-                $lessonplan = LessonPlan::search($request->searches);
-            }
-        }
-        $lessonplan = $lessonplan->get();
-        $lessonplan = LessonPlanResource::collection($lessonplan);
-
-        return $lessonplan;
-    }
-
-    /**
-     * Display a listing of the resource.
-     *
-     * @return Response
-     */
     public function index()
     {
         //
-        if (Auth::user()->hasRole('principal')) {
-            $role = 'principal';
-        }
-        $query = \Request::getQueryString();
-
-        return view('/teacher/lessonplan/index', ['role' => $role, 'query' => $query]);
+        return view('/teacher/lessonplan/index');
     }
 
     /**
@@ -143,43 +97,6 @@ class LessonPlanController extends Controller
             );
 
             return $pdf->download($filename);
-        } catch (Exception $e) {
-        }
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return Response
-     */
-    public function destroy($id)
-    {
-        //
-        try {
-            $lessonplan = LessonPlan::where('id', $id)->first();
-            if (Gate::allows('lessonplan', $lessonplan)) {
-                $lessonplan->status = 'cancel';
-                $lessonplan->save();
-
-                $lessonplan->delete();
-
-                $message = trans('messages.delete_success_msg', ['module' => 'Lesson Plan']);
-
-                $ip = $this->getRequestIP();
-                $this->doActivityLog(
-                    $lessonplan,
-                    Auth::user(),
-                    ['ip' => $ip, 'details' => $_SERVER['HTTP_USER_AGENT']],
-                    LOGNAME_DELETE_LESSON_PLAN,
-                    $message
-                );
-                $res['success'] = $message;
-
-                return $res;
-            } else {
-                abort(403);
-            }
         } catch (Exception $e) {
         }
     }

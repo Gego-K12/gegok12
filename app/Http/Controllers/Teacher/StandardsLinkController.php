@@ -14,14 +14,12 @@ use App\Http\Resources\ClassTeacher as ClassTeacherResource;
 use App\Http\Resources\ClassUpcomingExam as ClassUpcomingExamResource;
 use App\Http\Resources\Fee as FeeResource;
 use App\Http\Resources\FeePayment as FeePaymentResource;
-use App\Http\Resources\Notice as NoticeResource;
 use App\Http\Resources\Timetable as TimetableResource;
 use App\Http\Resources\User as UserResource;
 use App\Models\Events;
 use App\Models\ExamSchedule;
 use App\Models\Fee;
 use App\Models\FeePayment;
-use App\Models\NoticeBoard;
 use App\Models\StandardLink;
 use App\Models\Teacherlink;
 use App\Models\Timetable;
@@ -86,32 +84,6 @@ class StandardsLinkController extends Controller
         } else {
             abort(403);
         }
-    }
-
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return Response
-     */
-    public function showNotice(Request $request)
-    {
-        //
-        $academic_year = SiteHelper::getAcademicYear(Auth::user()->school_id);
-        $notice = NoticeBoard::where([['school_id', Auth::user()->school_id], ['academic_year_id', $academic_year->id]])->where('expire_date', '>=', date('Y-m-d'))->where('status', 1);
-        if (count((array) \Request::getQueryString()) > 0) {
-            if ($request->showExpired == 'true') {
-                $notice = $notice->orWhere('status', 0)->orWhere('expire_date', '<=', date('Y-m-d'));
-            }
-
-            if ($request->standardLink_id != '') {
-                $notice = $notice->where('standardLink_id', $request->standardLink_id);
-            }
-        }
-        $notice = $notice->get();
-        $noticelist = NoticeResource::collection($notice);
-
-        return $noticelist;
     }
 
     /**

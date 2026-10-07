@@ -54,9 +54,8 @@
     </div>
   </div>
   <div class="bg-white shadow border my-3">
-    <div id="add_notice"></div>
-    <div id="add_homework"></div>
     <class-tab url="{{url('/')}}" id="{{ $standardLink->id }}" school_id="{{ $standardLink->school_id }}" mode="teacher" auth_id="{{ \Auth::id() }}"></class-tab>
+    @livewire('teacher.standard-link.class-quick-tabs', ['standardLinkId' => $standardLink->id])
     <div id="class"></div>
     <div id="notes"></div>
   </div>

@@ -13,6 +13,6 @@
          </div>
       </div>
       @include('partials.message')
-      <create-leave url="{{ url('/') }}"></create-leave>
+      @livewire('teacher.leave.leave-form')
    </div>
 @endsection

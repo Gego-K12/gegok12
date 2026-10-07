@@ -82,9 +82,7 @@ class NoticeBoardController extends Controller
      */
     public function index()
     {
-        $query = \Request::getQueryString();
-
-        return view('/admin/noticeboard/index', ['query' => $query]);
+        return view('/admin/noticeboard/index');
     }
 
     /**
@@ -104,9 +102,7 @@ class NoticeBoardController extends Controller
      */
     public function create()
     {
-        $e_date = Carbon::now()->addWeek(1)->format('d-m-Y H:i:s');
-
-        return view('/admin/noticeboard/create', ['e_date' => $e_date]);
+        return view('/admin/noticeboard/create');
     }
 
     /**

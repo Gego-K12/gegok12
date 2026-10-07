@@ -32,7 +32,7 @@
         <span class="class-head-action-label">Id Card</span>
       </a>
 
-      @if(config('gtransport.enabled', false))
+      @if(config('gtransport.enabled', false) && class_exists('Gegok12\Transport\Models\BusPass'))
       <a href="{{ url('/admin/student/buspass/show/'.$standardLink->id) }}" class="class-head-action">
         <span class="class-head-action-icon"><i class="fa-solid fa-bus"></i></span>
         <span class="class-head-action-label">Bus Pass</span>
@@ -70,6 +70,7 @@
   </div>
   <div class="bg-white shadow border my-3">
     <class-tab url="{{url('/')}}" school_id="{{ $standardLink->school_id }}" id="{{ $standardLink->id }}" mode="admin" auth_id="{{ \Auth::id() }}"></class-tab>
+    @livewire('admin.standard-link.class-quick-tabs', ['standardLinkId' => $standardLink->id])
     <div id="class"></div>
     <div id="notes"></div>
   </div>

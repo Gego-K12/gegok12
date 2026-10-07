@@ -27,7 +27,9 @@ $coreMenu = [
         'label' => 'Media Files', 'icon' => 'fa-solid fa-folder-open', 'route' => '#',
         'match' => ['files', 'file', 'magazines', 'magazine', 'videos'], 'hoverClass' => '',
         'children' => [
-            ['label' => 'Files', 'icon' => 'fa-regular fa-file', 'route' => 'admin/files', 'match' => ['files', 'file'], 'hoverClass' => 'hover:font-semibold'],
+            ...(config('gvideoroom.enabled') && class_exists('Gegok12\Videoroom\Models\VideoConference') ? [
+                ['label' => 'Files', 'icon' => 'fa-regular fa-file', 'route' => 'admin/files', 'match' => ['files', 'file'], 'hoverClass' => 'hover:font-semibold'],
+            ] : []),
             ['label' => 'Magazine', 'icon' => 'fa-solid fa-book-open', 'route' => '/admin/magazines', 'match' => ['magazines', 'magazine'], 'hoverClass' => 'hover:font-semibold'],
         ],
     ],

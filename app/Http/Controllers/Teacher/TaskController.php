@@ -11,7 +11,6 @@ use App\Helpers\SiteHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\TaskRequest;
 use App\Http\Resources\Teacher\Studentlist as StudentlistResource;
-use App\Http\Resources\Teacher\Task as TaskResource;
 use App\Http\Resources\Teacher\Teacher as TeacherResource;
 use App\Http\Resources\User as UserResource;
 use App\Models\Task;
@@ -25,7 +24,6 @@ use App\Traits\LogActivity;
 use App\Traits\TodolistProcess;
 use Exception;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -44,31 +42,6 @@ class TaskController extends Controller
     use TodolistProcess;
 
     public function __construct(protected TaskReaderService $taskReader) {}
-
-    /**
-     * Display task list grouped by task flag (API).
-     *
-     * @return Collection
-     */
-    public function showlist(Request $request)
-    {
-        $school_id = Auth::user()->school_id;
-        $academic_year = SiteHelper::getAcademicYear(Auth::user()->school_id);
-
-        $tasks = $this->taskReader->listByType(
-            schoolId: $school_id,
-            academicYearId: $academic_year->id,
-            type: $request->type,
-            userId: Auth::id(),
-            status: $request->status,
-            search: $request->search,
-            orderByIdDesc: true,
-        );
-
-        $tasks = TaskResource::collection($tasks)->groupby('task_flag');
-
-        return $tasks;
-    }
 
     /**
      * Get required data for task create form.

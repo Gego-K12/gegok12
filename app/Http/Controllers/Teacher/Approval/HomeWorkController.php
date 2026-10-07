@@ -11,12 +11,10 @@ use App\Events\Notification\SingleNotificationEvent;
 use App\Events\SinglePushEvent;
 use App\Helpers\SiteHelper;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\HomeworkRequest;
 use App\Http\Resources\Homework as HomeworkResource;
 use App\Http\Resources\StandardLink as StandardLinkResource;
 use App\Http\Resources\Subject as SubjectResource;
 use App\Models\Homework;
-use App\Models\HomeworkApproval;
 use App\Models\StandardLink;
 use App\Models\Teacherlink;
 use App\Models\User;
@@ -85,12 +83,7 @@ class HomeWorkController extends Controller
      */
     public function index()
     {
-        if (Auth::user()->hasRole('principal')) {
-            $role = 'principal';
-        }
-        $query = \Request::getQueryString();
-
-        return view('/teacher/homework/index', ['role' => $role, 'query' => $query]);
+        return view('/teacher/homework/index');
     }
 
     /**
@@ -145,87 +138,6 @@ class HomeWorkController extends Controller
         $standard = \Request::get('standardLink_id') ? \Request::get('standardLink_id') : '';
 
         return view('/teacher/homework/create', ['standard' => $standard]);
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  Request  $request
-     * @return Response
-     */
-    public function store(HomeworkRequest $request)
-    {
-        //
-        try {
-            $school_id = Auth::user()->school_id;
-            $academic_year = SiteHelper::getAcademicYear($school_id);
-
-            $work = new Homework;
-
-            $work->school_id = $school_id;
-            $work->academic_year_id = $academic_year->id;
-            $work->standardLink_id = $request->standardLink_id;
-            $work->subject_id = $request->subject_id;
-            $work->teacher_id = Auth::id();
-            $work->description = $request->description;
-            $work->date = date('Y-m-d', strtotime($request->date));
-            $work->submission_date = date('Y-m-d', strtotime($request->submission_date));
-            $work->status = $request->status;
-
-            $file = $request->file('attachment');
-            if ($file) {
-                $folder = Auth::user()->school->slug.'/homework';
-                $path = $this->uploadFile($folder, $file);
-                $work->attachment = $path;
-            }
-
-            $work->save();
-
-            $homeworkapproval = new HomeworkApproval;
-
-            $admin = User::BySchool(Auth::user()->school_id)->ByRole(3)->first();
-
-            $status_approval = 'approved';
-            if (config('settings.homework_status') == 1) {
-                $status_approval = 'pending';
-            }
-
-            if ($admin->id != Auth::id()) {
-                $homeworkapproval->homework_id = $work->id;
-                $homeworkapproval->status = $status_approval;
-
-                $data = [];
-
-                $data['user'] = $admin;
-                $data['details'] = trans('notification.homework_add_success_msg');
-
-                event(new SingleNotificationEvent($data));
-            } else {
-                $homeworkapproval->homework_id = $work->id;
-                $homeworkapproval->comments = 'Created By Admin';
-                $homeworkapproval->approved_by = Auth::id();
-                $homeworkapproval->approved_at = date('Y-m-d');
-                $homeworkapproval->status = $status_approval;
-            }
-            $homeworkapproval->save();
-
-            $message = trans('messages.add_success_msg', ['module' => 'Homeworks']);
-
-            $ip = $this->getRequestIP();
-            $this->doActivityLog(
-                $work,
-                Auth::user(),
-                ['ip' => $ip, 'details' => $_SERVER['HTTP_USER_AGENT']],
-                LOGNAME_ADD_HOMEWORK,
-                $message
-            );
-
-            $res['success'] = $message;
-
-            return $res;
-        } catch (Exception $e) {
-            Log::info($e->getMessage());
-        }
     }
 
     /**
@@ -309,67 +221,6 @@ class HomeWorkController extends Controller
         $array['status'] = $homework->status;
 
         return $array;
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  Request  $request
-     * @return Response
-     */
-    public function update(HomeworkRequest $request, $id)
-    {
-        //
-        try {
-            $work = Homework::where('id', $id)->first();
-
-            $work->standardLink_id = $request->standardLink_id;
-            $work->subject_id = $request->subject_id;
-            $work->teacher_id = Auth::id();
-            $work->description = $request->description;
-            $work->date = date('Y-m-d', strtotime($request->date));
-            $work->submission_date = date('Y-m-d', strtotime($request->submission_date));
-            $work->status = $request->status;
-
-            $file = $request->file('attachment');
-            if ($file) {
-                $folder = Auth::user()->school->slug.'/homework';
-                $path = $this->uploadFile($folder, $file);
-                $work->attachment = $path;
-            } else {
-                $work->attachment = $request->attachment;
-            }
-
-            $work->save();
-
-            $admin = User::BySchool(Auth::user()->school_id)->ByRole(3)->first();
-
-            if ($admin->id != Auth::id()) {
-                $data = [];
-
-                $data['user'] = $admin;
-                $data['details'] = trans('notification.homework_update_success_msg');
-
-                event(new SingleNotificationEvent($data));
-            }
-
-            $message = trans('messages.update_success_msg', ['module' => 'Homeworks']);
-
-            $ip = $this->getRequestIP();
-            $this->doActivityLog(
-                $work,
-                Auth::user(),
-                ['ip' => $ip, 'details' => $_SERVER['HTTP_USER_AGENT']],
-                LOGNAME_EDIT_HOMEWORK,
-                $message
-            );
-
-            $res['success'] = $message;
-
-            return $res;
-        } catch (Exception $e) {
-            Log::info($e->getMessage());
-        }
     }
 
     /**

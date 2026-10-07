@@ -142,16 +142,13 @@ Route::get('/activity', 'ActivityLogController@index');
 // discipline
 // index
 Route::get('/disciplines', 'DisciplineController@index');
-// add
-Route::get('/discipline/list', 'DisciplineController@list');
+// add -- create/store and edit/update now handled by the Livewire
+// DisciplineForm component mounted in resources/views/admin/discipline/*.blade.php.
 Route::get('/discipline/add', 'DisciplineController@create');
-Route::post('/discipline/add', 'DisciplineController@store');
 // show
 Route::get('/discipline/show/{id}', 'DisciplineController@show');
 // edit
-Route::get('/discipline/editlist/{id}', 'DisciplineController@editlist');
 Route::get('/discipline/edit/{id}', 'DisciplineController@edit');
-Route::post('/discipline/edit/{id}', 'DisciplineController@update');
 // delete
 Route::delete('/discipline/delete/{id}', 'DisciplineController@destroy');
 Route::post('/discipline/updateStatus/{id}', 'DisciplineController@updateStatus');
@@ -171,18 +168,16 @@ Route::post('/timetable/edit/{standardLink_id}', [TimetableController::class, 'u
 // index
 Route::get('/phonenumbers', 'TelephoneDirectoryController@index');
 
-// add
-Route::get('/phonenumber/list', 'TelephoneDirectoryController@list');
+// add -- list/create/store and editlist/edit/update now handled by the
+// Livewire TelephoneDirectoryList/TelephoneDirectoryForm components
+// mounted in resources/views/admin/telephonedirectory/*.blade.php.
 Route::get('/phonenumber/add', 'TelephoneDirectoryController@create');
-Route::post('/phonenumber/add', 'TelephoneDirectoryController@store');
 
 // show
 Route::get('/phonenumber/show/{id}', 'TelephoneDirectoryController@show');
 
 // edit
-Route::get('/phonenumber/editlist/{id}', 'TelephoneDirectoryController@editlist');
 Route::get('/phonenumber/edit/{id}', 'TelephoneDirectoryController@edit');
-Route::post('/phonenumber/edit/{id}', 'TelephoneDirectoryController@update');
 
 // delete
 Route::delete('/phonenumber/delete/{id}', 'TelephoneDirectoryController@destroy');
@@ -405,19 +400,20 @@ Route::get('/homeworks', 'Approval\HomeWorkController@index');
 
 Route::post('/homework/status/update', 'Approval\HomeworkApprovalController@update');
 
-// add
+// add -- create/store now handled by the Livewire HomeworkForm component
+// mounted in resources/views/admin/homework/create.blade.php; @list and
+// @editList stay (other still-Vue features read those JSON endpoints).
 Route::get('/homework/list', 'Approval\HomeWorkController@list');
 Route::get('/homework/show/{status}/list', 'Approval\HomeWorkController@showList');
 Route::get('/homework/add', 'Approval\HomeWorkController@create');
-Route::post('/homework/add', 'Approval\HomeWorkController@store');
 
 // show
 Route::get('/homework/show/{id}', 'Approval\HomeWorkController@show');
 
-// edit
+// edit -- edit/update now handled by the same Livewire HomeworkForm
+// component, mounted in resources/views/admin/homework/edit.blade.php.
 Route::get('/homework/edit/list/{id}', 'Approval\HomeWorkController@editList');
 Route::get('/homework/edit/{id}', 'Approval\HomeWorkController@edit');
-Route::post('/homework/edit/{id}', 'Approval\HomeWorkController@update');
 // delete
 Route::delete('/homework/delete/{id}', 'Approval\HomeWorkController@destroy');
 Route::get('/homework/viewers/{id}', 'Approval\HomeWorkController@view');
@@ -486,9 +482,6 @@ Route::get('/getphoto/{event_id}', 'EventGalleryController@getPhoto');
 // magazine
 Route::get('/magazines', 'BulletinsController@index');
 Route::get('/magazine/create', 'BulletinsController@create');
-Route::post('/magazine/create', 'BulletinsController@store');
-Route::get('/magazine/getDate', 'BulletinsController@getDate');
-Route::delete('/magazine/delete/{id}', 'BulletinsController@destroy');
 Route::get('/magazine/download/{id}', 'BulletinsController@downloadattachments');
 
 // reports

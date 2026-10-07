@@ -33,18 +33,18 @@ Route::get( '/assignment/delete/{id}', 'AssignmentController@destroy' );*/
 
 Route::group(['namespace' => 'Approval'], function () {
     // with approval
-    // assignment
+    // assignment -- list/create/store and editlist/update now handled by the
+    // Livewire AssignmentList/AssignmentForm components mounted in
+    // resources/views/teacher/assignment/*.blade.php. `add/list` and
+    // `delete/{id}` stay: they're also used by the video-conference Create
+    // form and the student portal's assignment list, respectively.
     // index
-    Route::get('/assignment/list/{status}', 'AssignmentController@showList');
     Route::get('/assignments', 'AssignmentController@index');
     // add
     Route::get('/assignment/add/list', 'AssignmentController@list');
     Route::get('/assignment/add', 'AssignmentController@create');
-    Route::post('/assignment/add', 'AssignmentController@store');
     // edit
-    Route::get('/assignment/edit/list/{id}', 'AssignmentController@show');
     Route::get('/assignment/edit/{id}', 'AssignmentController@edit');
-    Route::post('/assignment/edit/{id}', 'AssignmentController@update');
     // delete
     Route::get('/assignment/delete/{id}', 'AssignmentController@destroy');
     Route::get('/assignment/viewers/{id}', 'AssignmentController@view');
@@ -74,20 +74,17 @@ Route::post('/assignment/addMarks/{id}', 'StudentAssignmentController@store');
 // edit
 Route::get('/assignment/show/edit/list/{id}', 'StudentAssignmentController@show');
 Route::post('/assignment/editMarks/{id}', 'StudentAssignmentController@update');
-// leave application
-Route::get('/leave/list', 'LeaveController@list');
+// leave application -- list now handled by the Livewire MyLeaveList/
+// LeaveCheckList components mounted in resources/views/teacher/leave/index.blade.php.
 Route::get('/leave/pendingCount', 'LeaveController@pendingCount');
 Route::get('/leaves', 'LeaveController@index');
-// add
-Route::get('/leave/add/list', 'LeaveController@createList');
+// add -- create/store and editlist/update now handled by the Livewire
+// LeaveForm component mounted in resources/views/teacher/leave/*.blade.php.
 Route::get('/leave/add', 'LeaveController@create');
-Route::post('/leave/add', 'LeaveController@store');
 // show
 Route::get('/leave/show/{id}', 'LeaveController@view');
 // edit
-Route::get('/leave/edit/list/{id}', 'LeaveController@show');
 Route::get('/leave/edit/{id}', 'LeaveController@edit');
-Route::post('/leave/edit/{id}', 'LeaveController@update');
 
 // delete
 Route::get('/leave/delete/{id}', 'LeaveController@destroy');
@@ -103,8 +100,8 @@ Route::get('/tasks', 'TaskController@index');
 Route::get('/task/add', 'TaskController@create');
 Route::post('/task/add', 'TaskController@store');
 
-// index
-Route::get('/task/list', 'TaskController@showlist');
+// index -- list now handled directly by the Livewire TaskList component
+// mounted in resources/views/teacher/todolist/index.blade.php.
 Route::post('/task/completed', 'TaskController@changestatus');
 
 // show
@@ -152,10 +149,12 @@ Route::group(['middleware' => ['role:leave_checker']], function () {
     Route::post('/leave/reject/{id}', 'LeaveController@rejectStore');
 });
 
-// lesson-plan
+// lesson-plan -- list now handled by the Livewire LessonPlanList component
+// mounted in resources/views/teacher/lessonplan/index.blade.php (which also
+// handles delete and publish directly, replacing the list()/destroy() AJAX
+// endpoints that backed the old Vue list).
 
 // index
-Route::get('/lessonplan/list/{status}', 'LessonPlanController@list');
 Route::get('/lessonplans', 'LessonPlanController@index');
 
 // show
@@ -164,36 +163,19 @@ Route::get('/lessonplan/show/{id}', 'LessonPlanController@show');
 // print
 Route::get('/lessonplan/print/{id}', 'LessonPlanController@print');
 
-// delete
-Route::get('/lessonplan/delete/{id}', 'LessonPlanController@destroy');
-
-// add
-Route::get('/lessonplan/add/list', 'LessonPlanAddController@addList');
+// add -- the step wizard (addList/stepOne-Four) is now handled directly by
+// the Livewire LessonPlanForm component mounted in create.blade.php/edit.blade.php.
+// publish is likewise now handled directly by the Livewire LessonPlanList
+// component (see resources/views/teacher/lessonplan/index.blade.php).
 Route::get('/lessonplan/add', 'LessonPlanAddController@create');
-Route::post('/lessonplan/add', 'LessonPlanAddController@store');
-Route::post('/lessonplan/add/stepOne', 'LessonPlanAddController@stepOne');
-Route::post('/lessonplan/add/stepTwo/{id}', 'LessonPlanAddController@stepTwo');
-Route::post('/lessonplan/add/stepThree/{id}', 'LessonPlanAddController@stepThree');
-Route::post('/lessonplan/add/stepFour/{id}', 'LessonPlanAddController@stepFour');
-Route::post('lesson-plans/{id}/publish', 'LessonPlanAddController@publish');
 
 // edit
-Route::get('/lessonplan/edit/list/{id}', 'LessonPlanEditController@editList');
 Route::get('/lessonplan/edit/{id}', 'LessonPlanEditController@edit');
-Route::post('/lessonplan/edit/{id}', 'LessonPlanEditController@update');
-Route::post('/lessonplan/edit/stepOne/{id}', 'LessonPlanEditController@stepOne');
-Route::post('/lessonplan/edit/stepTwo/{id}', 'LessonPlanEditController@stepTwo');
-Route::post('/lessonplan/edit/stepThree/{id}', 'LessonPlanEditController@stepThree');
-Route::post('/lessonplan/edit/stepFour/{id}', 'LessonPlanEditController@stepFour');
 
-// lesson-plan-approval
-Route::group(['middleware' => ['role:principal']], function () {
-    // approve
-    Route::post('/lessonplan/approve/{id}', 'LessonPlanApprovalController@approve');
-
-    // reject
-    Route::post('/lessonplan/reject/{id}', 'LessonPlanApprovalController@reject');
-});
+// lesson-plan-approval -- now handled directly by the Livewire
+// LessonPlanApprovalForm component mounted in show_form.blade.php, which
+// re-checks the principal role itself since Livewire actions bypass route
+// middleware.
 
 // standardlinks
 Route::get('/standardLink/list', 'StandardsLinkController@list');
@@ -201,7 +183,6 @@ Route::get('/standardLinks', 'StandardsLinkController@index');
 Route::get('/standardLink/show/{id}', 'StandardsLinkController@show');
 
 // show
-Route::get('/notice/show/list', 'StandardsLinkController@showNotice');
 Route::get('/standardLink/show/timetable/{id}', 'StandardsLinkController@showTimetable');
 Route::get('/standardLink/show/teachers/{id}', 'StandardsLinkController@showTeachers');
 Route::get('/standardLink/show/students/{id}', 'StandardsLinkController@showStudents');
@@ -259,18 +240,20 @@ Route::group(['namespace' => 'Approval'], function () {
     Route::get('/homework/show/{status}/list', 'HomeWorkController@showList');
     Route::get('/homeworks', 'HomeWorkController@index');
 
-    // add
+    // add -- create/store now handled by the Livewire HomeworkForm component
+    // mounted in resources/views/teacher/homework/create.blade.php; @list
+    // stays (it also backs the class/subject dropdowns for other still-Vue
+    // features).
     Route::get('/homework/list', 'HomeWorkController@list');
     Route::get('/homework/add', 'HomeWorkController@create');
-    Route::post('/homework/add', 'HomeWorkController@store');
 
     // show
     Route::get('/homework/show/{id}', 'HomeWorkController@show');
 
-    // edit
+    // edit -- edit/update now handled by the same Livewire HomeworkForm
+    // component, mounted in resources/views/teacher/homework/edit.blade.php.
     Route::get('/homework/edit/list/{id}', 'HomeWorkController@editList');
     Route::get('/homework/edit/{id}', 'HomeWorkController@edit');
-    Route::post('/homework/edit/{id}', 'HomeWorkController@update');
 
     // delete
     Route::get('/homework/delete/{id}', 'HomeWorkController@destroy');
@@ -406,9 +389,8 @@ Route::group(['middleware' => ['role:student_leave_checker']], function () {
     Route::post('/studentLeave/reject/{id}', 'StudentLeaveController@rejectStore');
 });
 
-// noticeboard
-// index
-Route::get('/notice/show/list', 'NoticeBoardController@list');
+// noticeboard -- list now handled by the Livewire NoticeboardList component
+// mounted in resources/views/teacher/noticeboard/index.blade.php.
 Route::get('/notices', 'NoticeBoardController@index');
 
 // Feed
@@ -426,8 +408,6 @@ Route::get('/bankdetails/get/{name}', 'BankDetailController@index');
 Route::post('/bankdetails/add/{name}', 'BankDetailController@store');
 Route::get('/bankdetails/edit/{id}', 'BankDetailController@edit');
 Route::post('/bankdetails/update/{id}', 'BankDetailController@update');
-
-Route::get('/notice/list', 'NoticeBoardController@noticelist');
 
 // Group
 Route::get('groups/{standardLinkId}', 'GroupController@index');

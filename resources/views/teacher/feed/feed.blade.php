@@ -38,7 +38,7 @@
                                         <img src="{{ $anniversary }}" class="w-full rounded h-64">
                                     @else
                                         @if(count($feed->attachment_file ?? []) > 0)
-                                            <slider-image url="{{ url('/') }}" id="{{ $feed->id }}" mode="teacher" left="{{ $leftarrow }}" right="{{ $rightarrow }}"></slider-image>
+                                            @livewire('teacher.feed.feed-image-slider', ['id' => $feed->id], key('feed-slider-'.$feed->id))
                                         @else
                                             <img src="{{ $feed->CoverPath }}" class="w-full rounded h-64">
                                         @endif
@@ -47,9 +47,9 @@
                                         <p class="py-3 font-semibold">{!! htmlspecialchars_decode(nl2br(e($feed->description))) !!}</p>
                                     </div>
                                 </div>
-                                <div> 
-                                    <show-feed url="{{ url('/') }}" id="{{ $feed->id }}" mode="teacher" auth_id="{{ \Auth::id() }}"></show-feed> 
-                                </div>  
+                                <div>
+                                    @livewire('teacher.feed.feed-post-actions', ['id' => $feed->id], key('feed-actions-'.$feed->id))
+                                </div>
                             </div>
                         @endforeach
                     <!-- feed template -->

@@ -164,13 +164,10 @@ app.component('notice-board-list', () => import('./components/noticeboard/List.v
 
 
 //assignment-teacher
-app.component('create-assignment', () => import('./components/assignment/teacher/Create.vue').then(m => m.default));
-app.component('edit-assignment', () => import('./components/assignment/teacher/Edit.vue').then(m => m.default));
 app.component('student-assignment-list', () => import('./components/assignment/teacher/StudentAssignmentList.vue').then(m => m.default));
 
 //assignment
 app.component('assignment-list', () => import('./components/assignment/List.vue').then(m => m.default));
-app.component('list-tab-assignment', () => import('./components/assignment/approvedassignment/listTab.vue').then(m => m.default));
 
 //student assignment
 app.component('assignment-list-student', () => import('./components/assignment/student/List.vue').then(m => m.default));
@@ -181,17 +178,9 @@ app.component('attachment-assignment', () => import('./components/assignment/stu
 app.component('homework-list', () => import('./components/homework/student/List.vue').then(m => m.default));
 app.component('attachment-homework', () => import('./components/homework/student/Attachment.vue').then(m => m.default));
 
-//lesson-plan
-app.component('lesson-plan-list', () => import('./components/lessonplan/List.vue').then(m => m.default));
-app.component('approve-lesson-plan', () => import('./components/lessonplan/Approve.vue').then(m => m.default));
-app.component('list-tab-lesson', () => import('./components/lessonplan/listTab.vue').then(m => m.default));
-app.component('add-tab-lesson', () => import('./components/lessonplan/addTab.vue').then(m => m.default));
 
 
 //leave application
-app.component('leave-teacher-list', () => import('./components/leave/teacher/List.vue').then(m => m.default));
-app.component('create-leave', () => import('./components/leave/teacher/Create.vue').then(m => m.default));
-app.component('edit-leave', () => import('./components/leave/teacher/Edit.vue').then(m => m.default));
 app.component('approve-leave', () => import('./components/leave/teacher/Approve.vue').then(m => m.default));
 app.component('pending-count', () => import('./components/leave/teacher/PendingCount.vue').then(m => m.default));
 

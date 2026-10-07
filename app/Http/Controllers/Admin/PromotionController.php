@@ -93,6 +93,8 @@ class PromotionController extends Controller
             }
         }
 
+        $exam = [];
+
         if (class_exists('Gegok12\Exam\Models\Exam')) {
             $exam = \Gegok12\Exam\Models\Exam::where([
                 ['school_id', Auth::user()->school_id],

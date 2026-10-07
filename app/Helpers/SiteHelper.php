@@ -732,7 +732,7 @@ class SiteHelper
             $non_teacher_ids = array_merge($non_teacher_ids, [12]);
         }
 
-        return Cache::remember($key, env('CACHE_TIME'), function () use ($school_id, $academic_year_id) {
+        return Cache::remember($key, env('CACHE_TIME'), function () use ($school_id, $academic_year_id, $non_teacher_ids) {
             return TeacherUser::whereIn('usergroup_id', $non_teacher_ids)->where('status', 'active')->whereHas('teacherprofile', function ($query) use ($school_id, $academic_year_id) {
                 $query->where([
                     ['school_id', $school_id],

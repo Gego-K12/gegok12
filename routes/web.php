@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
   return redirect()->route('login');
     //return view('welcome');
 });*/
+
 Route::get('/', function () {
     return redirect()->route('login');
 });
@@ -56,7 +57,11 @@ Route::get('/{slug}/admission-form', 'AdmissionController@create');
 
 
 
-if (file_exists(base_path('routes/gfee.php'))) {
+if (file_exists(base_path('routes/ghellow-teacher-admin.php'))) {
+    require base_path('routes/gfee.php');
+}
+
+if (file_exists(base_path('routes/.php'))) {
     require base_path('routes/gfee.php');
 }
 

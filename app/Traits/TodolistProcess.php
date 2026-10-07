@@ -471,7 +471,7 @@ trait TodolistProcess
         try {
             $today = date('Y-m-d H:i:s');
             $task_date = date('Y-m-d H:i:s', strtotime($task->task_date));
-            $snooze_time = Carbon::now()->addSeconds(env('SNOOZE_TIME'))->format('Y-m-d H:i:s');
+            $snooze_time = Carbon::now()->addSeconds((int) env('SNOOZE_TIME'))->format('Y-m-d H:i:s');
 
             if ($today >= $task_date) {
                 if ($task->type == 'class') {

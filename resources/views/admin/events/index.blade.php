@@ -10,7 +10,7 @@
     <div class="relative flex items-center w-8/12 lg:w-1/4 md:w-1/4 justify-end">
         <div class="flex items-center w-full justify-end mx-2">
             <form method="GET" action="{{ url('/admin/events') }}" class="flex items-center w-full justify-end">
-                <select name="standardLink_id" onchange="this.form.submit()" class="tw-form-control w-1/2 mx-2">
+                <select name="standardLink_id" onchange="this.form.submit()" class="tw-form-control w-3/2 mx-2">
                     <option value="" disabled {{ $standard ? '' : 'selected' }}>Select Class</option>
                     @foreach($standardlist as $list)
                     <option value="{{ $list->id }}" {{ (string) $standard === (string) $list->id ? 'selected' : '' }}>{{ $list->standard_section }}</option>

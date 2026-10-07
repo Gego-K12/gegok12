@@ -139,6 +139,12 @@
                                         </a>
 
                                         @if ($list['auth_id'] == $list['created_by'])
+                                            <a href="{{ url('/teacher/task/edit/'.$list['task_id']) }}" title="Edit" class="flex items-center justify-center w-[30px] h-[30px] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100">
+                                                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:14px;height:14px;stroke:#9ca3af;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">
+                                                    <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+                                                </svg>
+                                            </a>
+
                                             <a href="#" wire:click.prevent="deleteTask({{ $list['task_id'] }})" wire:confirm="Do you want to delete this task?" title="Delete" class="flex items-center justify-center w-[30px] h-[30px] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-100">
                                                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:14px;height:14px;stroke:#6b7280;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">
                                                     <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>

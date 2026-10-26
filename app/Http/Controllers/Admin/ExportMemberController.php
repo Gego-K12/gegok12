@@ -7,6 +7,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Helpers\CustomFieldHelper;
 use App\Http\Controllers\Controller;
 use App\Traits\Common;
 use App\Traits\LogActivity;
@@ -118,13 +119,36 @@ class ExportMemberController extends Controller
         $headings = \Session::get('headings');
         $heads = array_values($headings);
 
-        $users = $this->MemberFilter($request, Auth::user()->school_id, 6, 'active');
+        $schoolId = Auth::user()->school_id;
+
+        // "custom_{id}" headings are the school's configured Additional Info
+        // fields (see StudentList::exportableCustomFieldColumns()) -- kept
+        // as their own modal section rather than merged into $default,
+        // since a custom field can share a label (e.g. "Notes") with one of
+        // these fixed profile columns.
+        //
+        // filter() here, not only(): CustomFieldHelper::getFieldsForEntity()
+        // returns an Eloquent Collection, whose only() is overridden to
+        // match model *primary keys* (see Eloquent\Collection::only()), not
+        // the collection's own array keys the way the base Collection's
+        // only() does -- it would silently return nothing for every
+        // "custom_{id}" key.
+        $selectedCustomFields = CustomFieldHelper::getFieldsForEntity('student', $schoolId)
+            ->keyBy(fn ($field) => "custom_{$field->id}")
+            ->filter(fn ($field, $slug) => in_array($slug, $heads, true));
+
+        $users = $this->MemberFilter($request, $schoolId, 6, 'active');
         $csv = Writer::createFromFileObject(new \SplTempFileObject);
 
         $default = ['name', 'email', 'mobile_no', 'parent_name', 'standard', 'gender', 'admission_number', 'EMIS', 'Joining_date', 'caste', 'adhaar', 'blood_group', 'date_of_birth', 'address', 'city', 'state', 'country', 'pincode', 'notes'];
         $result = [];
         $result = array_intersect($default, $heads);
         $result = array_map('ucfirst', $result);
+        // Suffixed rather than left as the bare label: a custom field can
+        // share a label with one of the fixed columns above (this school's
+        // "Notes" custom field does), and two identically-headed CSV
+        // columns would be impossible to tell apart once exported.
+        $result = array_merge($result, $selectedCustomFields->map(fn ($field) => $field->label.' (Additional Info)')->values()->all());
 
         if (count($users) > 0) {
             $csv->insertOne($result);
@@ -192,6 +216,17 @@ class ExportMemberController extends Controller
                 }
                 if (in_array('pincode', $heads)) {
                     $data[] = $user->userprofile->pincode;
+                }
+                if (in_array('notes', $heads)) {
+                    $data[] = $user->userprofile->notes;
+                }
+
+                if ($selectedCustomFields->isNotEmpty()) {
+                    $customValues = CustomFieldHelper::getValues('student', $user->id);
+
+                    foreach ($selectedCustomFields as $field) {
+                        $data[] = optional($customValues->get($field->id))->value;
+                    }
                 }
 
                 $csv->insertOne($data);

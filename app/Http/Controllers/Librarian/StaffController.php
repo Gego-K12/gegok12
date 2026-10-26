@@ -420,16 +420,21 @@ class StaffController extends Controller
     {
 
         $academic = SiteHelper::getAcademicYear(Auth::user()->school_id);
+        $principalSignature = SiteHelper::getPrincipalSignature(Auth::user()->school_id);
+        $schoolLogo = SiteHelper::getSchoolLogo(Auth::user()->school_id);
         $staffs = User::where('school_id', Auth::user()->school_id)->whereIn('usergroup_id', [8, 10, 11, 12, 13])->get();
 
-        return view('/admin/staff/idcard', compact('staffs', 'academic'));
+        return view('/admin/staff/idcard', compact('staffs', 'academic', 'principalSignature', 'schoolLogo'));
     }
 
     public function printidcard()
     {
         $academic = SiteHelper::getAcademicYear(Auth::user()->school_id);
+        $principalSignature = SiteHelper::getPrincipalSignature(Auth::user()->school_id);
+        $schoolLogo = SiteHelper::getSchoolLogo(Auth::user()->school_id);
         $staffs = User::where('school_id', Auth::user()->school_id)->whereIn('usergroup_id', [8, 10, 11, 12, 13])->get();
-        $pdf = PDF::loadView('admin/staff/idcard-print', compact('staffs', 'academic'));
+        $pdf = PDF::loadView('admin/staff/idcard-print', compact('staffs', 'academic', 'principalSignature', 'schoolLogo'))
+            ->setWarnings(false);
 
         return $pdf->stream('result.pdf', ['Attachment' => 0]);
     }
@@ -441,7 +446,12 @@ class StaffController extends Controller
 
         $staffs = User::where('name', $name)->first();
 
-        return view('/admin/staff/showidcard', ['staffs' => $staffs, 'academic' => $academic]);
+        return view('/admin/staff/showidcard', [
+            'staffs' => $staffs,
+            'academic' => $academic,
+            'principalSignature' => SiteHelper::getPrincipalSignature(Auth::user()->school_id),
+            'schoolLogo' => SiteHelper::getSchoolLogo(Auth::user()->school_id),
+        ]);
     }
 
     public function showprintidcard($name)
@@ -449,7 +459,12 @@ class StaffController extends Controller
         $academic = SiteHelper::getAcademicYear(Auth::user()->school_id);
         $staffs = User::where('name', $name)->first();
 
-        $pdf = PDF::loadView('admin/staff/show-idcardprint', ['staffs' => $staffs, 'academic' => $academic]);
+        $pdf = PDF::loadView('admin/staff/show-idcardprint', [
+            'staffs' => $staffs,
+            'academic' => $academic,
+            'principalSignature' => SiteHelper::getPrincipalSignature(Auth::user()->school_id),
+            'schoolLogo' => SiteHelper::getSchoolLogo(Auth::user()->school_id),
+        ])->setWarnings(false);
 
         return $pdf->stream('result.pdf', ['Attachment' => 0]);
     }

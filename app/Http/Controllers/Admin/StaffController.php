@@ -7,8 +7,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Helpers\CustomFieldHelper;
 use App\Helpers\SiteHelper;
 use App\Http\Controllers\Controller;
+use App\Models\CustomField;
 use App\Models\Subscription;
 use App\Models\TeacherProfile;
 use App\Models\User;
@@ -172,7 +174,9 @@ class StaffController extends Controller
     public function show($name)
     {
         //
-        $user = User::where('name', $name)->first();
+        $user = User::where('school_id', Auth::user()->school_id)->where('name', $name)->first();
+
+        abort_unless($user, 404);
 
         return view('/admin/staff/show', ['user' => $user]);
     }
@@ -229,7 +233,7 @@ class StaffController extends Controller
             if (Request('avatar')) {
                 $file = $request->file('avatar');
                 $path = $this->uploadFile(
-                    Auth::user()->school->slug.'/uploads/admin/teacher/avatar',
+                    Auth::user()->school->slug . '/uploads/admin/teacher/avatar',
                     $file
                 );
                 $userprofile->avatar = $path;
@@ -368,16 +372,38 @@ class StaffController extends Controller
         $headings = \Session::get('staff_headings');
         $heads = array_values($headings);
 
-        $users = $this->StaffFilter($request, Auth::user()->school_id, [8, 10, 11, 12, 13]);
+        $schoolId = Auth::user()->school_id;
+        $users = $this->StaffFilter($request, $schoolId, [8, 10, 11, 12, 13]);
         $csv = Writer::createFromFileObject(new \SplTempFileObject);
 
         $default = [
-            'employee_id', 'designation', 'name', 'email', 'mobile_no',
-            'gender', 'Joining_date', 'adhaar', 'blood_group',
-            'date_of_birth', 'address', 'city', 'state', 'country', 'pincode',
+            'employee_id',
+            'designation',
+            'name',
+            'email',
+            'mobile_no',
+            'gender',
+            'Joining_date',
+            'adhaar',
+            'blood_group',
+            'date_of_birth',
+            'address',
+            'city',
+            'state',
+            'country',
+            'pincode',
         ];
 
         $result = array_map('ucfirst', array_intersect($default, $heads));
+
+        // filter(), not only(): CustomFieldHelper::getFieldsForEntity() returns an
+        // Eloquent Collection, whose only() matches model *primary keys*, not the
+        // collection's own array keys -- see the same fix in ExportMemberController.
+        $selectedCustomFields = CustomFieldHelper::getFieldsForEntity('staff', $schoolId)
+            ->keyBy(fn ($field) => "custom_{$field->id}")
+            ->filter(fn ($field, $slug) => in_array($slug, $heads, true));
+
+        $result = array_merge($result, $selectedCustomFields->map(fn ($field) => $field->label.' (Additional Info)')->values()->all());
 
         if (count($users) > 0) {
             $csv->insertOne($result);
@@ -432,13 +458,20 @@ class StaffController extends Controller
                     $data[] = $user->userprofile->pincode;
                 }
 
+                if ($selectedCustomFields->isNotEmpty()) {
+                    $customValues = CustomFieldHelper::getValues('staff', $user->id);
+                    foreach ($selectedCustomFields as $field) {
+                        $data[] = optional($customValues->get($field->id))->value;
+                    }
+                }
+
                 $csv->insertOne($data);
             }
         } else {
             $csv->insertOne(['No Records Found']);
         }
 
-        $csv->output('SP Student Export'.date('_d-m-Y_H:i').'.csv');
+        $csv->output('SP NonTeaching Staff Export' . date('_d-m-Y_H:i') . '.csv');
 
         $message = trans('messages.export_success_msg', ['module' => 'Student']);
         $ip = $this->getRequestIP();
@@ -460,11 +493,13 @@ class StaffController extends Controller
     public function idcard()
     {
         $academic = SiteHelper::getAcademicYear(Auth::user()->school_id);
+        $principalSignature = SiteHelper::getPrincipalSignature(Auth::user()->school_id);
+        $schoolLogo = SiteHelper::getSchoolLogo(Auth::user()->school_id);
         $staffs = User::where('school_id', Auth::user()->school_id)
             ->whereIn('usergroup_id', [8, 10, 11, 12, 13])
             ->get();
 
-        return view('/admin/staff/idcard', compact('staffs', 'academic'));
+        return view('/admin/staff/idcard', compact('staffs', 'academic', 'principalSignature', 'schoolLogo'));
     }
 
     /**
@@ -475,11 +510,19 @@ class StaffController extends Controller
     public function printidcard()
     {
         $academic = SiteHelper::getAcademicYear(Auth::user()->school_id);
+        $principalSignature = SiteHelper::getPrincipalSignature(Auth::user()->school_id);
+        $schoolLogo = SiteHelper::getSchoolLogo(Auth::user()->school_id);
         $staffs = User::where('school_id', Auth::user()->school_id)
             ->whereIn('usergroup_id', [8, 10, 11, 12, 13])
             ->get();
 
-        $pdf = PDF::loadView('admin/staff/idcard-print', compact('staffs', 'academic'));
+        // Disabled only for this PDF: it links the full compiled Tailwind
+        // stylesheet, which DomPDF can't fully parse (flex/grid, custom
+        // properties, modern media queries); with dompdf.show_warnings
+        // enabled app-wide, those harmless parse warnings would otherwise
+        // abort the render entirely.
+        $pdf = PDF::loadView('admin/staff/idcard-print', compact('staffs', 'academic', 'principalSignature', 'schoolLogo'))
+            ->setWarnings(false);
 
         return $pdf->stream('result.pdf', ['Attachment' => 0]);
     }
@@ -498,6 +541,8 @@ class StaffController extends Controller
         return view('/admin/staff/showidcard', [
             'staffs' => $staffs,
             'academic' => $academic,
+            'principalSignature' => SiteHelper::getPrincipalSignature(Auth::user()->school_id),
+            'schoolLogo' => SiteHelper::getSchoolLogo(Auth::user()->school_id),
         ]);
     }
 
@@ -514,8 +559,13 @@ class StaffController extends Controller
 
         $pdf = PDF::loadView(
             'admin/staff/show-idcardprint',
-            ['staffs' => $staffs, 'academic' => $academic]
-        );
+            [
+                'staffs' => $staffs,
+                'academic' => $academic,
+                'principalSignature' => SiteHelper::getPrincipalSignature(Auth::user()->school_id),
+                'schoolLogo' => SiteHelper::getSchoolLogo(Auth::user()->school_id),
+            ]
+        )->setWarnings(false);
 
         return $pdf->stream('result.pdf', ['Attachment' => 0]);
     }

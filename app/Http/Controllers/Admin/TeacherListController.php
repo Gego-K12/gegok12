@@ -88,16 +88,21 @@ class TeacherListController extends Controller
     {
 
         $academic = SiteHelper::getAcademicYear(Auth::user()->school_id);
+        $principalSignature = SiteHelper::getPrincipalSignature(Auth::user()->school_id);
+        $schoolLogo = SiteHelper::getSchoolLogo(Auth::user()->school_id);
         $teachers = User::ByRole(5)->where('school_id', Auth::user()->school_id)->get();
 
-        return view('/admin/teacher/idcard', compact('teachers', 'academic'));
+        return view('/admin/teacher/idcard', compact('teachers', 'academic', 'principalSignature', 'schoolLogo'));
     }
 
     public function printidcard()
     {
         $academic = SiteHelper::getAcademicYear(Auth::user()->school_id);
+        $principalSignature = SiteHelper::getPrincipalSignature(Auth::user()->school_id);
+        $schoolLogo = SiteHelper::getSchoolLogo(Auth::user()->school_id);
         $teachers = User::ByRole(5)->where('school_id', Auth::user()->school_id)->get();
-        $pdf = PDF::loadView('admin/teacher/idcard-print', compact('teachers', 'academic'));
+        $pdf = PDF::loadView('admin/teacher/idcard-print', compact('teachers', 'academic', 'principalSignature', 'schoolLogo'))
+            ->setWarnings(false);
 
         return $pdf->stream('result.pdf', ['Attachment' => 0]);
     }

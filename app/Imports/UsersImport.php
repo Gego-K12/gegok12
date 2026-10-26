@@ -2,9 +2,11 @@
 
 namespace App\Imports;
 
+use App\Helpers\CustomFieldHelper;
 use App\Models\AcademicYear;
 use App\Models\City;
 use App\Models\Country;
+use App\Models\CustomField;
 use App\Models\Qualification;
 use App\Models\Section;
 use App\Models\Standard;
@@ -17,6 +19,7 @@ use App\Traits\RegisterUser;
 use Exception;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Log;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -30,6 +33,11 @@ use Maatwebsite\Excel\Concerns\WithHeadingRow;
  * - Creates students and parents
  * - Resolves class, section, standard links
  * - Maps qualifications, location, transport, siblings
+ * - Saves any school-configured "Additional Info" custom field columns
+ *   (StudentFormatExport appends them as trailing columns on this same
+ *   sheet/row -- a separate sheet was tried first and dropped, since
+ *   keeping a student's data on one row removes any need to match it back
+ *   up with a second sheet)
  * - Uses Common helpers and RegisterUser trait
  */
 class UsersImport implements ToCollection, WithHeadingRow
@@ -45,12 +53,13 @@ class UsersImport implements ToCollection, WithHeadingRow
      * - Creates student user
      * - Creates or links parent user
      * - Handles qualifications, siblings, transport info
+     * - Saves any Additional Info custom field columns present
      *
      * Insert count is stored in session.
      *
      * @return void
      */
-    public function collection(Collection $rows)
+    public function collection(Collection $rows): void
     {
         $school_id = Auth::user()->school_id;
         $academic_year = AcademicYear::where('school_id', $school_id)->where('status', 1)->first();
@@ -59,6 +68,10 @@ class UsersImport implements ToCollection, WithHeadingRow
         $count = $subscription && $subscription->plan
             ? $subscription->plan->no_of_members - $user_count
             : 0;
+
+        $customFields = CustomFieldHelper::getFieldsForEntity('student', $school_id)
+            ->reject(fn (CustomField $field) => $field->field_type === 'file')
+            ->keyBy(fn (CustomField $field) => Str::slug($field->label, '_'));
 
         $insertedcount = 0;
         $skipped_rows = [];
@@ -221,6 +234,8 @@ class UsersImport implements ToCollection, WithHeadingRow
                 $student = $this->CreateUser($student, $school_id, $academic_year->id, $avatar, 6);
                 $this->CreateParent($student->id, $parent, $school_id, 7);
 
+                $this->saveCustomFields($customFields, $row, $student->id, $school_id, $rowIndex);
+
                 $insertedcount++;
             } catch (Exception $e) {
                 // Log full context + trace instead of just the message,
@@ -239,5 +254,45 @@ class UsersImport implements ToCollection, WithHeadingRow
 
         \Session::put('insertedcount', $insertedcount);
         \Session::put('skipped_rows', $skipped_rows);
+    }
+
+    /**
+     * Save the Additional Info custom field columns (keyed by their
+     * slugified label, same as StudentFormatExport writes them, matching
+     * how WithHeadingRow slugs every header before collection() sees it)
+     * present in this same row.
+     *
+     * @param  Collection<string, CustomField>  $customFields
+     */
+    protected function saveCustomFields(Collection $customFields, Collection $row, int $studentId, int $schoolId, int $rowIndex): void
+    {
+        $rowArray = $row->toArray();
+
+        foreach ($customFields as $slug => $field) {
+            if (! array_key_exists($slug, $rowArray)) {
+                continue;
+            }
+
+            $value = $row[$slug];
+
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            $value = $field->field_type === 'checkbox'
+                ? implode(',', array_map('trim', str_getcsv((string) $value)))
+                : trim((string) $value);
+
+            try {
+                CustomFieldHelper::setValue($field->id, 'student', $studentId, $schoolId, $value);
+            } catch (Exception $e) {
+                Log::error('UsersImport: failed to save custom field value', [
+                    'row' => $rowIndex + 2,
+                    'student_id' => $studentId,
+                    'custom_field_id' => $field->id,
+                    'message' => $e->getMessage(),
+                ]);
+            }
+        }
     }
 }

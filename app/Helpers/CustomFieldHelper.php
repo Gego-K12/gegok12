@@ -61,7 +61,7 @@ class CustomFieldHelper
                 'date' => "{$required}|date",
                 'file' => "{$required}|file|max:5120",
                 'checkbox' => $required === 'required' ? 'required|array|min:1' : 'nullable|array',
-                default => "{$required}|string|max:1000",
+                default => "{$required}|string|max:1000|no_html_tags",
             };
 
             if (! in_array($field->field_type, ['file', 'checkbox', 'date']) && $additional = self::resolveAdditionalRule($field, $config)) {

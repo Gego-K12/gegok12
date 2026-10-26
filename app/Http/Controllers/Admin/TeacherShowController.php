@@ -141,7 +141,9 @@ class TeacherShowController extends Controller
     public function show($name)
     {
         //
-        $user = TeacherUser::where('name', $name)->first();
+        $user = TeacherUser::where('school_id', Auth::user()->school_id)->where('name', $name)->first();
+
+        abort_unless($user, 404);
 
         return view('/admin/teacher/show', ['user' => $user]);
     }
@@ -153,7 +155,12 @@ class TeacherShowController extends Controller
 
         $teacher = User::where('name', $name)->first();
 
-        return view('/admin/teacher/showidcard', ['teacher' => $teacher, 'academic' => $academic]);
+        return view('/admin/teacher/showidcard', [
+            'teacher' => $teacher,
+            'academic' => $academic,
+            'principalSignature' => SiteHelper::getPrincipalSignature(Auth::user()->school_id),
+            'schoolLogo' => SiteHelper::getSchoolLogo(Auth::user()->school_id),
+        ]);
     }
 
     public function showprintidcard($name)
@@ -161,7 +168,12 @@ class TeacherShowController extends Controller
         $academic = SiteHelper::getAcademicYear(Auth::user()->school_id);
         $teacher = User::where('name', $name)->first();
 
-        $pdf = PDF::loadView('admin/teacher/show-idcardprint', ['teacher' => $teacher, 'academic' => $academic]);
+        $pdf = PDF::loadView('admin/teacher/show-idcardprint', [
+            'teacher' => $teacher,
+            'academic' => $academic,
+            'principalSignature' => SiteHelper::getPrincipalSignature(Auth::user()->school_id),
+            'schoolLogo' => SiteHelper::getSchoolLogo(Auth::user()->school_id),
+        ])->setWarnings(false);
 
         return $pdf->stream('result.pdf', ['Attachment' => 0]);
     }

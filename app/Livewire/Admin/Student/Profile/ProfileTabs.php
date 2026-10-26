@@ -7,6 +7,7 @@
 
 namespace App\Livewire\Admin\Student\Profile;
 
+use App\Helpers\SiteHelper;
 use Livewire\Component;
 
 /**
@@ -20,6 +21,7 @@ class ProfileTabs extends Component
 {
     public const TABS = [
         'overview' => 'admin.student.profile.overview',
+        'additional' => 'admin.student.profile.additional-info',
         'timeline' => 'admin.student.profile.timeline',
         'family' => 'admin.student.profile.family',
         'siblings' => 'admin.student.profile.siblings',
@@ -40,7 +42,7 @@ class ProfileTabs extends Component
      * the still-live Vue teleport target while their conversion is pending
      * (see the phased plan) -- update this list as each tab ships.
      */
-    public const IMPLEMENTED_TABS = ['overview', 'timeline', 'family', 'siblings', 'library', 'attendance', 'leave', 'notes', 'discipline', 'medical', 'documents', 'bank', 'fees', 'tags'];
+    public const IMPLEMENTED_TABS = ['overview', 'additional', 'timeline', 'family', 'siblings', 'library', 'attendance', 'leave', 'notes', 'discipline', 'medical', 'documents', 'bank', 'fees', 'tags'];
 
     public string $name;
 
@@ -51,11 +53,15 @@ class ProfileTabs extends Component
     public function mount(string $name)
     {
         $this->name = $name;
-        $this->gfeeEnabled = (bool) config('gfee.enabled', false);
+        $this->gfeeEnabled = SiteHelper::gfeeEnabled();
     }
 
     public function setTab(string $tab): void
     {
+        if ($tab === 'fees' && ! $this->gfeeEnabled) {
+            return;
+        }
+
         if (array_key_exists($tab, self::TABS)) {
             $this->activeTab = $tab;
         }
@@ -63,7 +69,7 @@ class ProfileTabs extends Component
 
     public function render()
     {
-        $activeComponent = in_array($this->activeTab, self::IMPLEMENTED_TABS)
+        $activeComponent = (in_array($this->activeTab, self::IMPLEMENTED_TABS) && ($this->activeTab !== 'fees' || $this->gfeeEnabled))
             ? self::TABS[$this->activeTab] ?? null
             : null;
 

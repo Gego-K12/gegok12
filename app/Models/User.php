@@ -898,7 +898,10 @@ class User extends Authenticatable implements HasMedia
             ->whereHas('children', function ($que) use ($student_name) {
                 $que->whereHas('userStudent', function ($qu) use ($student_name) {
                     $qu->whereHas('userprofile', function ($q) use ($student_name) {
-                        $q->where('firstname', 'LIKE', $student_name.'%');
+                        // Match the student's full name (not just a firstname
+                        // prefix), so searching "O'Keefe" or "Annalise O'Keefe"
+                        // both find a student named "Annalise O'Keefe".
+                        $q->whereRaw("CONCAT(firstname, ' ', lastname) LIKE ?", ['%'.$student_name.'%']);
                     });
                 });
             });

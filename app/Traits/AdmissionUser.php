@@ -7,6 +7,7 @@
 namespace App\Traits;
 
 use App\Helpers\CustomFieldHelper;
+use App\Helpers\SiteHelper;
 use App\Models\ParentProfile;
 use App\Models\StudentAcademic;
 use App\Models\StudentParentLink;
@@ -182,7 +183,7 @@ trait AdmissionUser
                 }
             }
 
-            if (config('gfee.enabled', false)) {
+            if (SiteHelper::gfeeEnabled()) {
 
                 if ($data->payment_status == 'paid') {
                     $feepayment = new \Gegok12\Fee\Models\FeePayment;
@@ -261,7 +262,7 @@ trait AdmissionUser
             $parent->user_id = $user->id;
             $parent->qualification_id = $data->father_qualification_id;
             $parent->profession = $data->father_occupation;
-            $parent->sub_occupation = $data->sub_occupation;
+            $parent->sub_occupation = $data->father_sub_occupation;
             $parent->designation = $data->father_designation;
             $parent->organization_name = $data->father_organisation;
             // $parent->official_address   =   $data->official_address;
@@ -339,7 +340,7 @@ trait AdmissionUser
             $parent->user_id = $user->id;
             $parent->qualification_id = $data->mother_qualification_id;
             $parent->profession = $data->mother_occupation;
-            $parent->sub_occupation = $data->sub_occupation;
+            $parent->sub_occupation = $data->mother_sub_occupation;
             $parent->designation = $data->mother_designation;
             $parent->organization_name = $data->mother_organisation;
             // $parent->official_address   =   $data->official_address;

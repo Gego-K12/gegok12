@@ -58,6 +58,8 @@ class AdmissionForm extends Component
 
     public array $transportList = [];
 
+    public array $professions = [];
+
     public array $boardList = [
         ['id' => 'anglo-indian', 'name' => 'Anglo Indian'],
         ['id' => 'cbse', 'name' => 'CBSE'],
@@ -190,6 +192,8 @@ class AdmissionForm extends Component
 
     public string $father_occupation = '';
 
+    public string $father_sub_occupation = '';
+
     public string $father_designation = '';
 
     public string $father_organisation = '';
@@ -209,6 +213,8 @@ class AdmissionForm extends Component
     public string $mother_qualification_id = '';
 
     public string $mother_occupation = '';
+
+    public string $mother_sub_occupation = '';
 
     public string $mother_designation = '';
 
@@ -269,6 +275,7 @@ class AdmissionForm extends Component
         $this->bloodGroupList = SiteHelper::getBloodGroups();
         $this->qualificationList = json_decode(json_encode(SiteHelper::getQualifications()), true) ?? [];
         $this->transportList = SiteHelper::getTransportList();
+        $this->professions = SiteHelper::getOccupations();
 
         $this->customFields = CustomFieldHelper::getFieldsForEntity('admission', $school->id);
 
@@ -301,34 +308,7 @@ class AdmissionForm extends Component
             ],
             2 => $this->studentRules(),
             3 => $this->academicRules(),
-            4 => [
-                'father_name' => 'required|regex:/^[A-Za-z\s]+$/',
-                'father_qualification_id' => 'required',
-                'father_occupation' => 'required|regex:/^[A-Za-z\s]+$/',
-                'father_designation' => 'required|regex:/^[A-Za-z\s]+$/',
-                'father_organisation' => 'required|regex:/^[A-Za-z\s]+$/',
-                'father_income' => 'required|numeric|regex:/^[0-9]{1,9}$/',
-                'father_mobile_no' => 'required|numeric|digits:10',
-                'father_email' => 'required|email',
-                //'father_aadhar_number' => 'required|numeric|digits:12',
-                'father_avatar' => 'nullable|image|max:2048',
-
-                'mother_name' => 'required|regex:/^[A-Za-z\s]+$/',
-                'mother_qualification_id' => 'required',
-                'mother_occupation' => 'required|regex:/^[A-Za-z\s]+$/',
-                'mother_designation' => 'required|regex:/^[A-Za-z\s]+$/',
-                'mother_organisation' => 'required|regex:/^[A-Za-z\s]+$/',
-                'mother_income' => 'required|numeric|regex:/^[0-9]{1,9}$/',
-                'mother_mobile_no' => 'nullable|numeric|digits:10',
-                'mother_email' => 'nullable|email',
-                //'mother_aadhar_number' => 'required|numeric|digits:12',
-                'mother_avatar' => 'nullable|image|max:2048',
-
-                'emergency_contact_1' => 'required|numeric|digits:10',
-                'relation_with_student_1' => 'required|regex:/^[A-Za-z\s]+$/',
-                'emergency_contact_2' => 'required|numeric|digits:10',
-                'relation_with_student_2' => 'required|regex:/^[A-Za-z\s]+$/',
-            ],
+            4 => $this->parentRules(),
             5 => $this->personalRules(),
             6 => CustomFieldHelper::validationRules('admission', $this->schoolId),
             7 => [
@@ -337,6 +317,65 @@ class AdmissionForm extends Component
             ],
             default => [],
         };
+    }
+
+    /**
+     * Whether the father's Occupation/Sub-Category/Designation/Organization/
+     * Income block should show -- same gating as ParentForm's
+     * hasOccupationDetails(): hidden while Occupation is blank or "Home Maker".
+     */
+    public function hasFatherOccupationDetails(): bool
+    {
+        return $this->father_occupation !== '' && $this->father_occupation !== 'home_maker';
+    }
+
+    public function hasMotherOccupationDetails(): bool
+    {
+        return $this->mother_occupation !== '' && $this->mother_occupation !== 'home_maker';
+    }
+
+    protected function parentRules(): array
+    {
+        $punctuationRegex = 'regex:/^[A-Za-z_~\-!@#$%^&*.,:()\s]+$/';
+
+        $rules = [
+            'father_name' => 'required|regex:/^[A-Za-z\s]+$/',
+            'father_qualification_id' => 'required',
+            'father_occupation' => 'required',
+            'father_mobile_no' => 'required|numeric|digits:10',
+            //'father_email' => 'required|email',
+            //'father_aadhar_number' => 'required|numeric|digits:12',
+            'father_avatar' => 'nullable|image|max:2048',
+
+            'mother_name' => 'required|regex:/^[A-Za-z\s]+$/',
+            'mother_qualification_id' => 'required',
+            'mother_occupation' => 'required',
+            'mother_mobile_no' => 'nullable|numeric|digits:10',
+            'mother_email' => 'nullable|email',
+            //'mother_aadhar_number' => 'required|numeric|digits:12',
+            'mother_avatar' => 'nullable|image|max:2048',
+
+            'emergency_contact_1' => 'required|numeric|digits:10',
+            'relation_with_student_1' => 'required|regex:/^[A-Za-z\s]+$/',
+            'emergency_contact_2' => 'required|numeric|digits:10',
+            'relation_with_student_2' => 'required|regex:/^[A-Za-z\s]+$/',
+        ];
+
+        if ($this->hasFatherOccupationDetails()) {
+            $rules['father_sub_occupation'] = ['nullable', $punctuationRegex, 'max:15'];
+            $rules['father_designation'] = 'required|regex:/^[A-Za-z\s]+$/';
+            $rules['father_organisation'] = 'required|regex:/^[A-Za-z\s]+$/';
+            $rules['father_income'] = 'required|numeric|regex:/^[0-9]{1,9}$/';
+        }
+
+        if ($this->hasMotherOccupationDetails()) {
+            $rules['mother_sub_occupation'] = ['nullable', $punctuationRegex, 'max:15'];
+            $rules['mother_designation'] = 'required|regex:/^[A-Za-z\s]+$/';
+            $rules['mother_organisation'] = 'required|regex:/^[A-Za-z\s]+$/';
+            $rules['mother_income'] = 'required|numeric|regex:/^[0-9]{1,9}$/';
+        }
+
+        return $rules;
     }
 
     protected function studentRules(): array
@@ -471,7 +510,8 @@ class AdmissionForm extends Component
             'father_designation.required' => 'Designation Is Required',
             'father_designation.regex' => 'Enter Valid Designation',
             'father_occupation.required' => 'Occupation Is Required',
-            'father_occupation.regex' => 'Enter Valid Occupation',
+            'father_sub_occupation.regex' => 'Enter Valid Sub Category',
+            'father_sub_occupation.max' => 'Sub Category Should Be Atmost 15 Characters',
             'father_organisation.required' => 'Organisation Name Is Required',
             'father_organisation.regex' => 'Enter Valid Organisation Name',
             'father_income.required' => 'Income Is Required',
@@ -494,7 +534,8 @@ class AdmissionForm extends Component
             'mother_designation.required' => 'Designation Is Required',
             'mother_designation.regex' => 'Enter Valid Designation',
             'mother_occupation.required' => 'Occupation Is Required',
-            'mother_occupation.regex' => 'Enter Valid Occupation',
+            'mother_sub_occupation.regex' => 'Enter Valid Sub Category',
+            'mother_sub_occupation.max' => 'Sub Category Should Be Atmost 15 Characters',
             'mother_organisation.required' => 'Organisation Name Is Required',
             'mother_organisation.regex' => 'Enter Valid Organisation Name',
             'mother_income.required' => 'Income Is Required',
@@ -732,10 +773,11 @@ class AdmissionForm extends Component
             $admission->father_qualification_id = $this->father_qualification_id;
             $admission->father_designation = $this->father_designation;
             $admission->father_occupation = $this->father_occupation;
+            $admission->father_sub_occupation = $this->father_sub_occupation;
             $admission->father_organisation = $this->father_organisation;
             $admission->father_income = $this->father_income;
             $admission->father_mobile_no = $this->father_mobile_no;
-            $admission->father_email = $this->father_email;
+            $admission->father_email = $this->father_email !== '' ? $this->father_email : null;
             $admission->father_aadhar_number = $this->father_aadhar_number;
 
             if ($this->father_avatar) {
@@ -750,6 +792,7 @@ class AdmissionForm extends Component
             $admission->mother_qualification_id = $this->mother_qualification_id;
             $admission->mother_designation = $this->mother_designation;
             $admission->mother_occupation = $this->mother_occupation;
+            $admission->mother_sub_occupation = $this->mother_sub_occupation;
             $admission->mother_organisation = $this->mother_organisation;
             $admission->mother_income = $this->mother_income;
             $admission->mother_mobile_no = $this->mother_mobile_no;

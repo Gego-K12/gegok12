@@ -17,10 +17,6 @@ class Overview extends Component
 
     public array $details = [];
 
-    public $entityId;
-
-    public $schoolId;
-
     public function mount(string $name)
     {
         $this->name = $name;
@@ -28,8 +24,6 @@ class Overview extends Component
         $user = User::with('userprofile')->where('name', $name)->first();
 
         $this->details = (new UserDetailResource($user))->toArray(request());
-        $this->entityId = $user->id;
-        $this->schoolId = $user->school_id;
     }
 
     public function render()

@@ -364,6 +364,10 @@ Route::post('/teacher/export', 'TeacherImportExportController@teacherexport');
 Route::get('/teacher/export', 'TeacherImportExportController@teacherexports');
 Route::post('/staff/export', 'StaffController@staffexport');
 Route::get('/staff/export', 'StaffController@staffexports');
+// import
+Route::get('/import/staff', 'StaffImportExportController@importCreate');
+Route::post('/importStaffs', 'StaffImportExportController@import');
+Route::get('/downloadformat/staff', 'StaffImportExportController@downloadFormat');
 
 // import
 
@@ -681,6 +685,7 @@ Route::get('/absentees/staff/list', 'StaffAttendanceController@stafflist');
 Route::get('/teacher/attendances/show/{name}', 'StaffAttendanceController@getStudentAttendance');
 
 Route::get('/teacher/show/attendance/{name}', 'StaffAttendanceController@showAttendance');
+Route::get('/teacher/show/attendance/{name}/export', 'StaffAttendanceController@exportAttendance');
 
 Route::get('/attendance/student/register', 'AttendanceController@register');
 

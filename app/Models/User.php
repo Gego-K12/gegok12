@@ -908,20 +908,50 @@ class User extends Authenticatable implements HasMedia
     }
 
     /**
-    /**
-     * Get teacher details for this user.
+     * Get teacher/staff profile details (designation, employee_id, etc.)
+     * for this user.
      *
-     * Backward compatibility method that delegates to TeacherUser.
+     * TeacherProfile rows aren't limited to actual teachers -- every staff
+     * usergroup (librarian, receptionist, accountant, stock keeper, ...)
+     * uses the same table for employee_id/designation, confirmed by
+     * latestTeacherProfile() returning real data for them. This used to
+     * only return data when isTeacher() was true, silently returning []
+     * for every other staff type even when a real TeacherProfile row
+     * existed (broke Employee Id/Designation in the Non-Teaching Staff
+     * "Custom Export" CSV). It also delegated to `parent::getTeacherDetails()`,
+     * which doesn't exist on this class's actual parent (Authenticatable) --
+     * harmless only because isTeacher() was always false for the usergroups
+     * that reached it. Gating on the data itself instead of a role avoids
+     * both problems.
      *
      * @return array
      */
     public function getTeacherDetails()
     {
-        if ($this->isTeacher() && method_exists($this, 'getTeacherDetails')) {
-            return parent::getTeacherDetails();
+        $array = [];
+        $i = 0;
+
+        foreach ($this->teacherprofile as $teacher) {
+            $array['designation'] = $teacher->designation;
+            $array['designation_name'] = str_replace('_', ' ', ucwords($teacher->designation));
+            $array['reporting_to'] = $teacher->reporting_to;
+            $array['sub_designation'] = $teacher->sub_designation;
+            $array['employee_id'] = $teacher->employee_id;
+            $array['ug_degree'] = $teacher->ug_degree;
+            $array['pg_degree'] = $teacher->pg_degree;
+            $array['ug_degree_name'] = optional($teacher->ugDegree)->display_name;
+            $array['pg_degree_name'] = optional($teacher->pgDegree)->display_name;
+            $array['specialization'] = $teacher->specialization;
+            $array['job_type'] = $teacher->job_type;
+            $array['interested_in'] = $teacher->interested_in;
+            $array['sub_qualification'] = $teacher->sub_qualification;
+            $array['status'] = $teacher->status;
+            $array['qualification_id'][$i]['qualification_id'] = $teacher->qualification_id;
+            $array['qualification_name'][$i] = optional($teacher->qualification)->display_name;
+            $i++;
         }
 
-        return [];
+        return $array;
     }
 
     /**

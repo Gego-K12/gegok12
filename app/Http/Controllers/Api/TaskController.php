@@ -16,6 +16,7 @@ use App\Models\TaskAssignee;
 use App\Services\TaskReaderService;
 use App\Traits\Common;
 use App\Traits\LogActivity;
+use App\Traits\ScopesToParentChildren;
 use App\Traits\TodolistProcess;
 use Exception;
 use Illuminate\Http\Request;
@@ -27,6 +28,7 @@ class TaskController extends Controller
 {
     use Common;
     use LogActivity;
+    use ScopesToParentChildren;
     use TodolistProcess;
 
     public function __construct(protected TaskReaderService $taskReader) {}
@@ -119,6 +121,12 @@ class TaskController extends Controller
 
     public function changestatus(Request $request)
     {
+        foreach ((array) $request->task_completed as $task_id) {
+            if (! $this->ownTask($task_id)) {
+                abort(404);
+            }
+        }
+
         try {
             if (count($request->task_completed) > 0) {
                 foreach ($request->task_completed as $task_id) {
@@ -193,7 +201,7 @@ class TaskController extends Controller
      */
     public function show($id)
     {
-        $task = $this->taskReader->find($id, Auth::user()->school_id);
+        $task = $this->ownTask($id);
 
         if (! $task) {
             abort(404);
@@ -224,7 +232,7 @@ class TaskController extends Controller
      */
     public function edit($id)
     {
-        $task = $this->taskReader->find($id, Auth::user()->school_id);
+        $task = $this->ownTask($id);
 
         if (! $task) {
             abort(404);
@@ -257,7 +265,7 @@ class TaskController extends Controller
     {
         $school_id = Auth::user()->school_id;
 
-        if (! $this->taskReader->find($id, $school_id)) {
+        if (! $this->ownTask($id, createdOnly: true)) {
             abort(404);
         }
 
@@ -295,7 +303,7 @@ class TaskController extends Controller
     public function snooze(Request $request, $id, $student_id)
     {
         $school_id = Auth::user()->school_id;
-        $task = $this->taskReader->find($id, $school_id);
+        $task = $this->ownTask($id);
 
         if (! $task) {
             abort(404);
@@ -337,7 +345,7 @@ class TaskController extends Controller
      */
     public function destroy($id)
     {
-        $task = $this->taskReader->find($id, Auth::user()->school_id);
+        $task = $this->ownTask($id, createdOnly: true);
 
         if (! $task) {
             abort(404);
@@ -369,5 +377,35 @@ class TaskController extends Controller
         } catch (Exception $e) {
             Log::info($e->getMessage());
         }
+    }
+
+    /**
+     * A task in the caller's school that one of the caller's children
+     * created, or (unless $createdOnly) is assigned to. Null otherwise.
+     */
+    private function ownTask($id, bool $createdOnly = false): ?Task
+    {
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        $task = $this->taskReader->find((int) $id, Auth::user()->school_id);
+
+        if (! $task) {
+            return null;
+        }
+
+        $childIds = $this->childIds();
+
+        if (in_array((int) $task->user_id, $childIds, true)) {
+            return $task;
+        }
+
+        if (! $createdOnly
+            && TaskAssignee::where('task_id', $task->id)->whereIn('user_id', $childIds)->exists()) {
+            return $task;
+        }
+
+        return null;
     }
 }

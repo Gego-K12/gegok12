@@ -3,7 +3,6 @@
 @include 'teacherapi.php';
 use Illuminate\Support\Facades\Route;
 
-
 Route::post('/parent/login', 'Api\TokenController@issueToken');
 
 Route::post('/logout/devices', 'Api\LoginController@logoutDevices');
@@ -30,7 +29,7 @@ Route::group([
     'prefix' => 'v2',
     'namespace' => 'Api',
 
-    'middleware' => ['auth:sanctum'],
+    'middleware' => ['auth:sanctum', 'verify.child'],
 ], function () {
 
     // Logout
@@ -97,7 +96,9 @@ Route::group([
 
     Route::post('/leave/edit/{id}', 'LeaveController@update');
 
+    // GET kept for installed app versions; new app builds should use DELETE.
     Route::get('/leave/delete/{id}', 'LeaveController@destroy');
+    Route::delete('/leave/delete/{id}', 'LeaveController@destroy');
 
     // messages
 
@@ -213,16 +214,15 @@ Route::group([
 
 });
 
-Route::get('/bloodGroup/list','Api\TestController@getBloodGroup');
+Route::get('/bloodGroup/list', 'Api\TestController@getBloodGroup');
 
-Route::get('/get/country','Api\UserprofileController@country');
+Route::get('/get/country', 'Api\UserprofileController@country');
 
-Route::get('/get/state/{id}','Api\UserprofileController@state');
+Route::get('/get/state/{id}', 'Api\UserprofileController@state');
 
-Route::get('/get/city/{id}','Api\UserprofileController@city');
+Route::get('/get/city/{id}', 'Api\UserprofileController@city');
 
-Route::get('/events/show/details/{id}','Api\EventsController@showdetails');
-
+Route::get('/events/show/details/{id}', 'Api\EventsController@showdetails');
 
 if (file_exists(base_path('routes/gfeeapi.php'))) {
     require base_path('routes/gfeeapi.php');

@@ -19,6 +19,7 @@ use App\Models\StudentHomework;
 use App\Models\User;
 use App\Traits\Common;
 use App\Traits\LogActivity;
+use App\Traits\ScopesToParentChildren;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -30,6 +31,7 @@ class HomeworkController extends Controller
 {
     use Common;
     use LogActivity;
+    use ScopesToParentChildren;
 
     /**
      * Display a listing of the resource.
@@ -217,7 +219,9 @@ class HomeworkController extends Controller
     public function show($student_id, $id)
     {
         //
-        $homework = Homework::where('id', $id)->first();
+        $homework = Homework::where('id', $id)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
 
         $array = [];
 
@@ -266,6 +270,10 @@ class HomeworkController extends Controller
     public function store(StudentHomeworkAddRequest $request, $homework_id, $student_id)
     {
         //
+        Homework::where('id', $homework_id)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
+
         try {
             $files = $request->file;
             if (count($request->file)) {
@@ -337,6 +345,10 @@ class HomeworkController extends Controller
     public function replycomment(Request $request, $homework_id, $student_id)
     {
         //
+        Homework::where('id', $homework_id)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
+
         try {
             $homework = Homework::find($homework_id);
             $studentHomework = StudentHomework::where([['homework_id', $homework->id], ['user_id', $student_id]])->first();
@@ -403,8 +415,12 @@ class HomeworkController extends Controller
     public function destroy($id, $student_id)
     {
         //
+        // Only the submission belonging to the (middleware-verified) child.
+        $studentHomework = StudentHomework::where('id', $id)
+            ->where('user_id', $student_id)
+            ->firstOrFail();
+
         try {
-            $studentHomework = StudentHomework::where('id', $id)->first();
 
             if (Gate::allows('studentHomework', $studentHomework)) {
                 $student = User::where('id', $student_id)->first();

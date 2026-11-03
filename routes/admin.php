@@ -239,7 +239,7 @@ Route::get('/parent/add', 'ParentController@create');
 Route::get('/parent/show/{name}', 'ParentController@show');
 Route::get('/parent/show/children/{name}', 'ParentController@showChildren');
 Route::get('/parent/show/activity/{name}', 'ParentController@showActivityLog');
-Route::get('/parent/show/feedback/{naadmission/editme}', 'ParentController@showFeedbacks');
+Route::get('/parent/show/feedback/{name}', 'ParentController@showFeedbacks');
 // edit
 Route::get('/parent/edit/{name}', 'ParentController@edit');
 

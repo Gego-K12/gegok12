@@ -194,7 +194,7 @@ class AssignmentController extends Controller
     public function show($id)
     {
         //
-        $assignment = Assignment::where('id', $id)->first();
+        $assignment = Assignment::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
 
         $array = [];
 
@@ -218,7 +218,7 @@ class AssignmentController extends Controller
     public function edit($id)
     {
         //
-        $assignment = Assignment::where('id', $id)->first();
+        $assignment = Assignment::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
         if ($assignment->status != 'ongoing') {
             return view('/teacher/assignment/edit', ['assignment' => $assignment]);
         }
@@ -235,7 +235,7 @@ class AssignmentController extends Controller
     {
         //
         try {
-            $assignment = Assignment::where('id', $id)->first();
+            $assignment = Assignment::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
 
             $assignment->title = $request->title;
             $assignment->description = $request->description;
@@ -309,7 +309,7 @@ class AssignmentController extends Controller
     {
         //
         try {
-            $assignment = Assignment::where('id', $id)->first();
+            $assignment = Assignment::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
             if (Gate::allows('assignment', $assignment)) {
                 $assignment->status = 'cancel';
                 $assignment->save();

@@ -45,6 +45,7 @@ class NotesController extends Controller
     public function index(Request $request)
     {
         $note = Notes::where([
+            ['school_id', Auth::user()->school_id],
             ['entity_id', $request->entity_id],
             ['entity_name', $request->entity_name],
         ])->orderby('id', 'desc')->get();
@@ -77,14 +78,14 @@ class NotesController extends Controller
         if ($request->id == '') {
             $note = $this->createNotes(
                 $request->notes,
-                $request->school_id,
+                Auth::user()->school_id,
                 $request->entity_id,
                 $request->entity_name,
                 $userid,
                 $userid
             );
         } else {
-            $note = Notes::where('id', $request->id)->first();
+            $note = Notes::where('id', $request->id)->where('school_id', Auth::user()->school_id)->firstOrFail();
             $note->notes = $request->notes;
             $note->save();
         }
@@ -116,7 +117,7 @@ class NotesController extends Controller
      */
     public function edit($id)
     {
-        $notes = Notes::where('id', $id)->first();
+        $notes = Notes::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         if (Gate::allows('note', $notes)) {
             return $notes->notes;
@@ -135,8 +136,9 @@ class NotesController extends Controller
      */
     public function delete($id)
     {
+        $notes = Notes::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
+
         try {
-            $notes = Notes::where('id', $id)->first();
             $notes->delete();
 
             $message = 'Notes Deleted Successfully';

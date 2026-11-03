@@ -42,6 +42,13 @@ class GeneralController extends Controller
      */
     public function store(Request $request) // SettingGeneralRequest
     {
+        // Uploads are stored on the public disk and served from the app origin:
+        // only raster images (and .ico for the favicon) are accepted.
+        $request->validate([
+            'sitelogo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'favicon' => 'nullable|file|mimes:ico,png,jpg,jpeg,webp|max:1024',
+        ]);
+
         try {
             $this->updatesettings('sitetitle', $request->sitetitle);
             $this->updatesettings('sitename', $request->sitename);

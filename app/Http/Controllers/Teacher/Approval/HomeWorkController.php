@@ -147,14 +147,14 @@ class HomeWorkController extends Controller
      */
     public function show($id)
     {
-        $homework = Homework::where('id', $id)->first();
+        $homework = Homework::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         return view('/teacher/homework/show', ['homework' => $homework]);
     }
 
     public function view($id)
     {
-        $homework = Homework::where('id', $id)->first();
+        $homework = Homework::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
         $viewers = $homework->viewers()->latest()->paginate(10);
 
         return view('/teacher/homework/view', ['homework' => $homework, 'viewers' => $viewers]);
@@ -167,7 +167,7 @@ class HomeWorkController extends Controller
      */
     public function edit($id)
     {
-        $homework = Homework::where('id', $id)->first();
+        $homework = Homework::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         return view('/teacher/homework/edit', ['homework' => $homework]);
     }
@@ -201,7 +201,7 @@ class HomeWorkController extends Controller
 
         $subjectlist = SubjectResource::collection($teacherlink)->groupby('standardLink_id');
 
-        $homework = Homework::where('id', $id)->first();
+        $homework = Homework::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         $array = [];
 
@@ -231,8 +231,9 @@ class HomeWorkController extends Controller
      */
     public function destroy($id)
     {
+        $homework = Homework::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
+
         try {
-            $homework = Homework::where('id', $id)->first();
             if (Gate::allows('homework', $homework)) {
                 $homework->delete();
 

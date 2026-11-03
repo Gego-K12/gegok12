@@ -41,7 +41,7 @@ class LessonPlanController extends Controller
     public function show($id)
     {
         //
-        $lessonplan = LessonPlan::where('id', $id)->first();
+        $lessonplan = $this->findSchoolLessonPlan($id);
         $query = \Request::getQueryString();
 
         return view('/teacher/lessonplan/show', ['lessonplan' => $lessonplan, 'query' => $query]);
@@ -49,8 +49,9 @@ class LessonPlanController extends Controller
 
     public function print($id)
     {
+        $lessonplan = $this->findSchoolLessonPlan($id);
+
         try {
-            $lessonplan = LessonPlan::where('id', $id)->first();
 
             $hour = date('H', strtotime($lessonplan->duration));
             $minutes = date('i', strtotime($lessonplan->duration));
@@ -99,5 +100,17 @@ class LessonPlanController extends Controller
             return $pdf->download($filename);
         } catch (Exception $e) {
         }
+    }
+
+    /**
+     * Load a lesson plan only if its teacher-link belongs to the current school.
+     */
+    private function findSchoolLessonPlan($id): LessonPlan
+    {
+        return LessonPlan::where('id', $id)
+            ->whereHas('teacherlink', function ($query) {
+                $query->where('school_id', Auth::user()->school_id);
+            })
+            ->firstOrFail();
     }
 }

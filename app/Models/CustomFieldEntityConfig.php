@@ -39,7 +39,7 @@ class CustomFieldEntityConfig extends Model
             'alphanumeric' => 'alpha_num',
             'alphabetic' => 'regex:/^[A-Za-z\s]+$/',
             'url' => 'url',
-            'regexp' => $this->validation_pattern ? 'regex:'.$this->validation_pattern : null,
+            'regexp' => CustomField::isValidPattern($this->validation_pattern) ? 'regex:'.$this->validation_pattern : null,
             default => null,
         };
     }

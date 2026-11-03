@@ -107,16 +107,19 @@ class AttendanceController extends Controller
 
             return $res;
         } catch (Exception $e) {
-          }
+        }
     }
 
     public function export($standardLink_id)
     {
+        $standardLink = StandardLink::where('id', $standardLink_id)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
+
         try {
             //
             $school_id = Auth::user()->school_id;
             $academic_year = SiteHelper::getAcademicYear($school_id);
-            $standardLink = StandardLink::where('id', $standardLink_id)->first();
             $standard = $standardLink->StandardName;
             $section = $standardLink->section->name;
             $csv_name = 'SP Student Attendance Export_'.$standard.'_'.$section.'_'.date('_d-m-Y_H:i').'.csv';
@@ -167,7 +170,9 @@ class AttendanceController extends Controller
     public function register($standardLink_id)
     {
         $academic_year = SiteHelper::getAcademicYear(Auth::user()->school_id);
-        $standardLink = StandardLink::with('section')->findOrFail($standardLink_id);
+        $standardLink = StandardLink::with('section')
+            ->where('school_id', Auth::user()->school_id)
+            ->findOrFail($standardLink_id);
 
         return view('/teacher/attendance/register', [
             'academicYearStart' => date('Y-m-d', strtotime($academic_year->start_date)),
@@ -188,9 +193,9 @@ class AttendanceController extends Controller
         $end = $start->copy()->endOfMonth();
 
         $recordedDates = Attendance::where([
-                ['school_id', $school_id],
-                ['standardLink_id', $standardLink_id],
-            ])
+            ['school_id', $school_id],
+            ['standardLink_id', $standardLink_id],
+        ])
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->selectRaw('DATE(date) as recorded_date')
             ->distinct()
@@ -199,7 +204,7 @@ class AttendanceController extends Controller
         return ['recordedDates' => $recordedDates];
     }
 
-    public function registerByDate($standardLink_id,$date)
+    public function registerByDate($standardLink_id, $date)
     {
         if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
             abort(422, 'Invalid date');
@@ -226,7 +231,7 @@ class AttendanceController extends Controller
                 ['school_id', $school_id],
                 ['academic_year_id', $academic_year->id],
                 ['date', $date],
-                ['standardLink_id',$standardLink_id],
+                ['standardLink_id', $standardLink_id],
             ])
             ->get()
             ->groupBy('user_id');

@@ -99,6 +99,8 @@ class SchoolDetailsController extends Controller
      */
     public function store(Request $request)
     {
+        $request->validate($this->uploadRules());
+
         try {
             $school = School::where('id', Auth::user()->school_id)->first();
 
@@ -170,6 +172,7 @@ class SchoolDetailsController extends Controller
      */
     public function edit($school_id)
     {
+        $this->ensureOwnSchool($school_id);
         $array = [];
 
         $school = School::where('id', $school_id)->first();
@@ -205,6 +208,7 @@ class SchoolDetailsController extends Controller
      */
     public function editdetail($school_id)
     {
+        $this->ensureOwnSchool($school_id);
         $school = School::where('id', $school_id)->first();
 
         return view('/admin/schooldetails/edit', ['school_id' => $school_id, 'school' => $school]);
@@ -231,8 +235,10 @@ class SchoolDetailsController extends Controller
      */
     public function update(Request $request, $school_id)
     {
+        $this->ensureOwnSchool($school_id);
+        $request->validate($this->uploadRules());
+
         try {
-            $details = SchoolDetail::where('school_id', $school_id)->first();
             $school_id = Auth::user()->school_id;
 
             $school = School::where('id', $school_id)->first();
@@ -304,5 +310,24 @@ class SchoolDetailsController extends Controller
         } catch (Exception $e) {
             Log::info($e->getMessage());
         }
+    }
+
+    /**
+     * Abort unless the {school_id} route parameter is the current user's school.
+     */
+    private function ensureOwnSchool($school_id): void
+    {
+        abort_unless((string) $school_id === (string) Auth::user()->school_id, 404);
+    }
+
+    /**
+     * Upload rules: only raster images may be written to the public disk.
+     */
+    private function uploadRules(): array
+    {
+        return [
+            'school_logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'principal_signature' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ];
     }
 }

@@ -16,9 +16,15 @@ use App\Models\User;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Exception;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 class AdmissionForm extends Component
@@ -27,10 +33,20 @@ class AdmissionForm extends Component
     use LogActivity;
     use WithFileUploads;
 
+    /** Max validated submissions per IP per decay window. */
+    protected const SUBMIT_MAX_ATTEMPTS = 5;
+
+    protected const SUBMIT_DECAY_SECONDS = 600;
+
+    protected const LAST_STEP = 7;
+
+    #[Locked]
     public string $slug;
 
+    #[Locked]
     public int $schoolId;
 
+    #[Locked]
     public int $currentStep = 1;
 
     // Step 7: Payment
@@ -38,15 +54,25 @@ class AdmissionForm extends Component
 
     public string $paymentCode = '';
 
+    // Display only -- every payment path re-reads the fee server-side.
+    #[Locked]
     public string $applicationFeeAmount = '0';
 
+    #[Locked]
     public ?string $razorpayKey = null;
 
+    #[Locked]
     public bool $onlinePaymentSuccessful = false;
 
+    #[Locked]
     public ?string $razorpayPaymentId = null;
 
+    #[Locked]
     public ?string $razorpayOrderId = null;
+
+    // Amount (paise) of the server-created Razorpay order.
+    #[Locked]
+    public ?int $razorpayOrderAmount = null;
 
     public ?string $onlinePaymentError = null;
 
@@ -68,10 +94,6 @@ class AdmissionForm extends Component
         ['id' => 'state-board', 'name' => 'State Board'],
         ['id' => 'others', 'name' => 'Others'],
     ];
-
-
-
-
 
     public array $languageList = [
         ['id' => 'tamil', 'name' => 'Tamil'],
@@ -254,6 +276,7 @@ class AdmissionForm extends Component
     public string $driver_mobile_number = '';
 
     // Step 6: Additional Info
+    #[Locked]
     public $customFields;
 
     public array $custom_fields = [];
@@ -268,6 +291,8 @@ class AdmissionForm extends Component
     {
         $school = School::where('slug', $slug)->firstOrFail();
 
+        abort_unless(Admission::isOpenForSchool($school->id), 404);
+
         $this->slug = $slug;
         $this->schoolId = $school->id;
 
@@ -279,11 +304,7 @@ class AdmissionForm extends Component
 
         $this->customFields = CustomFieldHelper::getFieldsForEntity('admission', $school->id);
 
-        $this->applicationFeeAmount = (string) (SchoolDetail::where('school_id', $school->id)
-            ->where('meta_key', 'admission_fee_amount')
-            ->value('meta_value') ?: '0');
-
-        //dd($this->applicationFeeAmount);
+        $this->applicationFeeAmount = $this->serverFeeAmount($school->id);
 
         $this->razorpayKey = config('services.razorpay.key');
 
@@ -302,21 +323,65 @@ class AdmissionForm extends Component
 
     protected function rules(): array
     {
-        return match ($this->currentStep) {
+        return $this->rulesForStep($this->currentStep);
+    }
+
+    protected function rulesForStep(int $step): array
+    {
+        return match ($step) {
             1 => [
-                'standard_id' => 'required',
+                'standard_id' => [
+                    'required',
+                    Rule::exists('standards', 'id')->where('school_id', $this->schoolId)->whereNull('deleted_at'),
+                ],
             ],
             2 => $this->studentRules(),
             3 => $this->academicRules(),
             4 => $this->parentRules(),
             5 => $this->personalRules(),
-            6 => CustomFieldHelper::validationRules('admission', $this->schoolId),
+            6 => $this->customFieldRules(),
             7 => [
                 'paymentMode' => ['required', 'in:online,offline'],
                 'paymentCode' => ['nullable', 'string', 'max:50'],
             ],
             default => [],
         };
+    }
+
+    /**
+     * CustomFieldHelper's file rule is only `file|max:5120` (any type);
+     * tighten it here to an explicit safe mime allowlist.
+     */
+    protected function customFieldRules(): array
+    {
+        $rules = CustomFieldHelper::validationRules('admission', $this->schoolId);
+
+        foreach (CustomFieldHelper::getFieldsForEntity('admission', $this->schoolId) as $field) {
+            $key = "custom_fields.{$field->id}";
+
+            if ($field->field_type === 'file' && isset($rules[$key])) {
+                $required = str_starts_with((string) $rules[$key], 'required') ? 'required' : 'nullable';
+                $rules[$key] = "{$required}|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120";
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
+     * The admission fee as configured in the school's settings -- the only
+     * trusted source for any amount charged or recorded.
+     */
+    protected function serverFeeAmount(int $schoolId): string
+    {
+        return (string) (SchoolDetail::where('school_id', $schoolId)
+            ->where('meta_key', 'admission_fee_amount')
+            ->value('meta_value') ?: '0');
+    }
+
+    protected function feeInPaise(string $amount): int
+    {
+        return (int) round(((float) $amount) * 100);
     }
 
     /**
@@ -343,17 +408,17 @@ class AdmissionForm extends Component
             'father_qualification_id' => 'required',
             'father_occupation' => 'required',
             'father_mobile_no' => 'required|numeric|digits:10',
-            //'father_email' => 'required|email',
-            //'father_aadhar_number' => 'required|numeric|digits:12',
-            'father_avatar' => 'nullable|image|max:2048',
+            // 'father_email' => 'required|email',
+            // 'father_aadhar_number' => 'required|numeric|digits:12',
+            'father_avatar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
 
             'mother_name' => 'required|regex:/^[A-Za-z\s]+$/',
             'mother_qualification_id' => 'required',
             'mother_occupation' => 'required',
             'mother_mobile_no' => 'nullable|numeric|digits:10',
             'mother_email' => 'nullable|email',
-            //'mother_aadhar_number' => 'required|numeric|digits:12',
-            'mother_avatar' => 'nullable|image|max:2048',
+            // 'mother_aadhar_number' => 'required|numeric|digits:12',
+            'mother_avatar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
 
             'emergency_contact_1' => 'required|numeric|digits:10',
             'relation_with_student_1' => 'required|regex:/^[A-Za-z\s]+$/',
@@ -383,23 +448,23 @@ class AdmissionForm extends Component
         $rules = [
             'name' => 'required|regex:/^[A-Za-z\s]+$/',
             'date_of_birth' => 'required|date',
-            'gender' => 'required',
+            'gender' => 'required|in:male,female',
             'height' => 'required|numeric|digits:3',
             'weight' => 'required|numeric|min:1|max:150',
-            'avatar' => 'nullable|image|max:2048',
+            'avatar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'birth_place' => 'required|regex:/^[A-Za-z\s]+$/',
             'nationality' => 'required|regex:/^[A-Za-z\s]+$/',
             // 'religion' => 'required|regex:/^[A-Za-z\s]+$/',
-            //'community' => 'required|regex:/^[A-Za-z\s]+$/',
+            // 'community' => 'required|regex:/^[A-Za-z\s]+$/',
             'mother_tongue' => 'required|regex:/^[A-Za-z\s]+$/',
             'identification_marks' => 'required|regex:/^[A-Za-z\s]+$/',
-            //'aadhar_number' => 'required|digits:12',
+            // 'aadhar_number' => 'required|digits:12',
             'blood_group' => 'required',
             'school_last_studied' => 'nullable|regex:/^[A-Za-z\s]+$/',
             'reason_for_leaving' => 'nullable|regex:/^[A-Za-z\s]+$/',
             'permanent_address' => 'required',
             'address_for_communication' => 'required',
-            'siblings' => 'required',
+            'siblings' => 'required|in:yes,no',
         ];
 
         if ($this->siblings === 'yes') {
@@ -417,12 +482,12 @@ class AdmissionForm extends Component
             'maths' => 'nullable|numeric|max:100',
             'science' => 'nullable|numeric|max:100',
             'social' => 'nullable|numeric|max:100',
-            //'board_of_education' => 'required',
-            //'choice_of_language' => 'required',
+            // 'board_of_education' => 'required',
+            // 'choice_of_language' => 'required',
             'group_selection' => 'nullable',
         ];
 
-        $standardName = optional(Standard::find($this->standard_id))->name;
+        $standardName = optional(Standard::where('school_id', $this->schoolId)->where('id', $this->standard_id)->first())->name;
 
         if (in_array($standardName, ['10', '11', '12'])) {
             $rules['group_selection'] = 'required';
@@ -435,9 +500,9 @@ class AdmissionForm extends Component
     protected function personalRules(): array
     {
         $rules = [
-            'medical_history' => 'required',
-            'extra_curricular_activities' => 'required',
-            'mode_of_transport' => 'required',
+            'medical_history' => 'required|in:yes,no',
+            'extra_curricular_activities' => 'required|in:yes,no',
+            'mode_of_transport' => 'required|in:auto,car,city_bus,cycle,rickshaw,school_bus,taxi,walking',
         ];
 
         if (in_array($this->mode_of_transport, ['auto', 'rickshaw', 'taxi'])) {
@@ -466,6 +531,10 @@ class AdmissionForm extends Component
             'weight.max' => 'Weight Cannot Be More Than 150',
             'avatar.image' => 'Photo Must Be An Image',
             'avatar.max' => 'Photo Must Not Be Larger Than 2MB',
+            'avatar.mimes' => 'Photo Must Be A JPG, PNG Or WEBP Image',
+            'father_avatar.mimes' => 'Photo Must Be A JPG, PNG Or WEBP Image',
+            'mother_avatar.mimes' => 'Photo Must Be A JPG, PNG Or WEBP Image',
+            'standard_id.exists' => 'Select A Valid Class',
             'birth_place.required' => 'Birth Place Required',
             'birth_place.regex' => 'Enter Valid Birth Place',
             'nationality.required' => 'Nationality Required',
@@ -498,7 +567,7 @@ class AdmissionForm extends Component
             'science.max' => 'Enter Valid Science Marks Cannot Be Greater Than 100',
             'social.numeric' => 'Enter Valid Social Marks',
             'social.max' => 'Enter Valid Social Marks Cannot Be Greater Than 100',
-            //'board_of_education.required' => 'Board of Study Is Required',
+            // 'board_of_education.required' => 'Board of Study Is Required',
             'choice_of_language.required' => 'Choice of Language Is Required',
             'group_selection.required' => 'Group Selection Is Required',
             'board_registration_number.required' => 'Board Registration Number Is Required',
@@ -522,9 +591,9 @@ class AdmissionForm extends Component
             'father_mobile_no.digits' => 'Mobile Number Should Be Of 10 Digits',
             'father_email.required' => 'Email Is Required',
             'father_email.email' => 'Enter Valid Email',
-            //'father_aadhar_number.required' => 'Aadhaar Number Is Required',
-            //'father_aadhar_number.numeric' => 'Enter Valid Aadhaar Number',
-            //'father_aadhar_number.digits' => 'Aadhaar Number Should Be Of 12 Digits',
+            // 'father_aadhar_number.required' => 'Aadhaar Number Is Required',
+            // 'father_aadhar_number.numeric' => 'Enter Valid Aadhaar Number',
+            // 'father_aadhar_number.digits' => 'Aadhaar Number Should Be Of 12 Digits',
             'father_avatar.image' => 'Photo Must Be An Image',
             'father_avatar.max' => 'Photo Must Not Be Larger Than 2MB',
 
@@ -544,9 +613,9 @@ class AdmissionForm extends Component
             'mother_mobile_no.numeric' => 'Enter Valid Mobile Number',
             'mother_mobile_no.digits' => 'Mobile Number Should Be Of 10 Digits',
             'mother_email.email' => 'Enter Valid Email',
-            //'mother_aadhar_number.required' => 'Aadhaar Number Is Required',
-            //'mother_aadhar_number.numeric' => 'Enter Valid Aadhaar Number',
-            //'mother_aadhar_number.digits' => 'Aadhaar Number Should Be Of 12 Digits',
+            // 'mother_aadhar_number.required' => 'Aadhaar Number Is Required',
+            // 'mother_aadhar_number.numeric' => 'Enter Valid Aadhaar Number',
+            // 'mother_aadhar_number.digits' => 'Aadhaar Number Should Be Of 12 Digits',
             'mother_avatar.image' => 'Photo Must Be An Image',
             'mother_avatar.max' => 'Photo Must Not Be Larger Than 2MB',
 
@@ -589,13 +658,37 @@ class AdmissionForm extends Component
             $this->validate($rules);
         }
 
-        $this->currentStep++;
+        $this->currentStep = min($this->currentStep + 1, self::LAST_STEP);
     }
 
     public function previousStep()
     {
         $this->resetErrorBag();
-        $this->currentStep--;
+        $this->currentStep = max($this->currentStep - 1, 1);
+    }
+
+    /**
+     * Validate every step's rules (the client controls which step it says it
+     * is on, so submit() can't rely on nextStep() having run). On failure,
+     * jump to the first failing step so its errors are visible.
+     */
+    protected function validateAllSteps(): void
+    {
+        for ($step = 1; $step <= self::LAST_STEP; $step++) {
+            $rules = $this->rulesForStep($step);
+
+            if (empty($rules)) {
+                continue;
+            }
+
+            try {
+                $this->validate($rules);
+            } catch (ValidationException $e) {
+                $this->currentStep = $step;
+
+                throw $e;
+            }
+        }
     }
 
     public function createRazorpayOrder()
@@ -608,13 +701,27 @@ class AdmissionForm extends Component
             return;
         }
 
-        $amountInPaise = (int) round(((float) $this->applicationFeeAmount) * 100);
+        if (! Admission::isOpenForSchool($this->schoolId)) {
+            $this->onlinePaymentError = 'Admissions are closed for this school.';
+
+            return;
+        }
+
+        // Never charge from the (display-only) property -- re-read the fee.
+        $this->applicationFeeAmount = $this->serverFeeAmount($this->schoolId);
+        $amountInPaise = $this->feeInPaise($this->applicationFeeAmount);
+
+        if ($amountInPaise <= 0) {
+            $this->onlinePaymentError = 'Online payment is not available. Please choose the offline option.';
+
+            return;
+        }
 
         $response = Http::withBasicAuth(config('services.razorpay.key'), config('services.razorpay.secret'))
             ->post('https://api.razorpay.com/v1/orders', [
                 'amount' => $amountInPaise,
                 'currency' => 'INR',
-                'receipt' => 'admission_' . $this->schoolId . '_' . time(),
+                'receipt' => 'admission_'.$this->schoolId.'_'.time(),
             ]);
 
         if (! $response->successful()) {
@@ -624,6 +731,9 @@ class AdmissionForm extends Component
         }
 
         $this->razorpayOrderId = $response->json('id');
+        $this->razorpayOrderAmount = $amountInPaise;
+        $this->onlinePaymentSuccessful = false;
+        $this->razorpayPaymentId = null;
 
         $this->dispatch(
             'open-razorpay-checkout',
@@ -636,11 +746,13 @@ class AdmissionForm extends Component
 
     public function verifyOnlinePayment($paymentId, $orderId, $signature)
     {
-        $expectedSignature = hash_hmac('sha256', $orderId . '|' . $paymentId, (string) config('services.razorpay.secret'));
+        $paymentId = (string) $paymentId;
+        $orderId = (string) $orderId;
 
-        if (! hash_equals($expectedSignature, (string) $signature)) {
+        if (! $this->paymentIsGenuine($paymentId, $orderId, (string) $signature)) {
             $this->onlinePaymentError = 'Payment verification failed. Please try again.';
             $this->onlinePaymentSuccessful = false;
+            $this->razorpayPaymentId = null;
 
             return;
         }
@@ -650,9 +762,57 @@ class AdmissionForm extends Component
         $this->onlinePaymentError = null;
     }
 
+    /**
+     * The payment must belong to the order this component created, carry a
+     * valid Razorpay signature, be confirmed by Razorpay itself for the
+     * expected amount, and not already be attached to another admission.
+     */
+    protected function paymentIsGenuine(string $paymentId, string $orderId, string $signature): bool
+    {
+        $secret = (string) config('services.razorpay.secret');
+
+        if ($paymentId === '' || $secret === '' || ! $this->razorpayOrderId || ! $this->razorpayOrderAmount) {
+            return false;
+        }
+
+        if (! hash_equals($this->razorpayOrderId, $orderId)) {
+            return false;
+        }
+
+        $expectedSignature = hash_hmac('sha256', $orderId.'|'.$paymentId, $secret);
+
+        if (! hash_equals($expectedSignature, $signature)) {
+            return false;
+        }
+
+        if (Admission::withTrashed()->where('razorpay_transaction_id', $paymentId)->exists()) {
+            return false;
+        }
+
+        try {
+            $response = Http::withBasicAuth((string) config('services.razorpay.key'), $secret)
+                ->get('https://api.razorpay.com/v1/payments/'.rawurlencode($paymentId));
+        } catch (Exception $e) {
+            Log::error($e->getMessage());
+
+            return false;
+        }
+
+        if (! $response->successful()) {
+            return false;
+        }
+
+        return $response->json('id') === $paymentId
+            && $response->json('order_id') === $this->razorpayOrderId
+            && (int) $response->json('amount') === $this->razorpayOrderAmount
+            && $response->json('currency') === 'INR'
+            && in_array($response->json('status'), ['captured', 'authorized'], true);
+    }
+
     public function onlinePaymentFailed()
     {
         $this->onlinePaymentSuccessful = false;
+        $this->razorpayPaymentId = null;
         $this->onlinePaymentError = 'Payment was not completed. You can still submit and pay later.';
     }
 
@@ -675,6 +835,8 @@ class AdmissionForm extends Component
 
         $this->slug = $slug;
         $this->schoolId = $schoolId;
+        $this->applicationFeeAmount = $this->serverFeeAmount($schoolId);
+        $this->razorpayKey = config('services.razorpay.key');
         $this->standardlist = $standardlist;
         $this->bloodGroupList = $bloodGroupList;
         $this->qualificationList = $qualificationList;
@@ -691,14 +853,40 @@ class AdmissionForm extends Component
 
     public function submit()
     {
-        $this->validate($this->rules());
+        $this->submitError = null;
+
+        // Re-derive the school from the (locked) slug rather than trusting
+        // any client-held id.
+        $school = School::where('slug', $this->slug)->firstOrFail();
+        abort_unless($school->id === $this->schoolId, 404);
+
+        if (! Admission::isOpenForSchool($school->id)) {
+            $this->submitError = 'Admissions are closed for this school.';
+
+            return;
+        }
+
+        $rateKey = 'admission-submit:'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($rateKey, self::SUBMIT_MAX_ATTEMPTS)) {
+            $seconds = RateLimiter::availableIn($rateKey);
+            $this->addError('submit', 'Too many submissions. Please try again in '.ceil($seconds / 60).' minute(s).');
+            $this->submitError = 'Too many submissions. Please try again later.';
+
+            return;
+        }
+
+        $this->validateAllSteps();
+
+        RateLimiter::hit($rateKey, self::SUBMIT_DECAY_SECONDS);
 
         $paymentCode = null;
         $applicationPaymentStatus = 'pending';
+        $amountPaid = null;
 
         if ($this->paymentMode === 'offline') {
             if ($this->paymentCode !== '') {
-                $paymentCode = AdmissionPaymentCode::where('school_id', $this->schoolId)
+                $paymentCode = AdmissionPaymentCode::where('school_id', $school->id)
                     ->where('code', strtoupper($this->paymentCode))
                     ->where('status', 'unused')
                     ->first();
@@ -710,20 +898,27 @@ class AdmissionForm extends Component
                 }
 
                 $applicationPaymentStatus = 'paid';
+                $amountPaid = $paymentCode->amount;
             }
-        } else {
-            $applicationPaymentStatus = $this->onlinePaymentSuccessful ? 'paid' : 'pending';
+        } elseif ($this->onlinePaymentSuccessful && $this->razorpayPaymentId && $this->razorpayOrderAmount) {
+            // Verified in verifyOnlinePayment(); re-check replay at save time.
+            if (Admission::withTrashed()->where('razorpay_transaction_id', $this->razorpayPaymentId)->exists()) {
+                $this->onlinePaymentSuccessful = false;
+                $this->razorpayPaymentId = null;
+                $this->onlinePaymentError = 'This payment has already been used for another application.';
+
+                return;
+            }
+
+            $applicationPaymentStatus = 'paid';
+            // Record what Razorpay actually confirmed, never the client value.
+            $amountPaid = number_format($this->razorpayOrderAmount / 100, 2, '.', '');
         }
 
-        $amountPaid = null;
-
-        if ($applicationPaymentStatus === 'paid') {
-            $amountPaid = $this->paymentMode === 'online' ? $this->applicationFeeAmount : $paymentCode->amount;
-        }
-
-        $school = School::findOrFail($this->schoolId);
         $academicYear = SiteHelper::getAcademicYear($school->id);
         $admin = User::where('school_id', $school->id)->ByRole(3)->first();
+
+        $paymentCodeConflict = false;
 
         try {
             $admission = new Admission;
@@ -735,7 +930,7 @@ class AdmissionForm extends Component
             $admission->date_of_birth = $this->date_of_birth;
 
             if ($this->avatar) {
-                $admission->avatar = $this->uploadFile($school->id . '/student/avatar', $this->avatar);
+                $admission->avatar = $this->uploadFile($school->id.'/student/avatar', $this->avatar);
             }
 
             $admission->gender = $this->gender;
@@ -743,7 +938,7 @@ class AdmissionForm extends Component
             $admission->weight = $this->weight;
             $admission->birth_place = $this->birth_place;
             $admission->nationality = $this->nationality;
-            //$admission->religion = $this->religion;
+            // $admission->religion = $this->religion;
             // $admission->community = $this->community;
             $admission->mother_tongue = $this->mother_tongue;
             $admission->identification_marks = $this->identification_marks;
@@ -764,8 +959,8 @@ class AdmissionForm extends Component
                 'social' => $this->social,
             ]);
 
-            //$admission->board_of_education = $this->board_of_education;
-            //$admission->choice_of_language = $this->choice_of_language;
+            // $admission->board_of_education = $this->board_of_education;
+            // $admission->choice_of_language = $this->choice_of_language;
             $admission->group_selection = $this->group_selection;
             $admission->board_registration_number = $this->board_registration_number;
 
@@ -781,11 +976,11 @@ class AdmissionForm extends Component
             $admission->father_aadhar_number = $this->father_aadhar_number;
 
             if ($this->father_avatar) {
-                $admission->father_avatar = $this->uploadFile($school->id . '/student/avatar', $this->father_avatar);
+                $admission->father_avatar = $this->uploadFile($school->id.'/student/avatar', $this->father_avatar);
             }
 
             if ($this->mother_avatar) {
-                $admission->mother_avatar = $this->uploadFile($school->id . '/student/avatar', $this->mother_avatar);
+                $admission->mother_avatar = $this->uploadFile($school->id.'/student/avatar', $this->mother_avatar);
             }
 
             $admission->mother_name = $this->mother_name;
@@ -818,20 +1013,24 @@ class AdmissionForm extends Component
             }
 
             $admission->application_status = 'Draft';
+            // NOT NULL without defaults -- set explicitly to what non-strict
+            // MySQL already stored ('') so strict drivers don't reject the row.
+            $admission->payment_status = '';
+            $admission->remarks = '';
             $admission->application_payment_status = $applicationPaymentStatus;
             $admission->payment_mode = $this->paymentMode === 'online' ? 'razorpay' : 'application_code';
-            $admission->razorpay_transaction_id = $this->paymentMode === 'online' ? $this->razorpayPaymentId : null;
+            $admission->razorpay_transaction_id = ($this->paymentMode === 'online' && $applicationPaymentStatus === 'paid') ? $this->razorpayPaymentId : null;
             $admission->amount_paid = $amountPaid;
-            $admission->application_no = 'APP-FORM-' . date('YmdHis');
+            $admission->application_no = 'APP-FORM-'.date('YmdHis');
 
             $customFieldValues = [];
 
-            foreach ($this->customFields as $field) {
+            foreach (CustomFieldHelper::getFieldsForEntity('admission', $school->id) as $field) {
                 $value = $this->custom_fields[$field->id] ?? null;
 
                 if ($field->field_type === 'file') {
-                    if ($value instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile) {
-                        $customFieldValues[$field->id] = $this->uploadFile($school->id . '/custom-fields', $value);
+                    if ($value instanceof TemporaryUploadedFile) {
+                        $customFieldValues[$field->id] = $this->uploadFile($school->id.'/custom-fields', $value);
                     }
 
                     continue;
@@ -846,16 +1045,27 @@ class AdmissionForm extends Component
 
             $admission->custom_fields = json_encode($customFieldValues);
 
-            $admission->save();
+            DB::transaction(function () use ($admission, $paymentCode, &$paymentCodeConflict) {
+                $admission->save();
 
-            if ($paymentCode) {
-                $paymentCode->update([
-                    'status' => 'used',
-                    'entity_type' => 'admission',
-                    'entity_id' => $admission->id,
-                    'used_at' => now(),
-                ]);
-            }
+                if ($paymentCode) {
+                    // Atomic redeem: only one request can flip unused -> used.
+                    $affected = AdmissionPaymentCode::where('id', $paymentCode->id)
+                        ->where('status', 'unused')
+                        ->update([
+                            'status' => 'used',
+                            'entity_type' => 'admission',
+                            'entity_id' => $admission->id,
+                            'used_at' => now(),
+                        ]);
+
+                    if ($affected !== 1) {
+                        $paymentCodeConflict = true;
+
+                        throw new \RuntimeException('Admission payment code already redeemed.');
+                    }
+                }
+            });
 
             $message = trans('messages.add_success_msg', ['module' => 'Admission Form']);
 
@@ -871,6 +1081,12 @@ class AdmissionForm extends Component
             $this->submitted = true;
             $this->successMessage = $message;
         } catch (Exception $e) {
+            if ($paymentCodeConflict) {
+                $this->addError('paymentCode', 'Invalid or already used payment code');
+
+                return;
+            }
+
             Log::error($e->getMessage());
             $this->submitError = 'Something went wrong while submitting the form. Please try again.';
         }
@@ -879,7 +1095,7 @@ class AdmissionForm extends Component
     public function render()
     {
 
-        //dd("GG");
+        // dd("GG");
         // $this->applicationFeeAmount = (string) (SchoolDetail::where('school_id', 1)
         //     ->where('meta_key', 'admission_fee_amount')
         //     ->value('meta_value') ?: '0');

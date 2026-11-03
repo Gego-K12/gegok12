@@ -12,6 +12,8 @@ use App\Models\Standard;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -74,6 +76,7 @@ class AdmissionList extends Component
         $this->resetPage();
     }
 
+    #[Locked]
     public ?int $applyCodeAdmissionId = null;
 
     public string $applyCode = '';
@@ -82,7 +85,7 @@ class AdmissionList extends Component
 
     public function openApplyCodeModal(int $id): void
     {
-        $this->applyCodeAdmissionId = $id;
+        $this->applyCodeAdmissionId = Admission::where('school_id', Auth::user()->school_id)->where('id', $id)->firstOrFail()->id;
         $this->applyCode = '';
         $this->applyCodeError = null;
     }
@@ -98,6 +101,15 @@ class AdmissionList extends Component
 
         $schoolId = Auth::user()->school_id;
 
+        $admission = Admission::where('school_id', $schoolId)->where('id', $this->applyCodeAdmissionId)->firstOrFail();
+
+        // Don't burn a code on an application that is already paid.
+        if ($admission->application_payment_status === 'paid') {
+            $this->applyCodeError = 'This application is already marked as paid.';
+
+            return;
+        }
+
         $code = AdmissionPaymentCode::where('school_id', $schoolId)
             ->where('code', strtoupper($this->applyCode))
             ->where('status', 'unused')
@@ -109,19 +121,34 @@ class AdmissionList extends Component
             return;
         }
 
-        $admission = Admission::where('school_id', $schoolId)->where('id', $this->applyCodeAdmissionId)->firstOrFail();
+        $redeemed = DB::transaction(function () use ($code, $admission) {
+            // Atomic redeem: only one request can flip unused -> used.
+            $affected = AdmissionPaymentCode::where('id', $code->id)
+                ->where('status', 'unused')
+                ->update([
+                    'status' => 'used',
+                    'entity_type' => 'admission',
+                    'entity_id' => $admission->id,
+                    'used_at' => now(),
+                ]);
 
-        $code->update([
-            'status' => 'used',
-            'entity_type' => 'admission',
-            'entity_id' => $admission->id,
-            'used_at' => now(),
-        ]);
+            if ($affected !== 1) {
+                return false;
+            }
 
-        $admission->payment_mode = 'application_code';
-        $admission->application_payment_status = 'paid';
-        $admission->amount_paid = $code->amount;
-        $admission->save();
+            $admission->payment_mode = 'application_code';
+            $admission->application_payment_status = 'paid';
+            $admission->amount_paid = $code->amount;
+            $admission->save();
+
+            return true;
+        });
+
+        if (! $redeemed) {
+            $this->applyCodeError = 'Invalid or already used payment code';
+
+            return;
+        }
 
         $message = 'Payment code applied successfully. Application marked as Paid.';
 

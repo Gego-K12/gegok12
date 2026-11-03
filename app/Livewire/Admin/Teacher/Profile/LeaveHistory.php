@@ -9,9 +9,10 @@ namespace App\Livewire\Admin\Teacher\Profile;
 
 use App\Helpers\SiteHelper;
 use App\Http\Resources\LeaveHistory as LeaveHistoryResource;
+use App\Livewire\Admin\Teacher\Profile\Concerns\ResolvesSchoolTeacher;
 use App\Models\TeacherLeaveApplication;
-use App\Models\Users\TeacherUser;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -21,20 +22,22 @@ use Livewire\WithPagination;
  */
 class LeaveHistory extends Component
 {
-    use WithPagination;
+    use ResolvesSchoolTeacher, WithPagination;
 
     protected $paginationTheme = 'tailwind';
 
+    #[Locked]
     public string $name;
 
     public function mount(string $name)
     {
+        $this->resolveSchoolTeacherByName($name);
         $this->name = $name;
     }
 
     public function render()
     {
-        $user = TeacherUser::where('name', $this->name)->first();
+        $user = $this->resolveSchoolTeacherByName($this->name);
         $schoolId = Auth::user()->school_id;
         $academicYear = SiteHelper::getAcademicYear($schoolId);
 

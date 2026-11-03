@@ -8,11 +8,15 @@
 namespace App\Livewire\Admin\Student\Profile;
 
 use App\Http\Resources\AttendanceUser as AttendanceUserResource;
-use App\Models\User;
+use App\Livewire\Admin\Student\Profile\Concerns\ResolvesSchoolStudent;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Attendance extends Component
 {
+    use ResolvesSchoolStudent;
+
+    #[Locked]
     public string $name;
 
     public array $attendances = [];
@@ -21,7 +25,7 @@ class Attendance extends Component
     {
         $this->name = $name;
 
-        $student = User::where('name', $name)->first();
+        $student = $this->resolveSchoolStudentByName($name);
 
         $this->attendances = $student->AttendanceUserAbsent
             ->map(fn ($item) => (new AttendanceUserResource($item))->toArray(request()))

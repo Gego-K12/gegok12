@@ -8,6 +8,8 @@
 namespace App\Livewire\Admin\Student\Profile;
 
 use App\Helpers\SiteHelper;
+use App\Livewire\Admin\Student\Profile\Concerns\ResolvesSchoolStudent;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -19,6 +21,8 @@ use Livewire\Component;
  */
 class ProfileTabs extends Component
 {
+    use ResolvesSchoolStudent;
+
     public const TABS = [
         'overview' => 'admin.student.profile.overview',
         'additional' => 'admin.student.profile.additional-info',
@@ -44,14 +48,19 @@ class ProfileTabs extends Component
      */
     public const IMPLEMENTED_TABS = ['overview', 'additional', 'timeline', 'family', 'siblings', 'library', 'attendance', 'leave', 'notes', 'discipline', 'medical', 'documents', 'bank', 'fees', 'tags'];
 
+    #[Locked]
     public string $name;
 
     public string $activeTab = 'overview';
 
+    #[Locked]
     public bool $gfeeEnabled = false;
 
     public function mount(string $name)
     {
+        // 404 unless the student belongs to the signed-in admin's school.
+        $this->resolveSchoolStudentByName($name);
+
         $this->name = $name;
         $this->gfeeEnabled = SiteHelper::gfeeEnabled();
     }

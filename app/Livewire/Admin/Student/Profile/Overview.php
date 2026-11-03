@@ -8,11 +8,15 @@
 namespace App\Livewire\Admin\Student\Profile;
 
 use App\Http\Resources\UserDetail as UserDetailResource;
-use App\Models\User;
+use App\Livewire\Admin\Student\Profile\Concerns\ResolvesSchoolStudent;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Overview extends Component
 {
+    use ResolvesSchoolStudent;
+
+    #[Locked]
     public string $name;
 
     public array $details = [];
@@ -21,7 +25,7 @@ class Overview extends Component
     {
         $this->name = $name;
 
-        $user = User::with('userprofile')->where('name', $name)->first();
+        $user = $this->resolveSchoolStudentByName($name, ['userprofile']);
 
         $this->details = (new UserDetailResource($user))->toArray(request());
     }

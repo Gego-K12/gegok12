@@ -8,12 +8,13 @@
 namespace App\Livewire\Admin\Teacher\Profile;
 
 use App\Http\Resources\UserDocument as UserDocumentResource;
+use App\Livewire\Admin\Teacher\Profile\Concerns\ResolvesSchoolTeacher;
 use App\Models\Document;
-use App\Models\User;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -24,7 +25,10 @@ use Livewire\WithFileUploads;
  */
 class Documents extends Component
 {
-    use Common, LogActivity, WithFileUploads;
+    use Common, LogActivity, ResolvesSchoolTeacher, WithFileUploads;
+
+    /** Never svg/html/xml/js/php: files are stored on the public disk. */
+    public const ATTACHMENT_RULES = 'file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120';
 
     public const TYPES = [
         'certificates' => 'Certificates',
@@ -32,10 +36,13 @@ class Documents extends Component
         'others' => 'Others',
     ];
 
+    #[Locked]
     public string $name;
 
+    #[Locked]
     public $teacherId;
 
+    #[Locked]
     public $schoolId;
 
     public bool $showModal = false;
@@ -46,18 +53,22 @@ class Documents extends Component
 
     public $attachment = null;
 
+    #[Locked]
     public ?string $attachmentPath = null;
 
+    #[Locked]
     public $editingId = null;
 
+    #[Locked]
     public ?string $previewPath = null;
 
+    #[Locked]
     public ?string $previewName = null;
 
     public function mount(string $name)
     {
         $this->name = $name;
-        $teacher = User::where('name', $name)->first();
+        $teacher = $this->resolveSchoolTeacherByName($name);
         $this->teacherId = $teacher->id;
         $this->schoolId = $teacher->school_id;
     }
@@ -67,6 +78,10 @@ class Documents extends Component
         if (! $this->attachment instanceof TemporaryUploadedFile) {
             return;
         }
+
+        // Validate the raw upload before anything reaches the public disk.
+        $this->validate(['attachment' => self::ATTACHMENT_RULES], [], ['attachment' => 'attachment']);
+
         $folder = Auth::user()->school->slug.'/files/large';
         $this->attachmentPath = $this->uploadFile($folder, $this->attachment);
     }
@@ -78,9 +93,20 @@ class Documents extends Component
         $this->showModal = true;
     }
 
+    /**
+     * A document of THIS member in the signed-in admin's school, or 404.
+     */
+    protected function memberDocument($id): Document
+    {
+        return Document::where('id', $id)
+            ->where('user_id', $this->teacherId)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
+    }
+
     public function openEditModal(int $id): void
     {
-        $document = Document::where('id', $id)->first();
+        $document = $this->memberDocument($id);
         $this->reset('attachment', 'attachmentPath');
         $this->resetErrorBag();
         $this->type = $document->type;
@@ -96,7 +122,7 @@ class Documents extends Component
 
     public function openPreview(int $id): void
     {
-        $document = Document::where('id', $id)->first();
+        $document = $this->memberDocument($id);
         $this->previewPath = $document->Path;
         $this->previewName = ucwords($document->name);
     }
@@ -112,6 +138,7 @@ class Documents extends Component
             'type' => ['required', 'in:'.implode(',', array_keys(self::TYPES))],
             'title' => ['required', 'string'],
             'attachmentPath' => [$this->editingId === null ? 'required' : 'nullable'],
+            'attachment' => ['nullable', ...explode('|', self::ATTACHMENT_RULES)],
         ];
     }
 
@@ -122,12 +149,14 @@ class Documents extends Component
 
     public function save(): void
     {
+        $teacher = $this->resolveSchoolTeacherById($this->teacherId);
+        $oldDocument = $this->editingId !== null ? $this->memberDocument($this->editingId) : null;
+
         $this->validate();
-        $oldDocument = $this->editingId !== null ? Document::where('id', $this->editingId)->first() : null;
 
         $document = new Document;
-        $document->school_id = $this->schoolId;
-        $document->user_id = $this->teacherId;
+        $document->school_id = $teacher->school_id;
+        $document->user_id = $teacher->id;
         $document->type = $this->type;
         $document->name = $this->title;
         $document->file_path = $this->attachmentPath ?? $oldDocument?->file_path;
@@ -157,7 +186,7 @@ class Documents extends Component
 
     public function delete(int $id): void
     {
-        $document = Document::where('id', $id)->first();
+        $document = $this->memberDocument($id);
         abort_unless(Gate::allows('document', $document), 403);
         $document->delete();
 
@@ -173,6 +202,7 @@ class Documents extends Component
     public function render()
     {
         $documents = Document::where('user_id', $this->teacherId)
+            ->where('school_id', Auth::user()->school_id)
             ->orderByDesc('id')
             ->get()
             ->map(fn ($document) => (new UserDocumentResource($document))->toArray(request()))

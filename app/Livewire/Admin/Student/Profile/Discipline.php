@@ -8,11 +8,15 @@
 namespace App\Livewire\Admin\Student\Profile;
 
 use App\Http\Resources\Discipline as DisciplineResource;
-use App\Models\User;
+use App\Livewire\Admin\Student\Profile\Concerns\ResolvesSchoolStudent;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Discipline extends Component
 {
+    use ResolvesSchoolStudent;
+
+    #[Locked]
     public string $name;
 
     public array $disciplines = [];
@@ -21,7 +25,7 @@ class Discipline extends Component
     {
         $this->name = $name;
 
-        $student = User::with('disciplineUser', 'disciplineTeacher')->where('name', $name)->first();
+        $student = $this->resolveSchoolStudentByName($name, ['disciplineUser', 'disciplineTeacher']);
 
         $this->disciplines = $student->disciplineUser
             ->map(fn ($item) => (new DisciplineResource($item))->toArray(request()))

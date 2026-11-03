@@ -7,6 +7,8 @@
 
 namespace App\Livewire\Admin\Teacher\Profile;
 
+use App\Livewire\Admin\Teacher\Profile\Concerns\ResolvesSchoolTeacher;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -25,6 +27,8 @@ use Livewire\Component;
  */
 class ProfileTabs extends Component
 {
+    use ResolvesSchoolTeacher;
+
     public const TABS = [
         'overview' => 'admin.teacher.profile.overview',
         'additional' => 'admin.teacher.profile.additional-info',
@@ -55,14 +59,19 @@ class ProfileTabs extends Component
 
     public const STAFF_EXCLUDED_TABS = ['classes', 'leave'];
 
+    #[Locked]
     public string $name;
 
+    #[Locked]
     public string $mode = 'teacher';
 
     public string $activeTab = 'overview';
 
     public function mount(string $name, string $mode = 'teacher')
     {
+        // 404 unless the member belongs to the signed-in admin's school.
+        $this->resolveSchoolTeacherByName($name);
+
         $this->name = $name;
         $this->mode = $mode;
 

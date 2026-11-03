@@ -9,10 +9,11 @@ namespace App\Livewire\Admin\Teacher\Profile;
 
 use App\Helpers\SiteHelper;
 use App\Http\Resources\AttendanceUser as AttendanceUserResource;
+use App\Livewire\Admin\Teacher\Profile\Concerns\ResolvesSchoolTeacher;
 use App\Models\Attendance as AttendanceModel;
-use App\Models\Users\TeacherUser;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -28,10 +29,11 @@ use Livewire\WithPagination;
  */
 class Attendance extends Component
 {
-    use WithPagination;
+    use ResolvesSchoolTeacher, WithPagination;
 
     protected $paginationTheme = 'tailwind';
 
+    #[Locked]
     public string $name;
 
     public string $subTab = 'monthly';
@@ -50,7 +52,7 @@ class Attendance extends Component
     {
         $this->name = $name;
 
-        $teacher = TeacherUser::where('name', $name)->first();
+        $teacher = $this->resolveSchoolTeacherByName($name);
 
         $schoolId = Auth::user()->school_id;
         $academicYear = SiteHelper::getAcademicYear($schoolId);
@@ -113,7 +115,7 @@ class Attendance extends Component
      */
     protected function staffRecordsQuery()
     {
-        $teacher = TeacherUser::where('name', $this->name)->first();
+        $teacher = $this->resolveSchoolTeacherByName($this->name);
         $schoolId = Auth::user()->school_id;
         $academicYear = SiteHelper::getAcademicYear($schoolId);
 

@@ -8,7 +8,8 @@
 namespace App\Livewire\Admin\Teacher\Profile;
 
 use App\Http\Resources\TeacherClasses as TeacherClassesResource;
-use App\Models\Users\TeacherUser;
+use App\Livewire\Admin\Teacher\Profile\Concerns\ResolvesSchoolTeacher;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -18,6 +19,9 @@ use Livewire\Component;
  */
 class Classes extends Component
 {
+    use ResolvesSchoolTeacher;
+
+    #[Locked]
     public string $name;
 
     public array $classes = [];
@@ -28,7 +32,7 @@ class Classes extends Component
     {
         $this->name = $name;
 
-        $user = TeacherUser::with(['teacherlink', 'standardLink'])->where('name', $name)->first();
+        $user = $this->resolveSchoolTeacherByName($name, ['teacherlink', 'standardLink']);
 
         $this->classes = TeacherClassesResource::collection($user->teacherlink)->toArray(request());
 

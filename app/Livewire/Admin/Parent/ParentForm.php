@@ -18,6 +18,7 @@ use App\Traits\RegisterUser;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class ParentForm extends Component
@@ -26,20 +27,25 @@ class ParentForm extends Component
     use LogActivity;
     use RegisterUser;
 
+    #[Locked]
     public ?string $parentName = null;
 
+    #[Locked]
     public ?int $userId = null;
 
     public ?string $name = null;
 
+    #[Locked]
     public string $ref_name = '';
 
     public string $mode = 'add';
 
     /** @var string Read by RegisterUser::CreateParent() as $data->parent ('add'|'select'). */
+    #[Locked]
     public $parent = 'add';
 
     /** @var int|null Read by RegisterUser::CreateParent() as $data->select_id. */
+    #[Locked]
     public $select_id = null;
 
     public $standardLinkId = '';
@@ -129,7 +135,10 @@ class ParentForm extends Component
             return;
         }
 
-        $user = ParentUser::where('name', $name)->firstOrFail();
+        $user = ParentUser::where('name', $name)
+            ->where('school_id', $schoolId)
+            ->where('usergroup_id', 7)
+            ->firstOrFail();
 
         abort_unless(Gate::allows('member', $user), 403);
 
@@ -158,8 +167,8 @@ class ParentForm extends Component
         }
 
         $student = $this->ref_name !== ''
-            ? User::where('name', $this->ref_name)->first()
-            : optional(StudentParentLink::where('parent_id', $user->id)->orderByDesc('id')->first(), fn ($link) => User::where('id', $link->student_id)->first());
+            ? User::where('name', $this->ref_name)->where('school_id', $schoolId)->first()
+            : optional(StudentParentLink::where('parent_id', $user->id)->where('school_id', $schoolId)->orderByDesc('id')->first(), fn ($link) => User::where('id', $link->student_id)->where('school_id', $schoolId)->first());
 
         if ($student) {
             $academic = StudentAcademic::where('user_id', $student->id)->orderByDesc('id')->first();
@@ -253,7 +262,10 @@ class ParentForm extends Component
         $punctuationRegex = 'regex:/^[A-Za-z_~\-!@#$%^&*.,:()\s]+$/';
 
         if (! $this->isEdit() && $this->mode === 'select') {
-            return ['selectedParentIds' => 'required|array|min:1'];
+            return [
+                'selectedParentIds' => 'required|array|min:1',
+                'selectedParentIds.*' => [Rule::exists('users', 'id')->where('school_id', $schoolId)->where('usergroup_id', 7)],
+            ];
         }
 
         $rules = [
@@ -361,8 +373,16 @@ class ParentForm extends Component
             $this->email = null;
         }
 
-        $student = $this->ref_name !== '' ? User::where('name', $this->ref_name)->first() : null;
+        // ref_name must resolve to a student of this admin's school.
+        $student = $this->ref_name !== ''
+            ? User::where('name', $this->ref_name)->where('school_id', $schoolId)->where('usergroup_id', 6)->firstOrFail()
+            : null;
         $studentId = $student->id ?? null;
+
+        if ($this->isEdit()) {
+            // Re-resolve the parent being edited within this school.
+            ParentUser::where('id', $this->userId)->where('school_id', $schoolId)->where('usergroup_id', 7)->firstOrFail();
+        }
 
         $qualifications = array_values(array_filter($this->qualifications, fn ($q) => $q !== null && $q !== ''));
         $this->qualification_id = $qualifications !== [] ? $qualifications : null;
@@ -431,7 +451,11 @@ class ParentForm extends Component
 
         session()->put('successmessage', $message);
 
-        $this->redirect(url('/admin/student/show/'.$this->ref_name), navigate: false);
+        // Without a student context there is no profile to return to.
+        $this->redirect(
+            $this->ref_name !== '' ? url('/admin/student/show/'.$this->ref_name) : url('/admin/parents'),
+            navigate: false
+        );
     }
 
     protected function persistCustomFields(int $userId, int $schoolId): void

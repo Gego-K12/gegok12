@@ -16,6 +16,7 @@ use App\Traits\RegisterUser;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -29,8 +30,10 @@ class StaffForm extends Component
 
     public const STAFF_USERGROUP_IDS = [8, 10, 11, 12, 13];
 
+    #[Locked]
     public ?string $staffName = null;
 
+    #[Locked]
     public ?int $userId = null;
 
     public ?string $name = null;
@@ -93,6 +96,7 @@ class StaffForm extends Component
 
     public $avatar = null;
 
+    #[Locked]
     public $avatarPath = '';
 
     public $avatarDisplay = '';
@@ -147,7 +151,10 @@ class StaffForm extends Component
             return;
         }
 
-        $user = User::where('name', $name)->firstOrFail();
+        $user = User::where('name', $name)
+            ->where('school_id', $schoolId)
+            ->whereIn('usergroup_id', self::STAFF_USERGROUP_IDS)
+            ->firstOrFail();
 
         abort_unless(Gate::allows('member', $user), 403);
 
@@ -189,7 +196,7 @@ class StaffForm extends Component
         }
 
         if ($staffprofiles->isNotEmpty()) {
-            $this->qualifications = $staffprofiles->pluck('qualification_id')->map(fn($id) => $id ?? '')->all();
+            $this->qualifications = $staffprofiles->pluck('qualification_id')->map(fn ($id) => $id ?? '')->all();
         }
 
         $storedCustomFieldValues = CustomFieldHelper::getValues('staff', $user->id);
@@ -230,7 +237,7 @@ class StaffForm extends Component
 
         $this->validate(['avatar' => 'mimes:jpg,jpeg,png'], [], ['avatar' => 'Avatar']);
 
-        $folder = Auth::user()->school->slug . '/uploads/admin/teacher/avatar';
+        $folder = Auth::user()->school->slug.'/uploads/admin/teacher/avatar';
         $path = $this->uploadFile($folder, $this->avatar);
 
         if ($path === '') {
@@ -281,12 +288,12 @@ class StaffForm extends Component
         $nameRegex = $this->isEdit() ? 'alpha' : 'regex:/^[A-Za-z\s]+$/';
         $punctuationRegex = 'regex:/^[A-Za-z_~\-!@#$%^&*.,:()\s]+$/';
 
-        $aadharRule = Rule::unique('userprofiles', 'aadhar_number')->where(fn($query) => $query->where('school_id', $schoolId)->whereIn('usergroup_id', array_merge([5], self::STAFF_USERGROUP_IDS)));
+        $aadharRule = Rule::unique('userprofiles', 'aadhar_number')->where(fn ($query) => $query->where('school_id', $schoolId)->whereIn('usergroup_id', array_merge([5], self::STAFF_USERGROUP_IDS)));
         if ($this->isEdit()) {
             $aadharRule = $aadharRule->ignore($this->userId, 'user_id');
         }
 
-        $employeeIdRule = Rule::unique('teacherprofile', 'employee_id')->where(fn($query) => $query->where('school_id', $schoolId));
+        $employeeIdRule = Rule::unique('teacherprofile', 'employee_id')->where(fn ($query) => $query->where('school_id', $schoolId));
         if ($this->isEdit()) {
             $employeeIdRule = $employeeIdRule->ignore($this->userId, 'user_id');
         }
@@ -325,7 +332,7 @@ class StaffForm extends Component
             }
         } else {
             $rules['mobile_no'] = ['required', 'numeric', 'digits:10', Rule::unique('users', 'mobile_no')];
-            $rules['email'] = ['required', 'email', Rule::unique('users', 'email')->where(fn($query) => $query->where('school_id', $schoolId))];
+            $rules['email'] = ['required', 'email', Rule::unique('users', 'email')->where(fn ($query) => $query->where('school_id', $schoolId))];
             $rules['joining_date'] = ['required', 'date', function ($attribute, $value, $fail) {
                 $earliestYear = now()->subYears(40)->format('Y');
                 if ($value > date('Y-m-d') || date('Y', strtotime($value)) < $earliestYear) {
@@ -346,6 +353,12 @@ class StaffForm extends Component
         if ($this->ug_degree || $this->pg_degree) {
             $rules['specialization'] = ['required', $punctuationRegex];
         }
+
+        // reporting_to is a user-chosen FK: it must be a user of this school.
+        $rules['reporting_to'] = array_merge(
+            (array) ($rules['reporting_to'] ?? 'nullable'),
+            [Rule::exists('users', 'id')->where('school_id', $schoolId)]
+        );
 
         return $rules;
     }
@@ -405,7 +418,7 @@ class StaffForm extends Component
         $academicYear = SiteHelper::getAcademicYear($schoolId);
         $usergroupId = $this->usergroupId();
 
-        $qualifications = array_values(array_filter($this->qualifications, fn($q) => $q !== null && $q !== ''));
+        $qualifications = array_values(array_filter($this->qualifications, fn ($q) => $q !== null && $q !== ''));
         $this->qualification_id = $qualifications !== [] ? $qualifications : null;
 
         // ug_degree/pg_degree/reporting_to are foreign keys — an empty
@@ -419,9 +432,15 @@ class StaffForm extends Component
         $path = $this->avatarPath ?? '';
 
         if ($this->isEdit()) {
-            $userprofile = $this->UpdateTeacher($this, $schoolId, $academicYear, $this->userId, $path);
+            // Re-resolve the staff member scoped to this admin's school.
+            $staff = User::where('id', $this->userId)
+                ->where('school_id', $schoolId)
+                ->whereIn('usergroup_id', self::STAFF_USERGROUP_IDS)
+                ->firstOrFail();
 
-            $this->persistCustomFields($this->userId, $schoolId);
+            $userprofile = $this->UpdateTeacher($this, $schoolId, $academicYear, $staff->id, $path);
+
+            $this->persistCustomFields($staff->id, $schoolId);
 
             $message = trans('messages.update_success_msg', ['module' => 'Staff']);
 
@@ -435,7 +454,7 @@ class StaffForm extends Component
 
             session()->put('successmessage', $message);
 
-            $this->redirect(url('/admin/staff/edit/' . $this->staffName), navigate: false);
+            $this->redirect(url('/admin/staff/edit/'.$this->staffName), navigate: false);
 
             return;
         }

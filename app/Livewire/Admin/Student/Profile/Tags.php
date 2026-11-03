@@ -9,12 +9,16 @@ namespace App\Livewire\Admin\Student\Profile;
 
 use App\Models\SpatieTag;
 use App\Models\Users\StudentUser;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Tags extends Component
 {
+    #[Locked]
     public string $name;
 
+    #[Locked]
     public $studentId;
 
     public array $selectedTags = [];
@@ -31,7 +35,7 @@ class Tags extends Component
     {
         $this->name = $name;
 
-        $student = StudentUser::where('name', $name)->first();
+        $student = StudentUser::where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
         $this->studentId = $student->id;
         $this->selectedTags = $student->tags->pluck('tag_name')->values()->all();
     }
@@ -48,7 +52,7 @@ class Tags extends Component
 
     public function saveTags(): void
     {
-        $student = StudentUser::find($this->studentId);
+        $student = StudentUser::where('id', $this->studentId)->where('school_id', Auth::user()->school_id)->firstOrFail();
         $student->syncTagsWithType($this->selectedTags, 'student');
 
         $this->successMessage = 'Tags saved successfully.';
@@ -77,9 +81,9 @@ class Tags extends Component
             return;
         }
 
-        $tag = SpatieTag::findOrCreate($name, 'student');
+        $student = StudentUser::where('id', $this->studentId)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
-        $student = StudentUser::find($this->studentId);
+        $tag = SpatieTag::findOrCreate($name, 'student');
 
         if (! $student->tags()->where('tags.id', $tag->id)->exists()) {
             $student->attachTag($tag);

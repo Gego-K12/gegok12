@@ -31,6 +31,7 @@ use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Dusk\DuskServiceProvider;
+use Livewire\Livewire;
 use Schema;
 
 // Importing DuskServiceProvider class
@@ -44,6 +45,28 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        // Livewire's /livewire/update requests don't re-run the page's route
+        // middleware. Re-apply the portal/role gates so a component mounted
+        // on a protected page can't be driven by a user who has since lost
+        // (or never had) that role.
+        Livewire::addPersistentMiddleware([
+            \App\Http\Middleware\MustBeSiteAdmin::class,
+            \App\Http\Middleware\MustBeSiteSubAdmin::class,
+            \App\Http\Middleware\MustBeSchoolAdmin::class,
+            \App\Http\Middleware\MustBeSchoolSubAdmin::class,
+            \App\Http\Middleware\MustBeTeacher::class,
+            \App\Http\Middleware\MustBeLibrarian::class,
+            \App\Http\Middleware\MustBeStudent::class,
+            \App\Http\Middleware\MustBeParent::class,
+            \App\Http\Middleware\MustBeReceptionist::class,
+            \App\Http\Middleware\MustBeAccountant::class,
+            \App\Http\Middleware\MustBeStockKeeper::class,
+            \App\Http\Middleware\MustBeNonTeaching::class,
+            \App\Http\Middleware\MustBeAlumni::class,
+            \Laratrust\Middleware\Role::class,
+            \Laratrust\Middleware\Permission::class,
+            \Laratrust\Middleware\Ability::class,
+        ]);
 
         if (app()->environment('production') && ! app()->runningInConsole()) {
             $host = request()->getHost();

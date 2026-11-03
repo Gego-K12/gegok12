@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -17,14 +19,25 @@ class DisciplineForm extends Component
 {
     use Common, LogActivity, WithFileUploads;
 
+    #[Locked]
     public ?int $disciplineId = null;
+
+    #[Locked]
     public string $refName = '';
+
     public string $incidentDate = '';
+
     public string $teacherId = '';
+
     public string $incidentDetail = '';
+
     public string $actionTaken = '';
+
     public string $notifyParents = '';
+
     public $attachments = null;
+
+    #[Locked]
     public ?string $existingAttachmentPath = null;
 
     public function mount($id = null, string $refName = ''): void
@@ -53,11 +66,13 @@ class DisciplineForm extends Component
     {
         return [
             'incidentDate' => ['required', 'date', 'before_or_equal:now'],
-            'teacherId' => ['required'],
+            'teacherId' => ['required', Rule::exists('users', 'id')
+                ->where('school_id', Auth::user()->school_id)
+                ->where('usergroup_id', User::TEACHER_USERGROUP_ID)],
             'incidentDetail' => ['required', 'regex:/^[A-Za-z_~\-!@#\$%\^&*.,:(\)\s]+$/'],
             'actionTaken' => ['required'],
             'notifyParents' => ['required'],
-            'attachments' => ['nullable', 'mimes:pdf', 'max:8092'],
+            'attachments' => ['nullable', 'file', 'mimes:pdf', 'max:8092'],
         ];
     }
 
@@ -67,6 +82,7 @@ class DisciplineForm extends Component
             'incidentDate.required' => 'Select Incident Date',
             'incidentDate.before_or_equal' => 'Select Valid Incident Date',
             'teacherId.required' => 'Select Teacher',
+            'teacherId.exists' => 'Select Teacher',
             'incidentDetail.required' => 'Incident Detail is required',
             'incidentDetail.regex' => 'Enter a Valid Incident Detail',
             'actionTaken.required' => 'Action Taken is required',
@@ -86,7 +102,10 @@ class DisciplineForm extends Component
     protected function storeDiscipline()
     {
         $academicYear = SiteHelper::getAcademicYear(Auth::user()->school_id);
-        $student = User::where('name', $this->refName)->first();
+        $student = User::where('name', $this->refName)
+            ->where('school_id', Auth::user()->school_id)
+            ->where('usergroup_id', User::STUDENT_USERGROUP_ID)
+            ->first();
         abort_unless($student, 404);
 
         $discipline = new Discipline;
@@ -151,6 +170,10 @@ class DisciplineForm extends Component
         }
 
         foreach ($student->parents as $parent) {
+            if (! $parent->userParent || $parent->userParent->school_id != $discipline->school_id) {
+                continue;
+            }
+
             event(new SinglePushEvent([
                 'school_id' => $discipline->school_id,
                 'user_id' => $parent->userParent->id,

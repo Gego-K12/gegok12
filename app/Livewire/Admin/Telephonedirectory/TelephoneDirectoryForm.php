@@ -11,6 +11,7 @@ use App\Models\TelephoneDirectory;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -25,6 +26,7 @@ class TelephoneDirectoryForm extends Component
 {
     use Common, LogActivity;
 
+    #[Locked]
     public ?int $entryId = null;
 
     public string $name = '';

@@ -14,6 +14,8 @@ use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -42,8 +44,10 @@ class EventForm extends Component
         'year' => 'Year',
     ];
 
+    #[Locked]
     public ?int $eventId = null;
 
+    #[Locked]
     public int $schoolId;
 
     public bool $showModal = false;
@@ -175,7 +179,7 @@ class EventForm extends Component
         ];
 
         if ($this->select_type === 'class') {
-            $rules['standard_id'] = ['required'];
+            $rules['standard_id'] = ['required', Rule::exists('standards_link', 'id')->where('school_id', Auth::user()->school_id)];
         }
 
         if ($this->select_type === 'alumni') {
@@ -198,6 +202,7 @@ class EventForm extends Component
             'description.required' => 'Description Is Required',
             'repeats.required' => 'Select Repeats',
             'standard_id.required' => 'Class Is Required',
+            'standard_id.exists' => 'Class Is Required',
             'freq.required' => 'Freq Is Required',
             'freq.not_in' => 'Freq Is Required',
             'freq_term.required' => 'Freq Term Is Required',
@@ -221,6 +226,9 @@ class EventForm extends Component
 
     public function save(): void
     {
+        // Never trust the client-side school id.
+        $this->schoolId = Auth::user()->school_id;
+
         $this->validate();
 
         $event = $this->isEdit()

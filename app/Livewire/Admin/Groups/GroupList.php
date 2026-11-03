@@ -6,6 +6,8 @@ use App\Helpers\SiteHelper;
 use App\Models\Group;
 use App\Models\StandardLink;
 use Auth;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -25,6 +27,7 @@ class GroupList extends Component
 
     public $standardLinks = [];
 
+    #[Locked]
     public $group_id = null;
 
     protected $paginationTheme = 'tailwind';
@@ -33,10 +36,28 @@ class GroupList extends Component
     {
         return [
             'group_name' => 'required|string|max:255',
-            'type' => 'nullable|string|max:255',
+            'type' => 'nullable|string|in:global,class',
 
-            'standardLink_id' => 'required_if:type,class',
+            'standardLink_id' => [
+                'required_if:type,class',
+                'nullable',
+                Rule::exists('standards_link', 'id')->where('school_id', Auth::user()->school_id),
+            ],
         ];
+    }
+
+    /**
+     * The groups table has no school_id column: class groups are scoped via
+     * their StandardLink's school; global groups cannot be tenant-scoped yet.
+     */
+    protected function scopedGroups()
+    {
+        $schoolId = Auth::user()->school_id;
+
+        return Group::where(function ($query) use ($schoolId) {
+            $query->whereNull('standardLink_id')
+                ->orWhereHas('standardlink', fn ($q) => $q->where('school_id', $schoolId));
+        });
     }
 
     public function updatingSearch()
@@ -76,16 +97,19 @@ class GroupList extends Component
     {
         $this->validate();
 
-        Group::updateOrCreate(
-            ['id' => $this->group_id],
-            [
-                'group_name' => $this->group_name,
-                'type' => $this->type,
-                'standardLink_id' => $this->type === 'class'
-                    ? $this->standardLink_id
-                    : null,
-            ]
-        );
+        $attributes = [
+            'group_name' => $this->group_name,
+            'type' => $this->type,
+            'standardLink_id' => $this->type === 'class'
+                ? $this->standardLink_id
+                : null,
+        ];
+
+        if ($this->group_id) {
+            $this->scopedGroups()->where('id', $this->group_id)->firstOrFail()->update($attributes);
+        } else {
+            Group::create($attributes);
+        }
 
         session()->flash(
             'success',
@@ -100,7 +124,7 @@ class GroupList extends Component
 
     public function edit($id)
     {
-        $group = Group::findOrFail($id);
+        $group = $this->scopedGroups()->where('id', $id)->firstOrFail();
 
         $this->group_id = $group->id;
         $this->group_name = $group->group_name;
@@ -122,7 +146,7 @@ class GroupList extends Component
 
     public function render()
     {
-        $groups = Group::orderBy('id', 'desc');
+        $groups = $this->scopedGroups()->orderBy('id', 'desc');
 
         if ($this->search) {
             $groups = $groups->where(function ($query) {

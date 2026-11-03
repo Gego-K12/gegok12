@@ -15,7 +15,9 @@ use App\Traits\LogActivity;
 use App\Traits\NotesProcess;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 /**
@@ -34,7 +36,7 @@ class EventDetails extends Component
 
     public string $activeTab = 'description';
 
-    /** @var \Livewire\Features\SupportFileUploads\TemporaryUploadedFile[] */
+    /** @var TemporaryUploadedFile[] */
     public array $newPhotos = [];
 
     public bool $showLightbox = false;
@@ -43,6 +45,7 @@ class EventDetails extends Component
 
     public string $noteText = '';
 
+    #[Locked]
     public $editingNoteId = null;
 
     public function mount(int $eventId)
@@ -61,7 +64,7 @@ class EventDetails extends Component
     {
         return [
             'newPhotos' => ['required', 'array', 'min:1'],
-            'newPhotos.*' => ['image', 'max:2048'],
+            'newPhotos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 
@@ -76,6 +79,8 @@ class EventDetails extends Component
 
     public function uploadPhotos(): void
     {
+        abort_unless(Gate::allows('event', $this->event), 403);
+
         $this->validate();
 
         $folder = Auth::user()->school->slug.'/photos/events';
@@ -112,11 +117,25 @@ class EventDetails extends Component
         $this->showLightbox = false;
     }
 
-    public function editNote(int $id): void
+    /**
+     * Load a note that belongs to this event in the current user's school.
+     */
+    protected function findEventNote($id): NotesModel
     {
-        $note = NotesModel::where('id', $id)->first();
+        $note = NotesModel::where('id', $id)
+            ->where('school_id', Auth::user()->school_id)
+            ->where('entity_id', $this->event->id)
+            ->where('entity_name', Events::class)
+            ->firstOrFail();
 
         abort_unless(Gate::allows('note', $note), 403);
+
+        return $note;
+    }
+
+    public function editNote(int $id): void
+    {
+        $note = $this->findEventNote($id);
 
         $this->noteText = $note->notes;
         $this->editingNoteId = $id;
@@ -129,6 +148,8 @@ class EventDetails extends Component
 
     public function saveNote(): void
     {
+        abort_unless(Gate::allows('event', $this->event), 403);
+
         $this->validate([
             'noteText' => ['required', 'regex:/^\p{L}[\p{L} A-Za-z0-9_~\-!,@#\$%\^&*.:(\)((?:\'|").*(?:\'|"))\s]+$/u'],
         ], [
@@ -141,7 +162,7 @@ class EventDetails extends Component
         if ($this->editingNoteId === null) {
             $note = $this->createNotes($this->noteText, $this->event->school_id, $this->event->id, Events::class, $userId, $userId);
         } else {
-            $note = NotesModel::where('id', $this->editingNoteId)->first();
+            $note = $this->findEventNote($this->editingNoteId);
             $note->notes = $this->noteText;
             $note->save();
         }
@@ -159,7 +180,7 @@ class EventDetails extends Component
 
     public function deleteNote(int $id): void
     {
-        $note = NotesModel::where('id', $id)->first();
+        $note = $this->findEventNote($id);
         $note->delete();
 
         $this->doActivityLog(
@@ -183,6 +204,7 @@ class EventDetails extends Component
             ->get();
 
         $notes = NotesModel::where([
+            ['school_id', $this->event->school_id],
             ['entity_id', $this->event->id],
             ['entity_name', Events::class],
         ])->orderByDesc('id')->get();

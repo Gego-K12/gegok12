@@ -66,8 +66,10 @@ class NoticeboardList extends Component
 
     public function delete(int $id): void
     {
-        $notice = NoticeBoard::where('id', $id)->first();
-        abort_unless($notice && Gate::allows('notice', $notice), 403);
+        $notice = NoticeBoard::where('id', $id)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
+        abort_unless(Gate::allows('notice', $notice), 403);
 
         $notice->delete();
 

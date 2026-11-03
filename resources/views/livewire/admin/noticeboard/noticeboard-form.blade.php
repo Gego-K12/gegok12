@@ -153,7 +153,7 @@
                     <div class="px-4 py-2" style="position: absolute; top: 68px; left: 38px;">
                         <p class="font-bold text-xl mb-2" style="max-width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $title !== '' ? $title : 'Title' }}</p>
                         @if ($description !== '')
-                            <div class="text-gray-700 text-base" style="max-width: 190px; height: 4.5rem; overflow: hidden; text-overflow: ellipsis; font-size: 12px;">{!! $description !!}</div>
+                            <div class="text-gray-700 text-base" style="max-width: 190px; height: 4.5rem; overflow: hidden; text-overflow: ellipsis; font-size: 12px;">{!! \Purify::clean($description) !!}</div>
                         @else
                             <p class="text-gray-700 text-base">Description</p>
                         @endif

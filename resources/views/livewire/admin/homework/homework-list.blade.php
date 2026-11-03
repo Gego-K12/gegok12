@@ -67,7 +67,7 @@
                         <p class="font-semibold text-xs">{{ $homework['subject_name'] }}</p>
                     </td>
                     <td class="py-3 px-2">
-                        <div class="font-semibold text-xs">{!! $homework['description'] !!}</div>
+                        <div class="font-semibold text-xs">{{ $homework['description'] }}</div>
                     </td>
                     <td class="py-3 px-2">
                         <p class="font-semibold text-xs">{{ $homework['date'] }}</p>

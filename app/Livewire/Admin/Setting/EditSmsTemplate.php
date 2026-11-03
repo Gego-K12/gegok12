@@ -7,6 +7,7 @@ use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Rule;
 use Livewire\Component;
 use Log;
@@ -33,6 +34,7 @@ class EditSmsTemplate extends Component
      *
      * @var int|string|null
      */
+    #[Locked]
     public $sms_template_id;
 
     /**

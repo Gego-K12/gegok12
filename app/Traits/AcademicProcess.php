@@ -222,20 +222,47 @@ trait AcademicProcess
      */
     public function editStandardLink($school_id, $academic_year_id, $standardLink_id, $data)
     {
+        // Tenant-scoped lookups happen before the try/catch so a foreign id
+        // fails closed (404) instead of being swallowed.
+        $standardLink = StandardLink::where('id', $standardLink_id)
+            ->where('school_id', $school_id)
+            ->firstOrFail();
+
+        // The class teacher receives the student_leave_checker role, so it
+        // must be a teacher of this school.
+        $class_teacher = User::where('id', $data->class_teacher_id)
+            ->where('school_id', $school_id)
+            ->where('usergroup_id', User::TEACHER_USERGROUP_ID)
+            ->firstOrFail();
+
+        $subjectIds = [];
+        for ($i = 0; $i < $data->count; $i++) {
+            $sub = 'subject_id'.$i;
+            $subjectIds[$i] = Subject::where('id', $data->$sub)
+                ->where('school_id', $school_id)
+                ->firstOrFail()
+                ->id;
+
+            $teacherKey = 'teacher_id'.$i;
+            if (! empty($data->$teacherKey)) {
+                User::where('id', $data->$teacherKey)
+                    ->where('school_id', $school_id)
+                    ->where('usergroup_id', User::TEACHER_USERGROUP_ID)
+                    ->firstOrFail();
+            }
+        }
+
         DB::beginTransaction();
         try {
-            $standardLink = StandardLink::where('id', $standardLink_id)->first();
+            if ($standardLink->class_teacher_id != $class_teacher->id) {
+                $old_class_teacher = User::where('id', $standardLink->class_teacher_id)
+                    ->where('school_id', $school_id)
+                    ->first();
 
-            if ($standardLink->class_teacher_id != $data->class_teacher_id) {
-                $old_class_teacher = User::where('id', $standardLink->class_teacher_id)->first();
-
-                $old_class_teacher->removeRole('student_leave_checker');
-
-                $class_teacher = User::where('id', $data->class_teacher_id)->first();
+                $old_class_teacher?->removeRole('student_leave_checker');
 
                 $class_teacher->addRole('student_leave_checker');
             } else {
-                $class_teacher = User::where('id', $standardLink->class_teacher_id)->first();
                 if (! $class_teacher->hasRole('student_leave_checker')) {
                     $class_teacher->addRole('student_leave_checker');
                 }
@@ -253,11 +280,13 @@ trait AcademicProcess
 
             $standardLink->save();
 
-            $teacherlinks = Teacherlink::where('standardLink_id', $standardLink_id)->get();
+            $teacherlinks = Teacherlink::where('standardLink_id', $standardLink->id)
+                ->where('school_id', $school_id)
+                ->get();
 
             foreach ($teacherlinks as $teacher) {
                 if (class_exists('Gegok12\Timetable\Models\TempTimetable')) {// new
-                    $temptimetable = \Gegok12\Timetable\Models\TempTimetable::where([['standardLink_id', $standardLink_id], ['subject_id', $teacher->subject_id], ['teacher_id', $teacher->teacher_id]])->delete();
+                    $temptimetable = \Gegok12\Timetable\Models\TempTimetable::where([['standardLink_id', $standardLink->id], ['subject_id', $teacher->subject_id], ['teacher_id', $teacher->teacher_id]])->delete();
                 }
 
                 $teacher->delete();
@@ -265,19 +294,16 @@ trait AcademicProcess
             }
 
             for ($i = 0; $i < $data->count; $i++) {
-                $sub = 'subject_id'.$i;
                 $teacher = 'teacher_id'.$i;
                 $subject_type = 'subject_type'.$i;
                 $no_of_periods = 'no_of_periods'.$i;
-
-                $subject = Subject::where('id', $data->$sub)->first();
 
                 $teacherlink = new Teacherlink;
 
                 $teacherlink->school_id = $school_id;
                 $teacherlink->academic_year_id = $academic_year_id;
                 $teacherlink->standardLink_id = $standardLink->id;
-                $teacherlink->subject_id = $subject->id;
+                $teacherlink->subject_id = $subjectIds[$i];
                 $teacherlink->teacher_id = $data->$teacher;
                 $teacherlink->subject_type = $data->$subject_type;
                 $teacherlink->no_of_periods = $data->$no_of_periods;

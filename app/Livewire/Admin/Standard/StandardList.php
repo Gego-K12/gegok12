@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Standard;
 
 use App\Models\Standard;
+use Illuminate\View\View;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -20,11 +21,11 @@ class StandardList extends Component
     /**
      * Render the list of standards.
      *
-     * @return \Illuminate\View\View
+     * @return View
      */
     public function render()
     {
-        $standards = Standard::orderby('id', 'desc')->get();
+        $standards = Standard::where('school_id', auth()->user()->school_id)->orderby('id', 'desc')->get();
 
         return view('livewire.admin.standard.standard-list', [
             'standards' => $standards,

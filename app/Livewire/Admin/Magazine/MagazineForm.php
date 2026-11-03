@@ -74,8 +74,8 @@ class MagazineForm extends Component
         return [
             'name' => ['required', 'max:15'],
             'year' => ['required'],
-            'cover_image' => ['nullable', 'mimes:jpg,jpeg,png'],
-            'bulletin_file' => ['required', 'mimes:pdf', 'max:8092'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'bulletin_file' => ['required', 'file', 'mimes:pdf', 'max:8092'],
         ];
     }
 

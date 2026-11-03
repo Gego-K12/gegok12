@@ -69,7 +69,7 @@ class ImportMemberController extends Controller
 
             $count = \Session::get('count');
             if ($count != 0) {
-                return back()->with('failmessage', 'You can add only '.$count.' Members');
+                return back()->with('failmessage', 'You can add only ' . $count . ' Members');
             }
 
             \Session::forget('count');
@@ -89,7 +89,7 @@ class ImportMemberController extends Controller
 
                 return back()->with(
                     'successmessage',
-                    $insertedcount.' '.trans('messages.insert_success_msg')
+                    $insertedcount . ' ' . trans('messages.insert_success_msg')
                 );
             } else {
                 return back()->with('failmessage', trans('messages.insert_failure_msg'));
@@ -118,7 +118,7 @@ class ImportMemberController extends Controller
             ->toArray();
 
         return Excel::download(
-            new StudentFormatExport($classes),
+            new StudentFormatExport($classes, Auth::user()->school_id),
             'School_Plus_Add_Student_Format.xlsx'
         );
         // $message = 'Downloaded Sample Format File Successfully';

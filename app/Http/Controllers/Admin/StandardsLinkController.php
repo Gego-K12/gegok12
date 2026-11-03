@@ -334,6 +334,8 @@ class StandardsLinkController extends Controller
     public function idcard($id)
     {
         $academic = SiteHelper::getAcademicYear(Auth::user()->school_id);
+        $principalSignature = SiteHelper::getPrincipalSignature(Auth::user()->school_id);
+        $schoolLogo = SiteHelper::getSchoolLogo(Auth::user()->school_id);
         $standardLink = StandardLink::where('id', $id)->first();
         $students = SiteHelper::getClassStudents(
             Auth::user()->school_id,
@@ -341,7 +343,7 @@ class StandardsLinkController extends Controller
             $standardLink->id
         );
 
-        return view('admin.id-card.id-card-new', compact('standardLink', 'students', 'academic'));
+        return view('admin.id-card.id-card-new', compact('standardLink', 'students', 'academic', 'principalSignature', 'schoolLogo'));
     }
 
     /**
@@ -362,18 +364,20 @@ class StandardsLinkController extends Controller
     public function printidcard($id)
     {
         $academic = SiteHelper::getAcademicYear(Auth::user()->school_id);
+        $principalSignature = SiteHelper::getPrincipalSignature(Auth::user()->school_id);
+        $schoolLogo = SiteHelper::getSchoolLogo(Auth::user()->school_id);
 
         $standardLink = StandardLink::where('id', $id)->first();
 
         $students = SiteHelper::getClassStudents(
             Auth::user()->school_id,
-            $academic_year->id,
+            $academic->id,
             $standardLink->id
         );
 
         $pdf = PDF::loadView(
             'admin/id-card/idcard-print',
-            compact('exam', 'students', 'academic')
+            compact('students', 'academic', 'principalSignature', 'schoolLogo')
         );
 
         return $pdf->stream('result.pdf', ['Attachment' => 0]);

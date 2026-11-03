@@ -46,6 +46,10 @@ class Documents extends Component
 
     public $editingId = null;
 
+    public ?string $previewPath = null;
+
+    public ?string $previewName = null;
+
     public function mount(string $name)
     {
         $this->name = $name;
@@ -87,6 +91,18 @@ class Documents extends Component
     public function closeModal(): void
     {
         $this->showModal = false;
+    }
+
+    public function openPreview(int $id): void
+    {
+        $document = Document::where('id', $id)->first();
+        $this->previewPath = $document->Path;
+        $this->previewName = ucwords($document->name);
+    }
+
+    public function closePreview(): void
+    {
+        $this->reset('previewPath', 'previewName');
     }
 
     protected function rules(): array

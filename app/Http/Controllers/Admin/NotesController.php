@@ -44,7 +44,6 @@ class NotesController extends Controller
      */
     public function index(Request $request)
     {
-        dd("jJ");
         $note = Notes::where([
             ['entity_id', $request->entity_id],
             ['entity_name', $request->entity_name],

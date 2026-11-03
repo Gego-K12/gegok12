@@ -181,6 +181,9 @@ class SchoolDetailsController extends Controller
         $array['details'] = $plucked;
         $array['details']['admission_open'] = $admission_open;
         $array['details']['school_logo_display'] = $plucked['school_logo'] == '-' ? null : $this->getFilePath($plucked['school_logo']);
+        $array['details']['principal_signature_display'] = (! isset($plucked['principal_signature']) || $plucked['principal_signature'] == '-')
+            ? null
+            : $this->getFilePath($plucked['principal_signature']);
         $array['details']['name'] = $school->name;
         $array['details']['address'] = $school->address;
         $array['details']['country_id'] = $school->country_id;
@@ -255,6 +258,17 @@ class SchoolDetailsController extends Controller
                 $details = SchoolDetail::where([['school_id', $school_id], ['meta_key', 'school_logo']])->first();
                 $details->meta_value = $details->meta_value;
                 $details->save();
+            }
+
+            $signatureFile = $request->file('principal_signature');
+            if ($signatureFile != null) {
+                $folder = Auth::user()->school->slug.'/principal_signature';
+                $path = $this->uploadFile($folder, $signatureFile, 'public');
+
+                SchoolDetail::updateOrCreate(
+                    ['school_id' => $school_id, 'meta_key' => 'principal_signature'],
+                    ['meta_value' => $path]
+                );
             }
 
             foreach ($request->request as $key => $value) {

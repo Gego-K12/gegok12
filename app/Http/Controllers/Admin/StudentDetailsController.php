@@ -608,7 +608,7 @@ class StudentDetailsController extends Controller
 
         $feeDetails = [];
 
-        if(config('gfee.enabled', false) && class_exists('Gegok12\Fee\Models\Fee') && class_exists('Gegok12\Fee\Models\FeePayment'))
+        if(SiteHelper::gfeeEnabled())
         {
             $fees = \Gegok12\Fee\Models\Fee::where([['school_id',$school_id],['academic_year_id',$academic_year->id]])
                         ->where(function($query) use ($user)

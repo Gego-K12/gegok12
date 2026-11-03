@@ -20,6 +20,7 @@ class AttendanceUser extends JsonResource
             //
             'date' => date('d M Y', strtotime($this->date)),
             'session' => ucfirst($this->session),
+            'status' => $this->status ? 'Present' : 'Absent',
             'reason' => $this->reason_id == null ? '--' : $this->absentReason->title,
             'remarks' => $this->remarks,
             'recorded_by_name' => $this->recordedby->name, // $this->admin->name,

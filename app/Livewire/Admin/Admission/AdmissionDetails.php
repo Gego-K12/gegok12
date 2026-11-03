@@ -8,6 +8,7 @@
 namespace App\Livewire\Admin\Admission;
 
 use App\Helpers\CustomFieldHelper;
+use App\Helpers\SiteHelper;
 use App\Models\Admission;
 use App\Models\AdmissionPaymentCode;
 use App\Models\Qualification;
@@ -40,6 +41,10 @@ class AdmissionDetails extends Component
 
     public ?string $motherQualification = null;
 
+    public ?string $fatherOccupationLabel = null;
+
+    public ?string $motherOccupationLabel = null;
+
     public ?string $sectionName = null;
 
     public ?string $feeGroupName = null;
@@ -63,6 +68,9 @@ class AdmissionDetails extends Component
 
         $this->fatherQualification = Qualification::find($this->admission->father_qualification_id)?->display_name;
         $this->motherQualification = Qualification::find($this->admission->mother_qualification_id)?->display_name;
+
+        $this->fatherOccupationLabel = $this->occupationLabel($this->admission->father_occupation);
+        $this->motherOccupationLabel = $this->occupationLabel($this->admission->mother_occupation);
 
         if ($this->admission->section_id) {
             $this->sectionName = Section::find($this->admission->section_id)?->name;
@@ -93,6 +101,27 @@ class AdmissionDetails extends Component
                 'is_file' => $field->field_type === 'file',
             ];
         }
+    }
+
+    /**
+     * AdmissionForm's Occupation field stores one of SiteHelper::getOccupations()'s
+     * slugs (e.g. "central_government_employee"); resolve it to its display
+     * label. Admissions submitted before that dropdown existed may still hold
+     * free text typed by the applicant -- fall back to showing it as-is.
+     */
+    protected function occupationLabel(?string $value): ?string
+    {
+        if (! $value) {
+            return null;
+        }
+
+        foreach (SiteHelper::getOccupations() as $occupation) {
+            if ($occupation['num'] === $value) {
+                return $occupation['name'];
+            }
+        }
+
+        return ucfirst($value);
     }
 
     public function render()

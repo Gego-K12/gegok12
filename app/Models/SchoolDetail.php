@@ -66,4 +66,16 @@ class SchoolDetail extends Model
             return $this->getFilePath($this->meta_value);
         }
     }
+
+    /**
+     * Get the principal-signature file path if this is a signature meta key.
+     *
+     * @return string
+     */
+    public function getSignaturePathAttribute()
+    {
+        if ($this->meta_key == 'principal_signature') {
+            return $this->getFilePath($this->meta_value);
+        }
+    }
 }

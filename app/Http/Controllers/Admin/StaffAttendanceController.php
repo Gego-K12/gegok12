@@ -7,6 +7,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\StaffAttendanceExport;
 use App\Helpers\SiteHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StaffAttendanceRequest;
@@ -23,10 +24,12 @@ use App\Traits\Common;
 use App\Traits\LogActivity;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Log;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Class StaffAttendanceController
@@ -265,9 +268,14 @@ class StaffAttendanceController extends Controller
                 ? 'not_recorded'
                 : (collect($recorded)->every(fn ($s) => $s['status']) ? 'present' : 'absent');
 
+            $profileRoute = (int) $member->usergroup_id === User::TEACHER_USERGROUP_ID
+                ? '/admin/teacher/show/'
+                : '/admin/staff/show/';
+
             return [
                 'user_id' => $member->id,
                 'name' => $member->FullName,
+                'profile_url' => url($profileRoute.$member->name),
                 'designation' => optional($member->usergroup)->name,
                 'sessions' => $sessions,
                 'overall' => $overall,
@@ -440,5 +448,19 @@ class StaffAttendanceController extends Controller
         );
 
         return $attendances;
+    }
+
+    public function exportAttendance(Request $request, $name)
+    {
+        $staff = TeacherUser::where('name', $name)->firstOrFail();
+        $schoolId = Auth::user()->school_id;
+        $academicYear = SiteHelper::getAcademicYear($schoolId);
+
+        $filters = $request->only(['date_from', 'date_to', 'status', 'session']);
+
+        return Excel::download(
+            new StaffAttendanceExport($schoolId, $academicYear->id, $staff->id, $filters),
+            'staff-attendance-'.$staff->name.'.xlsx'
+        );
     }
 }

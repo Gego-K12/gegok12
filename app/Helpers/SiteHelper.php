@@ -18,6 +18,7 @@ use App\Models\Country;
 use App\Models\NonScholastic;
 use App\Models\Qualification;
 use App\Models\Scholastic;
+use App\Models\SchoolDetail;
 use App\Models\Standard;
 use App\Models\StandardLink;
 use App\Models\State;
@@ -30,6 +31,7 @@ use App\Models\Users\TeacherUser;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Class SiteHelper
@@ -87,6 +89,98 @@ class SiteHelper
 
             return $query->first();
         });
+    }
+
+    /**
+     * Whether the Fee module ("gfee") is genuinely usable right now.
+     *
+     * config('gfee.enabled') is a school-level feature flag and can be true
+     * even when the gfee plugin package itself isn't installed (the flag and
+     * the plugin are toggled independently) -- checking the flag alone has
+     * caused real crashes (e.g. App\Livewire\Admin\Student\Profile\Fees
+     * referencing Gegok12\Fee\Models\Fee when the class doesn't exist).
+     * Every gfee-gated feature should check this instead of the raw config.
+     *
+     * @return bool
+     */
+    public static function gfeeEnabled(): bool
+    {
+        return (bool) config('gfee.enabled', false)
+            && class_exists('Gegok12\Fee\Models\Fee')
+            && class_exists('Gegok12\Fee\Models\FeePayment');
+    }
+
+    /**
+     * The occupation options used by the parent "Occupation" dropdown
+     * (App\Livewire\Admin\Parent\ParentForm) and, as of the Admission Form's
+     * own occupation dropdown, App\Livewire\Admission\AdmissionForm too.
+     * Kept as a single source of truth so both forms (and any screen
+     * displaying a saved occupation value) show the same options/labels.
+     *
+     * @return array<int, array{num: string, name: string}>
+     */
+    public static function getOccupations(): array
+    {
+        return [
+            ['num' => 'business', 'name' => 'Business'],
+            ['num' => 'central_government_employee', 'name' => 'Central Government Employee'],
+            ['num' => 'private', 'name' => 'Private'],
+            ['num' => 'home_maker', 'name' => 'Home Maker'],
+            ['num' => 'state_government_employee', 'name' => 'State Government Employee'],
+            ['num' => 'others', 'name' => 'Others'],
+        ];
+    }
+
+    /**
+     * Get the public URL of the school's uploaded principal-signature image,
+     * for display on ID cards (App\Http\Controllers\Admin\SchoolDetailsController
+     * stores it as a 'principal_signature' meta row, same table/pattern as
+     * 'school_logo'). Returns null if none has been uploaded yet.
+     *
+     * @param  int|string  $school_id
+     * @return string|null
+     */
+    public static function getPrincipalSignature($school_id)
+    {
+        return self::resolveSchoolDetailFileUrl($school_id, 'principal_signature');
+    }
+
+    /**
+     * Get the public URL of the school's uploaded logo (same
+     * 'school_logo' meta row shown on the Edit School Details page).
+     * ID card views used to hard-code a nonexistent images/dm-logo.png
+     * file here, which crashed DomPDF (a missing image is fatal for PDF
+     * rendering, unlike a browser's silent broken-image icon). Returns
+     * null if no logo has been uploaded yet.
+     *
+     * @param  int|string  $school_id
+     * @return string|null
+     */
+    public static function getSchoolLogo($school_id)
+    {
+        return self::resolveSchoolDetailFileUrl($school_id, 'school_logo');
+    }
+
+    /**
+     * @param  int|string  $school_id
+     * @param  string  $metaKey
+     * @return string|null
+     */
+    protected static function resolveSchoolDetailFileUrl($school_id, $metaKey)
+    {
+        $value = SchoolDetail::where('school_id', $school_id)
+            ->where('meta_key', $metaKey)
+            ->value('meta_value');
+
+        if (empty($value) || $value === '-') {
+            return null;
+        }
+
+        try {
+            return Storage::url($value);
+        } catch (\Exception $e) {
+            return null;
+        }
     }
 
     /**
@@ -244,16 +338,27 @@ class SiteHelper
     public static function getStandardLinkList($school_id)
     {
         $academic_year = SiteHelper::getAcademicYear($school_id);
-        $standardLinkCacheKey = 'standardLink'.$school_id;
+
+        // Keyed by academic year too -- without this, switching the selected
+        // academic year (or the data simply changing) kept serving whatever
+        // standard-link list happened to be cached for a DIFFERENT year under
+        // this same key, which is exactly how the "All Class" filter went
+        // permanently empty: this got cached once for a year with zero
+        // standard links and never recomputed for the year that actually had
+        // them.
+        $standardLinkCacheKey = "standardLink_{$school_id}_{$academic_year->id}";
 
         return Cache::remember($standardLinkCacheKey, env('CACHE_TIME'), function () use ($school_id, $academic_year) {
             $standards = Standard::where('school_id', $school_id)->active()->orderBy('order')->pluck('id')->toArray();
-            if (count($standards) > 0) {
-                $standard = implode(' ,', $standards);
-                $standardLink = StandardLink::where([['school_id', $school_id], ['academic_year_id', $academic_year->id]])->orderByRaw('FIELD(standard_id,'.$standard.')')->orderBy('section_id')->groupBy(['standard_id', 'section_id'])->get();
 
-                return StandardLinkResource::collection($standardLink);
+            if (count($standards) === 0) {
+                return collect();
             }
+
+            $standard = implode(' ,', $standards);
+            $standardLink = StandardLink::where([['school_id', $school_id], ['academic_year_id', $academic_year->id]])->orderByRaw('FIELD(standard_id,'.$standard.')')->orderBy('section_id')->groupBy(['standard_id', 'section_id'])->get();
+
+            return StandardLinkResource::collection($standardLink);
         });
     }
 

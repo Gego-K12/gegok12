@@ -6,7 +6,9 @@
 namespace App\Livewire\Admin\Teacher;
 
 use App\Events\SendMessageTeacherEvent;
+use App\Helpers\CustomFieldHelper;
 use App\Helpers\SiteHelper;
+use App\Models\CustomField;
 use App\Models\Users\TeacherUser;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
@@ -56,9 +58,19 @@ class TeacherList extends Component
      * once here instead of one updating*() hook per property (there are 13 of them).
      */
     protected array $filterProperties = [
-        'view', 'alphabet', 'firstname', 'lastname', 'mobileNo', 'email',
-        'qualification', 'designation', 'gender', 'bloodGroup', 'maritalStatus',
-        'dateOfBirthMonth', 'jobType',
+        'view',
+        'alphabet',
+        'firstname',
+        'lastname',
+        'mobileNo',
+        'email',
+        'qualification',
+        'designation',
+        'gender',
+        'bloodGroup',
+        'maritalStatus',
+        'dateOfBirthMonth',
+        'jobType',
     ];
 
     public array $selected = [];
@@ -118,8 +130,8 @@ class TeacherList extends Component
         $query = TeacherUser::where('school_id', $schoolId)
             ->ByRole(5)
             ->with([
-                'standardLink' => fn ($q) => $q->where('academic_year_id', $academicYear->id),
-                'teacherlink' => fn ($q) => $q->where('academic_year_id', $academicYear->id),
+                'standardLink' => fn($q) => $q->where('academic_year_id', $academicYear->id),
+                'teacherlink' => fn($q) => $q->where('academic_year_id', $academicYear->id),
                 'teacherlink.standardLink',
                 'teacherlink.subject',
                 'lastLogin',
@@ -187,7 +199,7 @@ class TeacherList extends Component
 
     public function selectAllMatching(): void
     {
-        $this->selected = $this->baseQuery()->pluck('id')->map(fn ($id) => (string) $id)->all();
+        $this->selected = $this->baseQuery()->pluck('id')->map(fn($id) => (string) $id)->all();
     }
 
     public function clearSelection(): void
@@ -246,17 +258,29 @@ class TeacherList extends Component
         $this->reset('showExportModal', 'exportColumns');
     }
 
+    protected function exportableCustomFieldColumns(): array
+    {
+        return CustomFieldHelper::getFieldsForEntity('teacher', Auth::user()->school_id)
+            ->reject(fn (CustomField $field) => $field->field_type === 'file')
+            ->mapWithKeys(fn (CustomField $field) => ["custom_{$field->id}" => $field->label])
+            ->all();
+    }
+
     public function toggleAllExportColumns(bool $checkAll): void
     {
-        $this->exportColumns = $checkAll ? array_keys($this->exportableColumns) : [];
+        $this->exportColumns = $checkAll
+            ? [...array_keys($this->exportableColumns), ...array_keys($this->exportableCustomFieldColumns())]
+            : [];
     }
 
     public function submitExport()
     {
+
         Session::put('teacher_headings', array_values($this->exportColumns));
         $this->closeExportModal();
 
-        return redirect()->to(url('/admin/teacher/export').'?'.$this->filterQueryString());
+
+        return redirect()->to(url('/admin/teacher/export') . '?' . $this->filterQueryString());
     }
 
     protected function filterQueryString(): string
@@ -292,6 +316,7 @@ class TeacherList extends Component
             'bloodGroups' => SiteHelper::getBloodGroups(),
             'maritalOptions' => SiteHelper::getMaritalList(),
             'exportableColumns' => $this->exportableColumns,
+            'exportableCustomFieldColumns' => $this->exportableCustomFieldColumns(),
         ]);
     }
 }

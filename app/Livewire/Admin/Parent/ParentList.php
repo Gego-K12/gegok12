@@ -30,6 +30,8 @@ class ParentList extends Component
 
     public string $mobileNo = '';
 
+    public bool $showFilters = false;
+
     protected array $filterProperties = ['name', 'parentOf', 'mobileNo'];
 
     public function updated(string $property): void

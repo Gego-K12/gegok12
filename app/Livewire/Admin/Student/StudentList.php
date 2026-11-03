@@ -7,8 +7,10 @@ namespace App\Livewire\Admin\Student;
 
 use App\Events\SendMessageEvent;
 use App\Events\SinglePushEvent;
+use App\Helpers\CustomFieldHelper;
 use App\Helpers\SiteHelper;
 use App\Models\AcademicYear;
+use App\Models\CustomField;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\SpatieTag;
@@ -540,7 +542,7 @@ class StudentList extends Component
 
     public function feesEnabled(): bool
     {
-        return config('gfee.enabled') && class_exists('Gegok12\Fee\Models\Fee') && class_exists('Gegok12\Fee\Models\FeePayment');
+        return SiteHelper::gfeeEnabled();
     }
 
     public function openFeesModal(): void
@@ -724,9 +726,28 @@ class StudentList extends Component
         $this->reset('showExportModal', 'exportColumns');
     }
 
+    /**
+     * The school's configured "Additional Info" custom fields, offered as
+     * their own export-modal section (keyed "custom_{id}" so
+     * ExportMemberController can tell them apart from the fixed columns)
+     * rather than merged into $exportableColumns -- this school already has
+     * a legacy "Notes" profile field in that list, and a custom field can
+     * easily share that same label, so they're kept visually separate
+     * instead of showing two identically-labeled checkboxes.
+     */
+    protected function exportableCustomFieldColumns(): array
+    {
+        return CustomFieldHelper::getFieldsForEntity('student', Auth::user()->school_id)
+            ->reject(fn (CustomField $field) => $field->field_type === 'file')
+            ->mapWithKeys(fn (CustomField $field) => ["custom_{$field->id}" => $field->label])
+            ->all();
+    }
+
     public function toggleAllExportColumns(bool $checkAll): void
     {
-        $this->exportColumns = $checkAll ? array_keys($this->exportableColumns) : [];
+        $allKeys = array_merge(array_keys($this->exportableColumns), array_keys($this->exportableCustomFieldColumns()));
+
+        $this->exportColumns = $checkAll ? $allKeys : [];
     }
 
     public function submitExport()
@@ -779,6 +800,7 @@ class StudentList extends Component
             'feesEnabled' => $this->feesEnabled(),
             'fees' => $this->showFeesModal ? $this->feeOptions() : collect(),
             'exportableColumns' => $this->exportableColumns,
+            'exportableCustomFieldColumns' => $this->exportableCustomFieldColumns(),
         ]);
     }
 }

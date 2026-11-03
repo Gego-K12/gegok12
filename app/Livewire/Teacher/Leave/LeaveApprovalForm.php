@@ -5,10 +5,12 @@ namespace App\Livewire\Teacher\Leave;
 use App\Events\Notification\SingleNotificationEvent;
 use App\Events\SinglePushEvent;
 use App\Models\TeacherLeaveApplication;
+use App\Models\TeacherProfile;
 use App\Models\User;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -29,8 +31,10 @@ class LeaveApprovalForm extends Component
 {
     use Common, LogActivity;
 
+    #[Locked]
     public int $leaveId;
 
+    #[Locked]
     public string $action = 'approve';
 
     public string $teacherName = '';
@@ -51,7 +55,9 @@ class LeaveApprovalForm extends Component
 
     public function mount(int $id, string $action): void
     {
-        $leave = TeacherLeaveApplication::where('id', $id)->firstOrFail();
+        abort_unless(in_array($action, ['approve', 'reject'], true), 404);
+
+        $leave = $this->actionableLeave($id);
 
         $this->leaveId = $leave->id;
         $this->action = $action;
@@ -62,6 +68,33 @@ class LeaveApprovalForm extends Component
         $this->remarks = $leave->remarks;
         $this->session = $leave->session ? ucfirst($leave->session) : '';
         $this->leaveType = optional($leave->leaveType)->name ?? '';
+    }
+
+    /**
+     * A leave the current user may act on: same school, not their own, and
+     * applied by someone who reports to them (TeacherProfile.reporting_to),
+     * which is exactly the set LeaveCheckList shows a leave_checker.
+     * Re-checked on every action, never trusting $leaveId.
+     */
+    protected function actionableLeave($id): TeacherLeaveApplication
+    {
+        $user = Auth::user();
+        abort_unless($user->hasRole('leave_checker'), 403);
+
+        $leave = TeacherLeaveApplication::where('id', $id)
+            ->where('school_id', $user->school_id)
+            ->first();
+        abort_unless($leave, 404);
+
+        abort_if((int) $leave->user_id === (int) $user->id, 403);
+
+        $reportsToMe = TeacherProfile::where('school_id', $user->school_id)
+            ->where('user_id', $leave->user_id)
+            ->where('reporting_to', $user->id)
+            ->exists();
+        abort_unless($reportsToMe, 403);
+
+        return $leave;
     }
 
     protected function rules(): array
@@ -80,9 +113,10 @@ class LeaveApprovalForm extends Component
 
     public function save()
     {
-        $this->validate();
+        abort_unless(in_array($this->action, ['approve', 'reject'], true), 404);
+        $leave = $this->actionableLeave($this->leaveId);
 
-        $leave = TeacherLeaveApplication::where('id', $this->leaveId)->firstOrFail();
+        $this->validate();
 
         $leave->comments = $this->comments;
         $leave->approved_by = Auth::id();

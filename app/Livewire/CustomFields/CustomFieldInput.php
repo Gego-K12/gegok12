@@ -10,6 +10,8 @@ use App\Models\CustomField;
 use App\Models\CustomFieldEntityConfig;
 use App\Models\CustomFieldValue;
 use App\Traits\Common;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -18,14 +20,19 @@ class CustomFieldInput extends Component
     use Common;
     use WithFileUploads;
 
+    #[Locked]
     public CustomField $customField;
 
+    #[Locked]
     public string $entityType;
 
+    #[Locked]
     public int $entityId;
 
+    #[Locked]
     public int $schoolId;
 
+    #[Locked]
     public ?CustomFieldEntityConfig $entityConfig = null;
 
     public string $value = '';
@@ -34,13 +41,21 @@ class CustomFieldInput extends Component
 
     public $file = null;
 
+    #[Locked]
     public ?string $existingFilePath = null;
 
     public bool $saved = false;
 
     public function mount(int $customFieldId, string $entityType, int $entityId, int $schoolId)
     {
-        $this->customField = CustomField::with('options')->findOrFail($customFieldId);
+        // The field must belong to the school being written to, and that
+        // school must be the current user's own.
+        abort_unless((int) $schoolId === (int) Auth::user()?->school_id, 403);
+
+        $this->customField = CustomField::with('options')
+            ->where('id', $customFieldId)
+            ->where('school_id', $schoolId)
+            ->firstOrFail();
         $this->entityType = $entityType;
         $this->entityId = $entityId;
         $this->schoolId = $schoolId;
@@ -65,22 +80,24 @@ class CustomFieldInput extends Component
 
     protected function rules(): array
     {
+        // Built as arrays (never pipe-joined strings) so an admin-supplied
+        // regex containing '|' can't split into bogus extra rules.
         $rule = $this->entityConfig?->is_required ? 'required' : 'nullable';
 
         $rules = match ($this->customField->field_type) {
-            'email' => ['value' => "{$rule}|email"],
-            'number' => ['value' => "{$rule}|numeric"],
-            'date' => ['value' => "{$rule}|date"],
-            'file' => ['file' => "{$rule}|file|max:5120"],
-            'checkbox' => ['checkboxValues' => str_replace('nullable', 'nullable|array', str_replace('required', 'required|array', $rule))],
-            default => ['value' => "{$rule}|string|max:1000"],
+            'email' => ['value' => [$rule, 'email']],
+            'number' => ['value' => [$rule, 'numeric']],
+            'date' => ['value' => [$rule, 'date']],
+            'file' => ['file' => [$rule, 'file', 'mimes:jpg,jpeg,png,pdf,doc,docx', 'max:5120']],
+            'checkbox' => ['checkboxValues' => [$rule, 'array']],
+            default => ['value' => [$rule, 'string', 'max:1000']],
         };
 
         if (! in_array($this->customField->field_type, ['file', 'checkbox', 'date'])) {
             $additional = CustomFieldHelper::resolveAdditionalRule($this->customField, $this->entityConfig);
 
             if ($additional) {
-                $rules['value'] .= '|'.$additional;
+                $rules['value'][] = $additional;
             }
         }
 

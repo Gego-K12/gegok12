@@ -30,7 +30,7 @@
 
             <div class="flex text-xs justify-between flex-col lg:flex-row w-4/5">
                 <div class="my-2 lg:my-0">
-                    <p class="text-gray-800 text-sm">{!! $post->description !!}</p>
+                    <p class="text-gray-800 text-sm">{!! \Purify::clean($post->description) !!}</p>
                 </div>
             </div>
 

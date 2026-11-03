@@ -3,12 +3,13 @@
 namespace App\Livewire\Teacher\Lessonplan;
 
 use App\Helpers\SiteHelper;
+use App\Livewire\Teacher\Concerns\TeacherScope;
 use App\Models\LessonPlan;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -17,6 +18,7 @@ use Livewire\Component;
  * Livewire port of the teacher portal's Lesson Plan list page
  * (`/teacher/lessonplans`), i.e. the `<list-tab-lesson>`/`<List>` Vue
  * components, mirroring App\Http\Controllers\Teacher\LessonPlanController
+ *
  * @list/destroy and LessonPlanAddController@publish. Behaves differently
  * for a `principal` (sees every teacher's lesson plans for the school,
  * defaults to the "Waiting For Review" tab, can Approve/Reject) versus a
@@ -34,14 +36,17 @@ use Livewire\Component;
  */
 class LessonPlanList extends Component
 {
-    use Common, LivewireAlert, LogActivity;
+    use Common, LivewireAlert, LogActivity, TeacherScope;
 
+    // View hint only; actions/queries re-check via userIsPrincipal().
+    #[Locked]
     public bool $isPrincipal = false;
 
     public string $status = 'draft';
 
     public string $search = '';
 
+    #[Locked]
     public ?int $publishTargetId = null;
 
     public string $publishStartDate = '';
@@ -50,7 +55,7 @@ class LessonPlanList extends Component
 
     public function mount(): void
     {
-        $this->isPrincipal = Auth::user()->hasRole('principal');
+        $this->isPrincipal = $this->userIsPrincipal();
         $this->status = $this->isPrincipal ? 'pending' : 'draft';
     }
 
@@ -59,10 +64,26 @@ class LessonPlanList extends Component
         $this->status = $status;
     }
 
+    /**
+     * Same school (via teacherlink) and owned by the logged-in teacher
+     * unless they are a principal.
+     */
+    protected function manageableLessonPlan($id): LessonPlan
+    {
+        $lessonPlan = LessonPlan::with('teacherlink')
+            ->where('id', $id)
+            ->whereHas('teacherlink', fn ($q) => $q->where('school_id', Auth::user()->school_id))
+            ->first();
+
+        abort_unless($lessonPlan, 404);
+        abort_unless($this->canManageOwnedBy($lessonPlan->teacherlink->teacher_id), 403);
+
+        return $lessonPlan;
+    }
+
     public function delete(int $id): void
     {
-        $lessonPlan = LessonPlan::find($id);
-        abort_unless($lessonPlan && Gate::allows('lessonplan', $lessonPlan), 403);
+        $lessonPlan = $this->manageableLessonPlan($id);
 
         $lessonPlan->status = 'cancel';
         $lessonPlan->save();
@@ -76,7 +97,7 @@ class LessonPlanList extends Component
 
     public function openPublishModal(int $id, ?string $startDate, ?string $endDate): void
     {
-        $this->publishTargetId = $id;
+        $this->publishTargetId = $this->manageableLessonPlan($id)->id;
         $this->publishStartDate = $startDate ?: now()->format('Y-m-d');
         $this->publishEndDate = $endDate ?: now()->format('Y-m-d');
         $this->resetErrorBag();
@@ -111,8 +132,7 @@ class LessonPlanList extends Component
     {
         $this->validate();
 
-        $lessonPlan = LessonPlan::find($this->publishTargetId);
-        abort_unless($lessonPlan && Gate::allows('lessonplan', $lessonPlan), 403);
+        $lessonPlan = $this->manageableLessonPlan($this->publishTargetId);
 
         if ($lessonPlan->status !== 'approved') {
             $this->closePublishModal();
@@ -154,7 +174,7 @@ class LessonPlanList extends Component
         $lessonPlans = LessonPlan::with(['teacherlink.standardLink', 'teacherlink.subject', 'teacherlink.teacher'])
             ->whereHas('teacherlink', function ($query) use ($schoolId, $academicYear) {
                 $query->where('school_id', $schoolId)->where('academic_year_id', $academicYear->id);
-                if (! $this->isPrincipal) {
+                if (! $this->userIsPrincipal()) {
                     $query->where('teacher_id', Auth::id());
                 }
             })

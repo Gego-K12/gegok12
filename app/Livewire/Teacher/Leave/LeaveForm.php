@@ -13,6 +13,7 @@ use App\Traits\Common;
 use App\Traits\LogActivity;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -42,6 +43,7 @@ class LeaveForm extends Component
 {
     use Common, LogActivity;
 
+    #[Locked]
     public ?int $leaveId = null;
 
     public string $fromDate = '';

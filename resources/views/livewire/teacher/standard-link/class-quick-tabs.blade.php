@@ -311,7 +311,7 @@
                             @foreach ($notices as $notice)
                                 <tr class="border-b">
                                     <td class="py-3 px-2"><p class="font-semibold text-xs">{{ $notice['title'] }}</p></td>
-                                    <td class="py-3 px-2"><div class="font-semibold text-xs">{!! \Illuminate\Support\Str::limit($notice['description'], 140) !!}</div></td>
+                                    <td class="py-3 px-2"><div class="font-semibold text-xs">{{ \Illuminate\Support\Str::limit(strip_tags((string) $notice['description']), 140) }}</div></td>
                                     <td class="py-3 px-2"><p class="font-semibold text-xs">{{ $notice['publish_date'] }}</p></td>
                                     <td class="py-3 px-2"><p class="font-semibold text-xs">{{ $notice['expire_date'] }}</p></td>
                                     <td class="py-3 px-2">
@@ -358,7 +358,7 @@
                         <tbody>
                             @foreach ($homeworks as $homework)
                                 <tr class="border-b">
-                                    <td class="py-3 px-2"><div class="font-semibold text-xs">{!! \Illuminate\Support\Str::limit($homework['description'], 140) !!}</div></td>
+                                    <td class="py-3 px-2"><div class="font-semibold text-xs">{{ \Illuminate\Support\Str::limit(strip_tags((string) $homework['description']), 140) }}</div></td>
                                     <td class="py-3 px-2"><p class="font-semibold text-xs">{{ $homework['date'] }}</p></td>
                                     <td class="py-3 px-2"><p class="font-semibold text-xs">{{ $homework['submission_date'] }}</p></td>
                                     <td class="py-3 px-2">

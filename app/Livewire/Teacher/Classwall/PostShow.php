@@ -15,6 +15,7 @@ use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -48,6 +49,7 @@ class PostShow extends Component
 {
     use Common, LogActivity;
 
+    #[Locked]
     public int $postId;
 
     public bool $menuOpen = false;
@@ -59,7 +61,7 @@ class PostShow extends Component
 
     public function mount(int $id): void
     {
-        $post = Post::where('id', $id)->first();
+        $post = Post::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
         abort_unless($post, 404);
         abort_unless(Gate::allows('post', $post), 403);
 
@@ -68,7 +70,9 @@ class PostShow extends Component
 
     protected function currentPost(): Post
     {
-        return Post::findOrFail($this->postId);
+        return Post::where('id', $this->postId)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
     }
 
     protected function notifyOwner(Post $post, string $details): void

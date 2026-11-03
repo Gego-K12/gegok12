@@ -8,12 +8,16 @@
 namespace App\Livewire\Teacher\Classwall;
 
 use App\Helpers\SiteHelper;
+use App\Models\ClassRoomPage;
 use App\Models\Post;
 use App\Models\User;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 /**
@@ -56,8 +60,10 @@ class PostCreate extends Component
      */
     public const PAGE_ENTITY_NAME = 'App\Models\Page';
 
+    #[Locked]
     public int $entityId;
 
+    #[Locked]
     public string $entityName;
 
     public string $description = '';
@@ -70,13 +76,32 @@ class PostCreate extends Component
 
     public string $postedAt = '';
 
-    /** @var array<\Livewire\Features\SupportFileUploads\TemporaryUploadedFile> */
+    /** @var array<TemporaryUploadedFile> */
     public array $newAttachments = [];
 
     public function mount(?int $entityId = null, ?string $entityName = null): void
     {
         $this->entityId = $entityId ?? Auth::id();
         $this->entityName = $entityName ?? User::class;
+
+        $this->assertEntityInSchool();
+    }
+
+    /**
+     * The wall being posted to must be a user or a Class Wall Page of the
+     * current user's school; any other entity type is rejected.
+     */
+    protected function assertEntityInSchool(): void
+    {
+        $schoolId = Auth::user()->school_id;
+
+        $exists = match ($this->entityName) {
+            User::class => User::where('id', $this->entityId)->where('school_id', $schoolId)->exists(),
+            self::PAGE_ENTITY_NAME => ClassRoomPage::where('id', $this->entityId)->where('school_id', $schoolId)->exists(),
+            default => false,
+        };
+
+        abort_unless($exists, 404);
     }
 
     protected function classOptions()
@@ -88,13 +113,13 @@ class PostCreate extends Component
     {
         $rules = [
             'description' => ['required'],
-            'visibility' => ['required'],
+            'visibility' => ['required', 'in:all_class,select_class,select_page'],
             'newAttachments' => ['nullable', 'array', 'max:6'],
             'newAttachments.*' => ['image', 'mimes:jpeg,png,jpg', 'max:512'],
         ];
 
         if ($this->visibility === 'select_class') {
-            $rules['visibleFor'] = ['required'];
+            $rules['visibleFor'] = ['required', Rule::exists('standards_link', 'id')->where('school_id', Auth::user()->school_id)];
         }
 
         if ($this->postLater) {
@@ -120,6 +145,7 @@ class PostCreate extends Component
 
     public function save()
     {
+        $this->assertEntityInSchool();
         $this->validate();
 
         $schoolId = Auth::user()->school_id;

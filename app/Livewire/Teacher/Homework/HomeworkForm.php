@@ -9,6 +9,7 @@ namespace App\Livewire\Teacher\Homework;
 
 use App\Events\Notification\SingleNotificationEvent;
 use App\Helpers\SiteHelper;
+use App\Livewire\Teacher\Concerns\TeacherScope;
 use App\Models\Homework;
 use App\Models\HomeworkApproval;
 use App\Models\StandardLink;
@@ -18,6 +19,7 @@ use App\Traits\Common;
 use App\Traits\LogActivity;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -37,8 +39,9 @@ use Livewire\WithFileUploads;
  */
 class HomeworkForm extends Component
 {
-    use Common, LogActivity, WithFileUploads;
+    use Common, LogActivity, TeacherScope, WithFileUploads;
 
+    #[Locked]
     public ?int $homeworkId = null;
 
     public string $standardLinkId = '';
@@ -49,6 +52,7 @@ class HomeworkForm extends Component
 
     public $attachment;
 
+    #[Locked]
     public ?string $existingAttachmentPath = null;
 
     public string $date = '';
@@ -60,7 +64,7 @@ class HomeworkForm extends Component
     public function mount($id = null, $standardLinkId = null): void
     {
         if ($id) {
-            $homework = Homework::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
+            $homework = $this->loadEditableHomework($id);
 
             $this->homeworkId = $homework->id;
             $this->standardLinkId = (string) $homework->standardLink_id;
@@ -74,6 +78,17 @@ class HomeworkForm extends Component
             $this->standardLinkId = $standardLinkId ?? '';
             $this->date = Carbon::now()->format('Y-m-d');
         }
+    }
+
+    /**
+     * Same school, and a plain teacher may only edit their own homework.
+     */
+    protected function loadEditableHomework($id): Homework
+    {
+        $homework = Homework::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
+        abort_unless($this->canManageOwnedBy($homework->teacher_id), 403);
+
+        return $homework;
     }
 
     public function updatedStandardLinkId(): void
@@ -136,8 +151,10 @@ class HomeworkForm extends Component
             'standardLinkId' => ['required'],
             'subjectId' => ['required'],
             'description' => ['nullable'],
-            'attachment' => ['nullable', 'mimes:jpeg,png,jpg,pdf', 'max:20480'],
-            'date' => ['nullable', 'after_or_equal:today'],
+            'attachment' => ['nullable', 'file', 'mimes:jpeg,png,jpg,pdf', 'max:20480'],
+            // "not in the past" only applies when creating; an existing
+            // homework keeps its original date on edit.
+            'date' => $this->homeworkId ? ['nullable', 'date'] : ['nullable', 'after_or_equal:today'],
             'submissionDate' => ['required', 'after_or_equal:date'],
             'status' => ['required', 'in:draft,publish'],
         ];
@@ -173,7 +190,19 @@ class HomeworkForm extends Component
     {
         $this->validate();
 
-        return $this->homeworkId ? $this->updateHomework() : $this->storeHomework();
+        if ($this->homeworkId) {
+            $homework = $this->loadEditableHomework($this->homeworkId);
+            if ((string) $homework->standardLink_id !== (string) $this->standardLinkId
+                || (string) $homework->subject_id !== (string) $this->subjectId) {
+                $this->assertAllowedClassSubject($this->standardLinkId, $this->subjectId);
+            }
+
+            return $this->updateHomework($homework);
+        }
+
+        $this->assertAllowedClassSubject($this->standardLinkId, $this->subjectId);
+
+        return $this->storeHomework();
     }
 
     protected function approvalStatus(): string
@@ -207,14 +236,16 @@ class HomeworkForm extends Component
         $admin = User::BySchool($schoolId)->ByRole(3)->first();
         $statusApproval = $this->approvalStatus();
 
-        if ($admin->id != Auth::id()) {
+        if (! $admin || $admin->id != Auth::id()) {
             $homeworkApproval->homework_id = $homework->id;
             $homeworkApproval->status = $statusApproval;
 
-            event(new SingleNotificationEvent([
-                'user' => $admin,
-                'details' => trans('notification.homework_add_success_msg'),
-            ]));
+            if ($admin) {
+                event(new SingleNotificationEvent([
+                    'user' => $admin,
+                    'details' => trans('notification.homework_add_success_msg'),
+                ]));
+            }
         } else {
             $homeworkApproval->homework_id = $homework->id;
             $homeworkApproval->comments = 'Created By Admin';
@@ -237,14 +268,14 @@ class HomeworkForm extends Component
         return redirect('/teacher/homeworks')->with('successmessage', $message);
     }
 
-    protected function updateHomework()
+    protected function updateHomework(Homework $homework)
     {
         $schoolId = Auth::user()->school_id;
-        $homework = Homework::where('id', $this->homeworkId)->where('school_id', $schoolId)->firstOrFail();
 
         $homework->standardLink_id = $this->standardLinkId;
         $homework->subject_id = $this->subjectId;
-        $homework->teacher_id = Auth::id();
+        // teacher_id is intentionally NOT reassigned on edit: the homework
+        // stays owned by the teacher who created it.
         $homework->description = $this->description;
         $homework->date = $this->date ? date('Y-m-d', strtotime($this->date)) : null;
         $homework->submission_date = $this->submissionDate ? date('Y-m-d', strtotime($this->submissionDate)) : null;
@@ -261,7 +292,7 @@ class HomeworkForm extends Component
         $homework->save();
 
         $admin = User::BySchool($schoolId)->ByRole(3)->first();
-        if ($admin->id != Auth::id()) {
+        if ($admin && $admin->id != Auth::id()) {
             event(new SingleNotificationEvent([
                 'user' => $admin,
                 'details' => trans('notification.homework_update_success_msg'),

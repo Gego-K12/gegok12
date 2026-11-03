@@ -87,8 +87,22 @@ class TaskCreate extends Component
         $this->selectedGroupIds = [];
     }
 
+    /**
+     * Only these properties may be targeted by the generic picker actions
+     * below -- the field name arrives from the client.
+     */
+    protected const SELECTION_FIELDS = [
+        'selectedStudentIds', 'selectedTeacherIds', 'selectedNonTeacherIds', 'selectedGroupIds', 'selectedClassIds',
+    ];
+
+    protected function assertSelectionField(string $field): void
+    {
+        abort_unless(in_array($field, self::SELECTION_FIELDS, true), 422);
+    }
+
     public function toggleSelection(string $field, int $id): void
     {
+        $this->assertSelectionField($field);
         $current = $this->{$field};
 
         $this->{$field} = in_array($id, $current)
@@ -98,11 +112,13 @@ class TaskCreate extends Component
 
     public function selectAllIds(string $field, array $ids): void
     {
-        $this->{$field} = $ids;
+        $this->assertSelectionField($field);
+        $this->{$field} = array_values(array_map('intval', array_filter($ids, 'is_numeric')));
     }
 
     public function clearSelection(string $field): void
     {
+        $this->assertSelectionField($field);
         $this->{$field} = [];
     }
 

@@ -40,6 +40,13 @@ class PageList extends Component
 {
     use Common, LogActivity, WithPagination;
 
+    protected function scopedPage(int $pageId): ClassRoomPage
+    {
+        return ClassRoomPage::where('id', $pageId)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
+    }
+
     protected function pageDetailFor(ClassRoomPage $page): ClassRoomPageDetail
     {
         return ClassRoomPageDetail::firstOrNew([
@@ -58,7 +65,7 @@ class PageList extends Component
 
     public function toggleFollow(int $pageId, int $value): void
     {
-        $page = ClassRoomPage::findOrFail($pageId);
+        $page = $this->scopedPage($pageId);
         $detail = $this->pageDetailFor($page);
         $detail->is_following = $value;
         $detail->status = 1;
@@ -77,7 +84,7 @@ class PageList extends Component
 
     public function like(int $pageId, int $value): void
     {
-        $page = ClassRoomPage::findOrFail($pageId);
+        $page = $this->scopedPage($pageId);
         $detail = $this->pageDetailFor($page);
         $detail->like = $value;
         $detail->status = 1;
@@ -96,7 +103,7 @@ class PageList extends Component
 
     public function dislike(int $pageId, int $value): void
     {
-        $page = ClassRoomPage::findOrFail($pageId);
+        $page = $this->scopedPage($pageId);
         $detail = $this->pageDetailFor($page);
         $detail->dislike = $value;
         $detail->status = 1;

@@ -4,6 +4,7 @@ namespace App\Livewire\Teacher\Lessonplan;
 
 use App\Events\Notification\SingleNotificationEvent;
 use App\Helpers\SiteHelper;
+use App\Livewire\Teacher\Concerns\TeacherScope;
 use App\Models\LessonPlan;
 use App\Models\StandardLink;
 use App\Models\Teacherlink;
@@ -11,6 +12,7 @@ use App\Models\TeacherProfile;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -40,12 +42,15 @@ use Livewire\Component;
  */
 class LessonPlanForm extends Component
 {
-    use Common, LogActivity;
+    use Common, LogActivity, TeacherScope;
 
+    #[Locked]
     public ?int $lessonPlanId = null;
 
+    #[Locked]
     public bool $isEditFlow = false;
 
+    #[Locked]
     public int $currentStep = 1;
 
     // Step 1
@@ -85,8 +90,7 @@ class LessonPlanForm extends Component
     public function mount($id = null): void
     {
         if ($id) {
-            $lessonPlan = LessonPlan::with('teacherlink')->where('id', $id)->firstOrFail();
-            abort_unless($lessonPlan->teacherlink->teacher_id === Auth::id(), 404);
+            $lessonPlan = $this->loadOwnLessonPlan($id);
 
             $this->isEditFlow = true;
             $this->lessonPlanId = $lessonPlan->id;
@@ -107,6 +111,25 @@ class LessonPlanForm extends Component
             $this->modification = (string) $lessonPlan->modification;
             $this->notes = (string) $lessonPlan->notes;
         }
+    }
+
+    /**
+     * Re-load a lesson plan the logged-in teacher may edit: it must belong
+     * to their school (via its teacherlink) and to a teacherlink they own.
+     * Used by mount() AND every save step -- never trust $lessonPlanId.
+     */
+    protected function loadOwnLessonPlan($id): LessonPlan
+    {
+        $lessonPlan = LessonPlan::with('teacherlink')
+            ->where('id', $id)
+            ->whereHas('teacherlink', fn ($q) => $q
+                ->where('school_id', Auth::user()->school_id)
+                ->where('teacher_id', Auth::id()))
+            ->first();
+
+        abort_unless($lessonPlan, 404);
+
+        return $lessonPlan;
     }
 
     public function updatedStandardLinkId(): void
@@ -165,7 +188,8 @@ class LessonPlanForm extends Component
 
     public function goToStep(int $step): void
     {
-        $this->currentStep = $step;
+        // Steps beyond 1 only make sense once step 1 has created the plan.
+        $this->currentStep = $this->lessonPlanId === null ? 1 : max(1, min(4, $step));
     }
 
     protected function step1Rules(): array
@@ -237,6 +261,7 @@ class LessonPlanForm extends Component
 
         if ($this->lessonPlanId === null) {
             $teacherLink = Teacherlink::where([
+                ['school_id', Auth::user()->school_id],
                 ['standardLink_id', $this->standardLinkId],
                 ['subject_id', $this->subjectId],
                 ['teacher_id', Auth::id()],
@@ -255,7 +280,7 @@ class LessonPlanForm extends Component
             $this->lessonPlanId = $lessonPlan->id;
             $logName = LOGNAME_ADD_LESSON_PLAN_1;
         } else {
-            $lessonPlan = LessonPlan::findOrFail($this->lessonPlanId);
+            $lessonPlan = $this->loadOwnLessonPlan($this->lessonPlanId);
             $lessonPlan->unit_no = $this->unitNo;
             $lessonPlan->unit_name = $this->unitName;
             $lessonPlan->title = $this->title;
@@ -280,7 +305,7 @@ class LessonPlanForm extends Component
             'assessment' => ['required'],
         ]);
 
-        $lessonPlan = LessonPlan::findOrFail($this->lessonPlanId);
+        $lessonPlan = $this->loadOwnLessonPlan($this->lessonPlanId);
         $lessonPlan->objective = $this->objective;
         $lessonPlan->materials_required = $this->materialsRequired;
         $lessonPlan->assessment = $this->assessment;
@@ -302,7 +327,7 @@ class LessonPlanForm extends Component
             'conclusion' => ['required'],
         ]);
 
-        $lessonPlan = LessonPlan::findOrFail($this->lessonPlanId);
+        $lessonPlan = $this->loadOwnLessonPlan($this->lessonPlanId);
         $lessonPlan->introduction = $this->introduction;
         $lessonPlan->procedure = $this->procedure;
         $lessonPlan->conclusion = $this->conclusion;
@@ -319,13 +344,15 @@ class LessonPlanForm extends Component
 
     public function saveStep4()
     {
-        $lessonPlan = LessonPlan::findOrFail($this->lessonPlanId);
+        $lessonPlan = $this->loadOwnLessonPlan($this->lessonPlanId);
 
         $lessonPlan->notes = $this->notes;
         $lessonPlan->modification = $this->modification;
+        // Status is decided server-side only: a teacher's save always goes
+        // back to review; only a real principal's own plan is auto-approved.
         $lessonPlan->status = 'pending';
 
-        if (Auth::user()->hasRole('principal')) {
+        if ($this->userIsPrincipal()) {
             $lessonPlan->status = 'approved';
         }
 

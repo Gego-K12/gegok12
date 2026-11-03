@@ -12,7 +12,7 @@
             <img class="w-20 h-20 object-cover rounded" src="{{ $page->CoverImagePath }}">
         </div>
 
-        <p class="text-sm text-gray-700 py-2">{!! $page->description !!}</p>
+        <p class="text-sm text-gray-700 py-2">{!! \Purify::clean($page->description) !!}</p>
 
         <ul class="text-xs my-2">
             <li class="flex items-center justify-between flex-wrap gap-2">

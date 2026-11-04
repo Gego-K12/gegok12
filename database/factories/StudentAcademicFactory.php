@@ -60,7 +60,7 @@ class StudentAcademicFactory extends Factory
                 $sibling_details[$i] = [
                     'sibling_relation' => $this->faker->randomElement(['brother', 'sister']),
                     'sibling_name' => $this->faker->name,
-                    'sibling_date_of_birth' => $this->faker->dateTimeBetween('-18 years', '-5 years'),
+                    'sibling_date_of_birth' => $this->faker->dateTimeBetween('-18 years', '-5 years')->format('Y-m-d'),
                     'sibling_standard' => $this->faker->randomElement($standardLink),
                 ];
             }

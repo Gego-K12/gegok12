@@ -55,13 +55,4 @@
             @endif
         </ul>
     </div>
-
-    <div class="w-full">
-        @livewire('custom-fields.show-all-custom-fields', [
-            'entityType' => 'student',
-            'entityId' => $entityId,
-            'schoolId' => $schoolId,
-            'bare' => true,
-        ])
-    </div>
 </div>

@@ -65,8 +65,9 @@
                     <thead class="bg-grey-light">
                         <tr class="border-b">
                             <th class="text-left text-sm px-2 py-2 text-grey-darker"> User Name </th>
-                            <th class="text-left text-sm px-2 py-2 text-grey-darker"> Paid Amount </th>
+                            <th class="text-left text-sm px-2 py-2 text-grey-darker"> Paid Amount</th>
                             <th class="text-left text-sm px-2 py-2 text-grey-darker"> Concession Applied </th>
+                             <th class="text-left text-sm px-2 py-2 text-grey-darker">Payment Type </th>
                             <th class="text-left text-sm px-2 py-2 text-grey-darker"> Paid On </th>
                             <th class="text-left text-sm px-2 py-2 text-grey-darker"> Notify Parents </th>
                             <th class="text-left text-sm px-2 py-2 text-grey-darker" width="5%"> Actions </th>
@@ -86,6 +87,9 @@
                             <td class="py-3 px-2">
                                 <p class="font-semibold text-xs" v-if="feepayment.concession_applied == 1">Yes</p>
                                 <p class="font-semibold text-xs" v-else>--</p>
+                            </td>
+                            <td class="py-3 px-2">
+                                <p class="font-semibold text-xs">{{ feepayment.payment_type }}</p>
                             </td>
                             <td class="py-3 px-2">
                                 <p class="font-semibold text-xs">{{ feepayment.paid_on }}</p>
@@ -181,6 +185,21 @@
                             </div>
                         </div>
                     </div>
+                     <div class="modal-body" >
+                            <div class="flex">
+                                <div class="w-full lg:w-1/4">
+                                    <label for="paid_on" class="tw-form-label">Payment Type</label>
+                                </div>
+                                <div class="w-full lg:w-3/4">
+                                    <select name="payment_type" v-model="payment_type" class="tw-form-control w-full">
+                                        <option value="">Select payment</option>
+                                        <option value="cash">Cash</option>
+                                        <option value="bank">Bank</option>
+                                    </select>
+                                    <span v-if="errors.payment_type" class="text-red-500 text-xs font-semibold">{{errors.payment_type[0]}}</span>
+                                </div>
+                            </div>
+                        </div>
                     <div class="modal-body" v-if="this.notify_parent_value != 'Yes'">
                         <div class="flex items-center">
                             <div class="w-6">
@@ -220,6 +239,7 @@
                 total: 0,
                 page: 1,
                 page_count: 0,
+                payment_type:'',
             }
         },
 
@@ -229,6 +249,8 @@
             {
                 axios.get('/'+this.mode+'/fee/edit/list/'+this.fee_id+'/null').then(response => {
                     this.fees           = response.data;
+
+                    this.payment_type='';
                 });
 
                 axios.get('/'+this.mode+'/feedetail/show/list/'+this.fee_id+'?page='+page).then(response => {
@@ -242,10 +264,14 @@
             getFeeDetail(id)
             {
                 axios.get('/'+this.mode+'/feedetail/edit/list/'+id).then(response => {
+
+                    console.log(response.data);
                     this.id             = response.data.id;
                     this.paid_on        = response.data.paid_on;
+                    this.payment_type= response.data.payment_type;
                     this.notify_parent  = response.data.notify_parent;
-                    this.notify_parent_value  = response.data.notify_parent_value;
+                this.notify_parent_value = response.data.notify_parent_value;
+                    
                     //console.log(this.paid_on);     
                     //console.log(this.notify_parent);     
                 });
@@ -283,7 +309,8 @@
 
                 formData.append('paid_on',this.paid_on);                 
                 formData.append('notify_parent',this.notify_parent);
-
+                formData.append('payment_type',this.payment_type);
+                
                 axios.post('/'+this.mode+'/feedetail/edit/'+this.id,formData,{headers: {'Content-Type': 'multipart/form-data'}}).then(response => {     
                     this.success = response.data.success;
                     this.tab=0;

@@ -135,17 +135,10 @@
 
         {{-- Row 2: tabbed detail view --}}
         <div class="bg-white rounded-lg shadow border border-gray-100">
-            <profile-tab-teacher url="{{url('/')}}" entity_id="{{ $user->id }}" school_id="{{ $user->school_id }}" name="{{$user->name}}" mode="staff"></profile-tab-teacher>
-            <div id="teacherprofile" class="p-4"></div>
+            @livewire('admin.teacher.profile.profile-tabs', ['name' => $user->name, 'mode' => 'staff'])
         </div>
 
         @livewire('admin.profile-extra-tabs', ['entityId' => $user->id, 'scope' => 'staff'])
-
-        @livewire('custom-fields.show-all-custom-fields', [
-            'entityType' => 'staff',
-            'entityId' => $user->id,
-            'schoolId' => $user->school_id,
-        ])
 
         {{-- Deactivate confirmation modal --}}
         <div id="deactivate-confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 px-4">

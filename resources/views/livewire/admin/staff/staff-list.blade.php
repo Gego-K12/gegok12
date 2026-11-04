@@ -1,9 +1,9 @@
 <div class="relative">
     @if (session()->has('success'))
-        <div class="alert alert-success mt-2">{{ session('success') }}</div>
+    <div class="alert alert-success mt-2">{{ session('success') }}</div>
     @endif
     @if (session()->has('error'))
-        <div class="alert alert-danger mt-2">{{ session('error') }}</div>
+    <div class="alert alert-danger mt-2">{{ session('error') }}</div>
     @endif
 
     <div class="flex flex-wrap items-center justify-between my-3">
@@ -29,6 +29,11 @@
                             <i class="fa-solid fa-id-card w-4 text-center mr-2 text-gray-500"></i> Id Card
                         </a>
                     </li>
+                    <li>
+                        <a href="{{ url('/admin/import/staff') }}" class="no-underline flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                            <i class="fa-solid fa-file-import w-4 text-center mr-2 text-gray-500"></i> Import
+                        </a>
+                    </li>
                 </ul>
             </div>
         </div>
@@ -51,7 +56,7 @@
             <select wire:model.live="alphabet" class="tw-form-control text-sm">
                 <option value="">A - Z</option>
                 @foreach (range('A', 'Z') as $letter)
-                    <option value="{{ $letter }}">{{ $letter }}</option>
+                <option value="{{ $letter }}">{{ $letter }}</option>
                 @endforeach
             </select>
             <button type="button" wire:click="resetFilters" class="text-sm font-semibold text-red-600 hover:underline">Clear</button>
@@ -59,9 +64,9 @@
     </div>
 
     @if ($alphabet && $staff->total() === 0)
-        <div class="my-3 px-4 py-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded flex items-center gap-2">
-            <i class="fa-solid fa-circle-info"></i> No staff found for the letter "{{ $alphabet }}".
-        </div>
+    <div class="my-3 px-4 py-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded flex items-center gap-2">
+        <i class="fa-solid fa-circle-info"></i> No staff found for the letter "{{ $alphabet }}".
+    </div>
     @endif
 
     @if ($showFilters)
@@ -92,7 +97,7 @@
                 <select wire:model.live="designation" class="tw-form-control">
                     <option value="">All</option>
                     @foreach ($designations as $designationOption)
-                        <option value="{{ $designationOption['id'] }}">{{ $designationOption['name'] }}</option>
+                    <option value="{{ $designationOption['id'] }}">{{ $designationOption['name'] }}</option>
                     @endforeach
                 </select>
             </div>
@@ -109,7 +114,7 @@
                 <select wire:model.live="bloodGroup" class="tw-form-control">
                     <option value="">All</option>
                     @foreach ($bloodGroups as $bloodGroupOption)
-                        <option value="{{ $bloodGroupOption['num'] }}">{{ $bloodGroupOption['name'] }}</option>
+                    <option value="{{ $bloodGroupOption['num'] }}">{{ $bloodGroupOption['name'] }}</option>
                     @endforeach
                 </select>
             </div>
@@ -118,7 +123,7 @@
                 <select wire:model.live="maritalStatus" class="tw-form-control">
                     <option value="">All</option>
                     @foreach ($maritalOptions as $maritalOption)
-                        <option value="{{ $maritalOption['id'] }}">{{ $maritalOption['name'] }}</option>
+                    <option value="{{ $maritalOption['id'] }}">{{ $maritalOption['name'] }}</option>
                     @endforeach
                 </select>
             </div>
@@ -127,7 +132,7 @@
                 <select wire:model.live="dateOfBirthMonth" class="tw-form-control">
                     <option value="">Month</option>
                     @foreach (['01' => 'January', '02' => 'February', '03' => 'March', '04' => 'April', '05' => 'May', '06' => 'June', '07' => 'July', '08' => 'August', '09' => 'September', '10' => 'October', '11' => 'November', '12' => 'December'] as $monthId => $monthName)
-                        <option value="{{ $monthId }}">{{ $monthName }}</option>
+                    <option value="{{ $monthId }}">{{ $monthName }}</option>
                     @endforeach
                 </select>
             </div>
@@ -147,16 +152,16 @@
     @endif
 
     @if (count($selected) > 0)
-        <div class="bg-amber-50 border border-amber-200 rounded p-3 my-3 flex items-center justify-between flex-wrap gap-2">
-            <div class="text-sm text-amber-800">
-                <span>{{ count($selected) }} of {{ $staff->total() }} staff selected.</span>
-                @if (count($selected) < $staff->total())
-                    <button type="button" wire:click="selectAllMatching" class="text-amber-600 font-semibold text-sm ml-2">Select all {{ $staff->total() }} staff</button>
+    <div class="bg-amber-50 border border-amber-200 rounded p-3 my-3 flex items-center justify-between flex-wrap gap-2">
+        <div class="text-sm text-amber-800">
+            <span>{{ count($selected) }} of {{ $staff->total() }} staff selected.</span>
+            @if (count($selected) < $staff->total())
+                <button type="button" wire:click="selectAllMatching" class="text-amber-600 font-semibold text-sm ml-2">Select all {{ $staff->total() }} staff</button>
                 @endif
                 <button type="button" wire:click="clearSelection" class="text-gray-500 font-semibold text-sm ml-2">Clear selection</button>
-            </div>
-            <button type="button" wire:click="openMessageModal" class="btn btn-submit blue-bg text-white rounded px-3 py-1 text-sm font-medium">Send Message</button>
         </div>
+        <button type="button" wire:click="openMessageModal" class="btn btn-submit blue-bg text-white rounded px-3 py-1 text-sm font-medium">Send Message</button>
+    </div>
     @endif
 
     <div class="">
@@ -170,66 +175,69 @@
                         <th class="text-left text-sm px-2 py-2 text-grey-darker">Status</th>
                         <th class="text-left text-sm px-2 py-2 text-grey-darker">Last Login</th>
                         @if ($dateOfBirthMonth)
-                            <th class="text-left text-sm px-2 py-2 text-grey-darker">Date of Birth</th>
+                        <th class="text-left text-sm px-2 py-2 text-grey-darker">Date of Birth</th>
                         @endif
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($staff as $staffMember)
-                        @php
-                            $profile = $staffMember->userprofile;
-                            $teacherProfile = $staffMember->latestTeacherProfile;
-                        @endphp
-                        <tr class="border-b" wire:key="staff-{{ $staffMember->id }}">
-                            <td class="py-3 px-2 align-top">
-                                <input type="checkbox" wire:model.live="selected" value="{{ $staffMember->id }}">
-                            </td>
-                            <td class="py-3 px-2">
-                                <div class="flex items-center">
-                                    <img src="{{ optional($profile)->AvatarPath }}" class="w-10 h-10 rounded-full mr-2">
-                                    <div>
-                                        <a href="{{ url('/admin/staff/show/'.$staffMember->name) }}" class="font-semibold text-sm text-blue-700 hover:underline">
-                                            {{ optional($profile)->gender === 'female' ? 'Ms.' : 'Mr.' }} {{ $staffMember->FullName }}
-                                        </a>
-                                        @if (optional($teacherProfile)->employee_id)
-                                            <p class="text-xs text-gray-500">Employee ID: {{ $teacherProfile->employee_id }}</p>
-                                        @endif
-                                        @if (optional($profile)->joining_date)
-                                            <p class="text-xs text-gray-500">Date of Join: {{ \Carbon\Carbon::parse($profile->joining_date)->format('d M Y') }}</p>
-                                        @endif
-                                        @if (optional($profile)->relieved_at)
-                                            <p class="text-xs text-gray-500">Date of Relieve: {{ \Carbon\Carbon::parse($profile->relieved_at)->format('d M Y') }}</p>
-                                        @endif
-                                    </div>
+                    @php
+                    $profile = $staffMember->userprofile;
+                    $teacherProfile = $staffMember->latestTeacherProfile;
+                    @endphp
+                    <tr class="border-b" wire:key="staff-{{ $staffMember->id }}">
+                        <td class="py-3 px-2 align-top">
+                            <input type="checkbox" wire:model.live="selected" value="{{ $staffMember->id }}">
+                        </td>
+                        <td class="py-3 px-2">
+                            <div class="flex items-center">
+                                <img src="{{ optional($profile)->AvatarPath }}" class="w-10 h-10 rounded-full mr-2">
+                                <div>
+                                    <a href="{{ url('/admin/staff/show/'.$staffMember->name) }}" class="font-semibold text-sm text-blue-700 hover:underline">
+                                        {{ optional($profile)->gender === 'female' ? 'Ms.' : 'Mr.' }} {{ $staffMember->FullName }}
+                                    </a>
+                                    @if (optional($teacherProfile)->employee_id)
+                                    <p class="text-xs text-gray-500">Employee ID: {{ $teacherProfile->employee_id }}</p>
+                                    @endif
+                                    @if ($staffMember->mobile_no)
+                                    <p class="text-xs text-gray-500">Phone: {{ $staffMember->mobile_no }}</p>
+                                    @endif
+                                    @if (optional($profile)->joining_date)
+                                    <p class="text-xs text-gray-500">Date of Join: {{ \Carbon\Carbon::parse($profile->joining_date)->format('d M Y') }}</p>
+                                    @endif
+                                    @if (optional($profile)->relieved_at)
+                                    <p class="text-xs text-gray-500">Date of Relieve: {{ \Carbon\Carbon::parse($profile->relieved_at)->format('d M Y') }}</p>
+                                    @endif
                                 </div>
-                            </td>
-                            <td class="py-3 px-2 align-top">
-                                <p class="text-sm">{{ optional($teacherProfile)->designation_name }}</p>
-                            </td>
-                            <td class="py-3 px-2 align-top">
-                                <span class="rounded-full px-2 py-1 text-xs font-semibold {{ $staffMember->status === 'exit' ? 'bg-red-100 text-red-700' : ($staffMember->status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600') }}">
-                                    {{ $staffMember->status === 'exit' ? 'Relieved' : ($staffMember->status === 'active' ? 'Active' : 'Inactive') }}
-                                </span>
-                            </td>
-                            <td class="py-3 px-2 align-top">
-                                @if ($staffMember->lastLogin)
-                                    <span class="text-gray-700 text-sm">{{ $staffMember->lastLogin->created_at->format('d M Y, h:i A') }}</span>
-                                @else
-                                    <span class="rounded-full px-2 py-1 text-xs font-semibold bg-gray-100 text-gray-500">Never Logged In</span>
-                                @endif
-                            </td>
-                            @if ($dateOfBirthMonth)
-                                <td class="py-3 px-2 align-top">
-                                    <p class="text-sm">{{ optional($profile)->date_of_birth ? \Carbon\Carbon::parse($profile->date_of_birth)->format('d M Y') : '-' }}</p>
-                                </td>
+                            </div>
+                        </td>
+                        <td class="py-3 px-2 align-top">
+                            <p class="text-sm">{{ optional($teacherProfile)->designation_name }}</p>
+                        </td>
+                        <td class="py-3 px-2 align-top">
+                            <span class="rounded-full px-2 py-1 text-xs font-semibold {{ $staffMember->status === 'exit' ? 'bg-red-100 text-red-700' : ($staffMember->status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600') }}">
+                                {{ $staffMember->status === 'exit' ? 'Relieved' : ($staffMember->status === 'active' ? 'Active' : 'Inactive') }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-2 align-top">
+                            @if ($staffMember->lastLogin)
+                            <span class="text-gray-700 text-sm">{{ $staffMember->lastLogin->created_at->format('d M Y, h:i A') }}</span>
+                            @else
+                            <span class="rounded-full px-2 py-1 text-xs font-semibold bg-gray-100 text-gray-500">Never Logged In</span>
                             @endif
-                        </tr>
+                        </td>
+                        @if ($dateOfBirthMonth)
+                        <td class="py-3 px-2 align-top">
+                            <p class="text-sm">{{ optional($profile)->date_of_birth ? \Carbon\Carbon::parse($profile->date_of_birth)->format('d M Y') : '-' }}</p>
+                        </td>
+                        @endif
+                    </tr>
                     @empty
-                        <tr class="border-b">
-                            <td colspan="{{ $dateOfBirthMonth ? 6 : 5 }}">
-                                <p class="font-semibold text-s" style="text-align: center">No Records Found</p>
-                            </td>
-                        </tr>
+                    <tr class="border-b">
+                        <td colspan="{{ $dateOfBirthMonth ? 6 : 5 }}">
+                            <p class="font-semibold text-s" style="text-align: center">No Records Found</p>
+                        </td>
+                    </tr>
                     @endforelse
                 </tbody>
             </table>
@@ -240,93 +248,103 @@
     </div>
 
     @if ($showMessageModal)
-        <div class="modal modal-mask" style="position: fixed; z-index: 9998; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,.5); display: table;">
-            <div class="modal-wrapper px-4" style="display: table-cell; vertical-align: middle;">
-                <div class="modal-container w-full max-w-2xl px-8 mx-auto" style="margin: 0 auto; padding: 20px 30px; background-color: #fff; border-radius: 2px; box-shadow: 0 2px 8px rgba(0,0,0,.33);">
-                    <div class="modal-header flex justify-between items-center mb-6">
-                        <div class="flex items-center gap-3">
-                            <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
-                                <i class="fa-solid fa-paper-plane text-blue-600 text-lg"></i>
-                            </div>
-                            <div>
-                                <h2 class="text-2xl font-bold text-gray-800">Send Message</h2>
-                                <p class="text-sm text-gray-600">To {{ count($selected) }} selected staff</p>
-                            </div>
+    <div class="modal modal-mask" style="position: fixed; z-index: 9998; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,.5); display: table;">
+        <div class="modal-wrapper px-4" style="display: table-cell; vertical-align: middle;">
+            <div class="modal-container w-full max-w-2xl px-8 mx-auto" style="margin: 0 auto; padding: 20px 30px; background-color: #fff; border-radius: 2px; box-shadow: 0 2px 8px rgba(0,0,0,.33);">
+                <div class="modal-header flex justify-between items-center mb-6">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
+                            <i class="fa-solid fa-paper-plane text-blue-600 text-lg"></i>
                         </div>
-                        <button type="button" class="text-gray-400 hover:text-gray-600 text-3xl leading-none" wire:click="closeMessageModal">&times;</button>
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-800">Send Message</h2>
+                            <p class="text-sm text-gray-600">To {{ count($selected) }} selected staff</p>
+                        </div>
+                    </div>
+                    <button type="button" class="text-gray-400 hover:text-gray-600 text-3xl leading-none" wire:click="closeMessageModal">&times;</button>
+                </div>
+
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2 uppercase">Subject</label>
+                        <input type="text" wire:model="subject" placeholder="Enter subject" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500">
+                        @error('subject') <span class="text-red-500 text-xs font-semibold mt-1 block">{{ $message }}</span> @enderror
                     </div>
 
-                    <div class="space-y-6">
-                        <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-2 uppercase">Subject</label>
-                            <input type="text" wire:model="subject" placeholder="Enter subject" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500">
-                            @error('subject') <span class="text-red-500 text-xs font-semibold mt-1 block">{{ $message }}</span> @enderror
-                        </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2 uppercase">Message</label>
+                        <textarea wire:model="message" placeholder="Type your message to the staff..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500" rows="8"></textarea>
+                        @error('message') <span class="text-red-500 text-xs font-semibold mt-1 block">{{ $message }}</span> @enderror
+                    </div>
 
-                        <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-2 uppercase">Message</label>
-                            <textarea wire:model="message" placeholder="Type your message to the staff..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500" rows="8"></textarea>
-                            @error('message') <span class="text-red-500 text-xs font-semibold mt-1 block">{{ $message }}</span> @enderror
-                        </div>
-
-                        <div class="border border-gray-200 rounded-lg p-4">
-                            <label class="flex items-start gap-3 cursor-pointer">
-                                <input type="checkbox" wire:model.live="sendLater" class="mt-1">
-                                <div>
-                                    <span class="text-sm font-semibold text-gray-700">Send later</span>
-                                    <p class="text-xs text-gray-600 mt-1">Schedule delivery for a specific date and time instead of sending now.</p>
-                                </div>
-                            </label>
-                        </div>
-
-                        @if ($sendLater)
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input type="checkbox" wire:model.live="sendLater" class="mt-1">
                             <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-2 uppercase">Date & Time</label>
-                                <input type="datetime-local" wire:model="executedAt" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
-                                @error('executedAt') <span class="text-red-500 text-xs font-semibold mt-1 block">{{ $message }}</span> @enderror
+                                <span class="text-sm font-semibold text-gray-700">Send later</span>
+                                <p class="text-xs text-gray-600 mt-1">Schedule delivery for a specific date and time instead of sending now.</p>
                             </div>
-                        @endif
+                        </label>
+                    </div>
 
-                        <div class="flex gap-3 pt-4">
-                            <button type="button" class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition" wire:click="closeMessageModal">
-                                Cancel
-                            </button>
-                            <button type="button" class="px-6 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition flex items-center gap-2" wire:click="sendMessage" wire:loading.attr="disabled" wire:target="sendMessage">
-                                <i class="fa-solid fa-paper-plane"></i> Send Message
-                            </button>
-                        </div>
+                    @if ($sendLater)
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2 uppercase">Date & Time</label>
+                        <input type="datetime-local" wire:model="executedAt" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                        @error('executedAt') <span class="text-red-500 text-xs font-semibold mt-1 block">{{ $message }}</span> @enderror
+                    </div>
+                    @endif
+
+                    <div class="flex gap-3 pt-4">
+                        <button type="button" class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition" wire:click="closeMessageModal">
+                            Cancel
+                        </button>
+                        <button type="button" class="px-6 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition flex items-center gap-2" wire:click="sendMessage" wire:loading.attr="disabled" wire:target="sendMessage">
+                            <i class="fa-solid fa-paper-plane"></i> Send Message
+                        </button>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
     @endif
 
     @if ($showExportModal)
-        <div class="modal modal-mask" style="position: fixed; z-index: 9998; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,.5); display: table;">
-            <div class="modal-wrapper px-4" style="display: table-cell; vertical-align: middle;">
-                <div class="modal-container w-full max-w-md px-8 mx-auto" style="margin: 0 auto; padding: 20px 30px; background-color: #fff; border-radius: 2px; box-shadow: 0 2px 8px rgba(0,0,0,.33); max-height: 550px; overflow: auto;">
-                    <div class="modal-header flex justify-between items-center">
-                        <h2>Custom Export</h2>
-                        <button type="button" class="modal-default-button text-2xl py-1" wire:click="closeExportModal">&times;</button>
-                    </div>
-                    <div class="modal-body my-3">
-                        <label class="flex items-center gap-2 mb-2">
-                            <input type="checkbox" wire:click="toggleAllExportColumns($event.target.checked)" @checked(count($exportColumns) === count($exportableColumns))>
-                            <span class="font-semibold">Check All</span>
-                        </label>
-                        @foreach ($exportableColumns as $columnKey => $columnLabel)
+    <div class="modal modal-mask" style="position: fixed; z-index: 9998; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,.5); display: table;">
+        <div class="modal-wrapper px-4" style="display: table-cell; vertical-align: middle;">
+            <div class="modal-container w-full max-w-md px-8 mx-auto" style="margin: 0 auto; padding: 20px 30px; background-color: #fff; border-radius: 2px; box-shadow: 0 2px 8px rgba(0,0,0,.33); max-height: 550px; overflow: auto;">
+                <div class="modal-header flex justify-between items-center">
+                    <h2>Custom Export</h2>
+                    <button type="button" class="modal-default-button text-2xl py-1" wire:click="closeExportModal">&times;</button>
+                </div>
+                <div class="modal-body my-3">
+                    <label class="flex items-center gap-2 mb-2">
+                        <input type="checkbox" wire:click="toggleAllExportColumns($event.target.checked)" @checked(count($exportColumns)===count($exportableColumns) + count($exportableCustomFieldColumns))>
+                        <span class="font-semibold">Check All</span>
+                    </label>
+                    @foreach ($exportableColumns as $columnKey => $columnLabel)
+                    <label class="flex items-center gap-2 py-1">
+                        <input type="checkbox" wire:model="exportColumns" value="{{ $columnKey }}">
+                        <span>{{ $columnLabel }}</span>
+                    </label>
+                    @endforeach
+
+                    @if (count($exportableCustomFieldColumns) > 0)
+                        <div class="font-semibold mt-3 mb-1">Additional Info</div>
+                        @foreach ($exportableCustomFieldColumns as $columnKey => $columnLabel)
                             <label class="flex items-center gap-2 py-1">
                                 <input type="checkbox" wire:model="exportColumns" value="{{ $columnKey }}">
                                 <span>{{ $columnLabel }}</span>
                             </label>
                         @endforeach
-                    </div>
-                    <div class="my-6 flex gap-2">
-                        <button type="button" wire:click="submitExport" class="btn btn-submit blue-bg text-white rounded px-3 py-1 text-sm font-medium">Submit</button>
-                        <button type="button" wire:click="closeExportModal" class="btn btn-reset bg-gray-100 text-gray-700 border rounded px-3 py-1 text-sm font-medium">Cancel</button>
-                    </div>
+                    @endif
+                </div>
+                <div class="my-6 flex gap-2">
+                    <button type="button" wire:click="submitExport" class="btn btn-submit blue-bg text-white rounded px-3 py-1 text-sm font-medium">Submit</button>
+                    <button type="button" wire:click="closeExportModal" class="btn btn-reset bg-gray-100 text-gray-700 border rounded px-3 py-1 text-sm font-medium">Cancel</button>
                 </div>
             </div>
         </div>
+    </div>
     @endif
 </div>

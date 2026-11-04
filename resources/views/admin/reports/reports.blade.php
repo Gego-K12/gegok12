@@ -40,11 +40,11 @@
                     <li>
                         <a href="{{ url('/admin/report/exitStudents?status=exit&'.$query) }}"> Exit Students </a>
                     </li>
-                    @if(config('gfee.enabled', false))
+                    @if(\App\Helpers\SiteHelper::gfeeEnabled())
                     <li>
                         <a href="{{ url('/admin/report/fees?'.$query) }}"> Fees Paid History </a>
                     </li>
-                    @endif    
+                    @endif
                 </ul>  
             </div>
         </div>

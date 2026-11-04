@@ -5,8 +5,39 @@
 
     <div class="flex items-center justify-between my-3">
         <h1 class="admin-h1">Parents</h1>
-        <button type="button" wire:click="resetFilters" class="text-sm border bg-gray-100 text-grey-darkest py-2 px-4">Reset</button>
+        <div class="flex items-center gap-2">
+            <button type="button" wire:click="$toggle('showFilters')" class="text-sm font-semibold border rounded px-3 py-2 flex items-center gap-2 {{ $showFilters ? 'bg-gray-100 text-gray-800' : 'text-gray-700 hover:bg-gray-50' }}">
+                <i class="fa-solid fa-filter"></i> Filter
+            </button>
+            <button type="button" wire:click="resetFilters" class="text-sm border bg-gray-100 text-grey-darkest py-2 px-4">Reset</button>
+        </div>
     </div>
+
+    @if ($showFilters)
+        <div class="bg-white shadow px-4 py-3 my-3">
+            <div class="flex justify-between items-center mb-2">
+                <h3 class="text-sm font-semibold text-gray-700">Filter</h3>
+                <button type="button" wire:click="$toggle('showFilters')" class="text-gray-400 hover:text-gray-600 text-xl leading-none" aria-label="Hide filter">&times;</button>
+            </div>
+            <div class="flex flex-wrap items-end gap-3">
+                <div>
+                    <label class="tw-form-label text-xs">Name</label>
+                    <input type="text" wire:model.live.debounce.400ms="name" class="tw-form-control" placeholder="Name">
+                </div>
+                <div>
+                    <label class="tw-form-label text-xs">Parent Of</label>
+                    <input type="text" wire:model.live.debounce.400ms="parentOf" class="tw-form-control" placeholder="Student Name">
+                </div>
+                <div>
+                    <label class="tw-form-label text-xs">Mobile Number</label>
+                    <input type="text" wire:model.live.debounce.400ms="mobileNo" class="tw-form-control" placeholder="Mobile Number">
+                </div>
+                <div>
+                    <button type="button" wire:click="resetFilters" class="text-sm border bg-gray-100 text-grey-darkest py-2 px-4">Reset</button>
+                </div>
+            </div>
+        </div>
+    @endif
 
     <div class="flex flex-wrap custom-table my-3 overflow-auto">
         <table class="w-full">
@@ -16,18 +47,6 @@
                     <th class="text-left text-sm px-2 py-2 text-grey-darker">Parent Of</th>
                     <th class="text-left text-sm px-2 py-2 text-grey-darker">Mobile Number</th>
                     <th class="text-left text-sm px-2 py-2 text-grey-darker">Action</th>
-                </tr>
-                <tr class="border-b bg-white">
-                    <th class="px-2 py-2">
-                        <input type="text" wire:model.live.debounce.400ms="name" placeholder="Search" class="tw-form-control w-full text-sm bg-gray-50 text-gray-900">
-                    </th>
-                    <th class="px-2 py-2">
-                        <input type="text" wire:model.live.debounce.400ms="parentOf" placeholder="Search" class="tw-form-control w-full text-sm bg-gray-50 text-gray-900">
-                    </th>
-                    <th class="px-2 py-2">
-                        <input type="text" wire:model.live.debounce.400ms="mobileNo" placeholder="Search" class="tw-form-control w-full text-sm bg-gray-50 text-gray-900">
-                    </th>
-                    <th class="px-2 py-2"></th>
                 </tr>
             </thead>
             <tbody>
@@ -42,7 +61,16 @@
                             @endif
                         </td>
                         <td class="py-3 px-2">
-                            <p class="text-sm">{{ $parent->getChildren() ?: '-' }}</p>
+                            @forelse ($parent->children as $child)
+                                <a href="{{ url('/admin/student/show/'.$child->userStudent->name) }}" class="block text-sm text-blue-700 hover:underline">
+                                    {{ $child->userStudent->FullName }}
+                                    @if (optional($child->userStudent->studentAcademicLatest)->standardLink)
+                                        ({{ $child->userStudent->studentAcademicLatest->standardLink->StandardSection }})
+                                    @endif
+                                </a>
+                            @empty
+                                <p class="text-sm">-</p>
+                            @endforelse
                         </td>
                         <td class="py-3 px-2">
                             <p class="text-sm">{{ $parent->mobile_no }}</p>

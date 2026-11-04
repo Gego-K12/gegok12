@@ -16,11 +16,7 @@
       <span class="mx-3">Edit School Details</span>
     </h1>
       @include('partials.message')
-      <form method="POST" action="{{url('/admin/schooldetails/update/'.$school_id)}}" enctype="multipart/form-data">
-        @csrf
-          <edit-schooldetail url="{{url('/')}}" :school_id="{{ $school_id }}"></edit-schooldetail> 
-        </form>
-     
+      @livewire('admin.school-details.edit')
 </div>
 
 @endsection

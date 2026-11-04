@@ -1,4 +1,7 @@
 <div class="px-3 overflow-x-scroll lg:overflow-x-auto md:overflow-x-auto py-3">
+    <div class="flex justify-end">
+        <a href="{{ url('/admin/parent/add?ref_name='.$name) }}" class="inline-block text-sm font-semibold text-white px-4 py-1 rounded custom-green">+ Add Parents</a>
+    </div>
     <div class="custom-table my-3">
         <table class="w-full overflow-x-auto">
             <thead>

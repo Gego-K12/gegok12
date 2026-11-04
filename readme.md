@@ -33,6 +33,9 @@
 - `xml`
 - `zip`
 
+
+http://gegok12-v2.test/admin/student/feepayment/add
+
 ### Optional
 
 - **Node.js 24 + npm** (recommended for asset build during install)

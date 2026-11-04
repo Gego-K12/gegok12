@@ -41,7 +41,7 @@
                        <table style="width: 100%;margin-left: auto;">
     <tbody>
       <tr>
-        <td><img src="{{url('images/dm-logo.png')}}" style="height: 70px;"></td>
+        <td>@if($schoolLogo ?? null)<img src="{{ $schoolLogo }}" style="height: 70px;">@endif</td>
         <!-- <td><label style="font-weight: 700;font-size: 12px;color: #166534;">Year : {{$academic->name}}</label></td> -->
         <td>
             <div style="padding-left: 15px;">
@@ -179,6 +179,11 @@
                                 </div>
                                 <div style="padding: 0 25px 10px 25px;color: #000;font-size: 12px;font-style: italic;font-weight: 800;">
                                     <table style="width: 100%;">
+                                        @if($principalSignature ?? null)
+                                        <tr>
+                                            <td style="text-align: right;"><img src="{{ $principalSignature }}" style="height: 35px;max-width: 140px;display: block;margin-left: auto;"></td>
+                                        </tr>
+                                        @endif
                                         <tr>
                                             <td style="text-align: right;">Signature of Principal</td>
                                             

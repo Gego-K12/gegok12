@@ -22,6 +22,7 @@ class CreateFeePaymentsTable extends Migration
             $table->string('paid_amount')->nullable();
             $table->boolean('concession_applied')->nullable();
             $table->date('paid_on')->nullable();
+            $table->enum('payment_type', ['cash','bank'])->nullable();
             $table->string('comments')->nullable();
             $table->boolean('notify_parent')->nullable();
             $table->boolean('status');

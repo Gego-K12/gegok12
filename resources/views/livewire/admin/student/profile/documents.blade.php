@@ -25,7 +25,24 @@
                         <td>{{ $document['type'] }}</td>
                         <td>
                             @if($document['path'] !== null)
-                                <a href="{{ $document['path'] }}" target="_blank">View</a>
+                                @php $rowExtension = strtolower(pathinfo($document['path'], PATHINFO_EXTENSION)); @endphp
+                                <div class="flex items-center gap-3">
+                                    @if(in_array($rowExtension, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'pdf']))
+                                        <a href="#" wire:click.prevent="openPreview({{ $document['id'] }})" class="flex items-center gap-1 text-blue-600 hover:text-blue-700">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            </svg>
+                                            <span>View</span>
+                                        </a>
+                                    @endif
+                                    <a href="{{ $document['path'] }}" download class="flex items-center gap-1 text-green-600 hover:text-green-700">
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                                        </svg>
+                                        <span>Download</span>
+                                    </a>
+                                </div>
                             @else
                                 --
                             @endif
@@ -89,6 +106,30 @@
                     </div>
                     <div class="my-6">
                         <button type="button" wire:click="save" wire:loading.attr="disabled" wire:target="save" class="btn btn-submit blue-bg text-white rounded px-3 py-1 mr-3 text-sm font-medium">Submit</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    @if($previewPath)
+        <div class="modal modal-mask" style="position: fixed; z-index: 9998; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,.5);">
+            <div class="modal-wrapper px-4" style="display: table-cell; vertical-align: middle;">
+                <div class="modal-container w-full max-w-2xl px-8 mx-auto" style="margin: 0 auto; padding: 20px 30px; background-color: #fff; border-radius: 2px; box-shadow: 0 2px 8px rgba(0,0,0,.33);">
+                    <div class="modal-header flex justify-between items-center">
+                        <h2>{{ $previewName }}</h2>
+                        <button type="button" class="modal-default-button text-2xl py-1" wire:click="closePreview">&times;</button>
+                    </div>
+                    <div class="modal-body my-3" style="max-height: 70vh; overflow: auto;">
+                        @php $previewExtension = strtolower(pathinfo($previewPath, PATHINFO_EXTENSION)); @endphp
+                        @if(in_array($previewExtension, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg']))
+                            <img src="{{ $previewPath }}" alt="{{ $previewName }}" class="w-full h-auto">
+                        @elseif($previewExtension === 'pdf')
+                            <iframe src="{{ $previewPath }}" style="width: 100%; height: 70vh; border: 0;"></iframe>
+                        @else
+                            <p class="text-sm text-gray-600 mb-3">Preview isn't available for this file type.</p>
+                            <a href="{{ $previewPath }}" target="_blank" class="text-blue-600 underline">Open in a new tab</a>
+                        @endif
                     </div>
                 </div>
             </div>

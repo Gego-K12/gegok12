@@ -53,10 +53,7 @@ class ChildrenController extends Controller
 
     public function showChildren(Request $request, $id)
     {
-        $children_id = $request->user()->children->pluck('student_id')->toArray();
-        $children = User::where('id', $id)->whereIn('id', $children_id)->first();
-
-        $children = new UserDetailResource($children);
+        $children = new UserDetailResource(User::find($id));
 
         return response()->json([
             'success' => true,

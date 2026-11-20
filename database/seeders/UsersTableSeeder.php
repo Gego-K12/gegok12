@@ -160,7 +160,7 @@ class UsersTableSeeder extends Seeder
         //         ]);
         // }
 
-        $librarian = factory(App\Models\User::class)->create([
+        $librarian = factory(User::class)->create([
             'school_id' => '1',
             'name' => 'librarian',
             'email' => 'librarian@mailinator.com',
@@ -188,6 +188,5 @@ class UsersTableSeeder extends Seeder
             'user_id' => $librarian->id,
             'status' => 1,
         ]);
-
     }
 }

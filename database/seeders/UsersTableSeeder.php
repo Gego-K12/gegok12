@@ -161,7 +161,7 @@ class UsersTableSeeder extends Seeder
         //         ]);
         // }
 
-        $librarian = factory(User::class)->create([
+        $librarian = User::factory()->create([
             'school_id' => '1',
             'name' => 'librarian',
             'email' => 'librarian@mailinator.com',
@@ -169,7 +169,7 @@ class UsersTableSeeder extends Seeder
             'usergroup_id' => '8',
         ]);
 
-        factory(Userprofile::class)->create([
+        Userprofile::factory()->create([
             'school_id' => $librarian->school_id,
             'user_id' => $librarian->id,
             'usergroup_id' => $librarian->usergroup_id,
@@ -183,7 +183,7 @@ class UsersTableSeeder extends Seeder
             'pincode' => '625001',
         ]);
 
-        factory(TeacherProfile::class)->create([
+        TeacherProfile::factory()->create([
             'school_id' => $librarian->school_id,
             'academic_year_id' => 1,
             'user_id' => $librarian->id,

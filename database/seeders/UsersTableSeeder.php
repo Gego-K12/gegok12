@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\TeacherProfile;
 use App\Models\Userprofile;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 

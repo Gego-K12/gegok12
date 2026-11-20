@@ -1,5 +1,6 @@
 {
     "/js/app.js": "/js/app.js",
+    "/js/calendar.js": "/js/calendar.js",
     "/js/manifest.js": "/js/manifest.js",
     "/css/app.css": "/css/app.css",
     "/js/vendor.js": "/js/vendor.js",

@@ -21,6 +21,56 @@ $coreMenu = [
 (class_exists('Gegok12\Fee\Models\Fee') ? ['label' => 'Fee Records', 'icon' => 'fa-solid fa-money-bill-wave', 'route' => 'admin/fees', 'match' => ['fees', 'fee'], 'hoverClass' => '']
 : []),
 
+// Certificate module is an optional add-on (installed via `php artisan module:install-certificate`,
+// same as Fee above -- it predates the Plugin registry's has_menu hook, so it
+// never gets a sidebar entry on its own).
+(class_exists('Gegok12\Certificate\Models\CertificateTemplate') ? ['label' => 'Certificates', 'icon' => 'fa-solid fa-certificate', 'route' => 'admin/certificate/index', 'match' => ['certificate'], 'hoverClass' => '']
+: []),
+
+// Alumni module is an optional add-on (installed via `php artisan module:install-alumni`,
+// same as Fee/Certificate above -- it predates the Plugin registry's has_menu
+// hook, so it never gets a sidebar entry on its own).
+(class_exists('Gegok12\Alumni\Models\Alumniprofile') ? ['label' => 'Alumni', 'icon' => 'fa-solid fa-user-graduate', 'route' => 'admin/alumni', 'match' => ['alumni'], 'hoverClass' => '']
+: []),
+
+// Exam module is an optional add-on (installed via `php artisan module:install-exam`,
+// same as Fee/Certificate/Alumni above -- it predates the Plugin registry's
+// has_menu hook, so it never gets a sidebar entry on its own).
+(class_exists('Gegok12\Exam\Models\Exam') ? ['label' => 'Exams', 'icon' => 'fa-solid fa-file-pen', 'route' => 'admin/exam', 'match' => ['exam', 'examrules', 'examschedule', 'exammarks', 'marks'], 'hoverClass' => '']
+: []),
+
+// Chat module is an optional add-on (installed via `php artisan module:install-chat`,
+// same as Fee/Certificate/Alumni/Exam above -- it predates the Plugin
+// registry's has_menu hook, so it never gets a sidebar entry on its own).
+(class_exists('Gegok12\Chat\Models\Room') ? ['label' => 'Chat', 'icon' => 'fa-solid fa-comments', 'route' => 'admin/chat', 'match' => ['chat', 'room', 'conversations'], 'hoverClass' => '']
+: []),
+
+// Income & Expense module is an optional add-on (installed via
+// `php artisan module:install-income-expense`, same as Fee/Certificate/Alumni/Exam/Chat
+// above -- it predates the Plugin registry's has_menu hook, so it never gets
+// a sidebar entry on its own).
+(class_exists('Gegok12\IncomeExpense\Models\IncomeExpenseTransaction') ? ['label' => 'Income & Expense', 'icon' => 'fa-solid fa-sack-dollar', 'route' => 'admin/income-expense', 'match' => ['income-expense'], 'hoverClass' => '']
+: []),
+
+// Inventory module is an optional add-on (installed via `php artisan module:install-inventory`,
+// same as Fee/Certificate/Alumni/Exam/Chat/Income & Expense above -- it predates the Plugin
+// registry's has_menu hook, so it never gets a sidebar entry on its own).
+(class_exists('Gegok12\Inventory\Models\Product') ? ['label' => 'Inventory', 'icon' => 'fa-solid fa-boxes-stacked', 'route' => 'admin/products', 'match' => ['products', 'productlist', 'stockproduct', 'purchase', 'sales'], 'hoverClass' => '']
+: []),
+
+// Transport module is an optional add-on (installed via `php artisan module:install-transport`,
+// same as Fee/Certificate/Alumni/Exam/Chat/Income & Expense/Inventory above -- it predates the
+// Plugin registry's has_menu hook, so it never gets a sidebar entry on its own).
+(class_exists('Gegok12\Transport\Models\Vehicle') ? ['label' => 'Transport', 'icon' => 'fa-solid fa-bus', 'route' => 'admin/transport/vehicle', 'match' => ['transport'], 'hoverClass' => '']
+: []),
+
+// Transfer Certificate module is an optional add-on (installed via
+// `php artisan module:install-transfer-certificate`, same as Fee/Certificate/Alumni/Exam/
+// Chat/Income & Expense/Inventory/Transport above -- it predates the Plugin registry's
+// has_menu hook, so it never gets a sidebar entry on its own).
+(class_exists('Gegok12\TransferCertificate\Models\TransferCertificate') ? ['label' => 'Transfer Certificate', 'icon' => 'fa-solid fa-file-export', 'route' => 'admin/transfer-certificate', 'match' => ['transfer-certificate'], 'hoverClass' => '']
+: []),
+
 ['label' => 'Calendar', 'icon' => 'fa-solid fa-calendar-days', 'route' => 'admin/events', 'match' => ['events', 'event'], 'hoverClass' => ''],
 
 [

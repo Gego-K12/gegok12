@@ -7,7 +7,7 @@ $coreMenu = [
     [
         'label' => 'Fee Details', 'icon' => 'fa-solid fa-money-check-dollar', 'route' => '/accountant/fees',
         'match' => ['fees', 'fee'], 'hoverClass' => 'hover:font-semibold',
-        'visible' => ['config' => 'gfee.enabled'],
+        'visible' => ['config' => 'gfee.enabled', 'classes' => ['Gegok12\Fee\Models\Fee', 'Gegok12\Fee\Models\FeePayment']],
     ],
 
     ['label' => 'Holiday', 'icon' => 'fa-solid fa-umbrella-beach', 'route' => 'accountant/holidays', 'match' => ['holidays', 'holiday'], 'hoverClass' => 'hover:font-semibold'],

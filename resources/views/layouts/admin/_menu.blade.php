@@ -34,10 +34,18 @@ $coreMenu = [
 : []),
 
 // Exam module is an optional add-on (installed via `php artisan module:install-exam`,
-// same as Fee/Certificate/Alumni above -- it predates the Plugin registry's
-// has_menu hook, so it never gets a sidebar entry on its own).
-(class_exists('Gegok12\Exam\Models\Exam') ? ['label' => 'Exams', 'icon' => 'fa-solid fa-file-pen', 'route' => 'admin/exam', 'match' => ['exam', 'examrules', 'examschedule', 'exammarks', 'marks'], 'hoverClass' => '']
-: []),
+// same as Fee/Certificate/Alumni above -- it predates the Plugin registry's has_menu
+// hook, so it never gets a sidebar entry on its own). Mirrors the old sidebar's
+// config('gexam.enabled') gate, same convention as Inventory/Stocks above, plus the
+// Exam Rules / Exam Grade pages the old sidebar linked separately.
+['label' => 'Exams', 'icon' => 'fa-solid fa-file-pen', 'route' => '#', 'match' => ['exam', 'examrules', 'examschedule', 'exammarks', 'marks'], 'hoverClass' => '',
+    'visible' => ['config' => 'gexam.enabled', 'classes' => ['Gegok12\Exam\Models\Exam']],
+    'children' => [
+        ['label' => 'Exam', 'icon' => 'fa-solid fa-file-pen', 'route' => 'admin/exam', 'match' => ['exam'], 'hoverClass' => 'hover:font-semibold'],
+        ['label' => 'Exam Rules', 'icon' => 'fa-solid fa-list-check', 'route' => 'admin/examrules', 'match' => ['examrules'], 'hoverClass' => 'hover:font-semibold'],
+        ['label' => 'Exam Grade', 'icon' => 'fa-solid fa-layer-group', 'route' => 'admin/exam/grade', 'match' => ['grade'], 'segment' => 3, 'hoverClass' => 'hover:font-semibold'],
+    ],
+],
 
 // Chat module is an optional add-on (installed via `php artisan module:install-chat`,
 // same as Fee/Certificate/Alumni/Exam above -- it predates the Plugin
@@ -54,9 +62,32 @@ $coreMenu = [
 
 // Inventory module is an optional add-on (installed via `php artisan module:install-inventory`,
 // same as Fee/Certificate/Alumni/Exam/Chat/Income & Expense above -- it predates the Plugin
-// registry's has_menu hook, so it never gets a sidebar entry on its own).
-(class_exists('Gegok12\Inventory\Models\Product') ? ['label' => 'Inventory', 'icon' => 'fa-solid fa-boxes-stacked', 'route' => 'admin/products', 'match' => ['products', 'productlist', 'stockproduct', 'purchase', 'sales'], 'hoverClass' => '']
-: []),
+// registry's has_menu hook, so it never gets a sidebar entry on its own). Mirrors the old
+// sidebar's inventory dropdown (config('ginventory.enabled') + Categories/Vendors/Locations/
+// Products children), gated additionally on class_exists so a stale config flag with the
+// package actually uninstalled doesn't leave a broken menu.
+['label' => 'Inventory', 'icon' => 'fa-solid fa-boxes-stacked', 'route' => '#', 'match' => ['category', 'categoryvendor', 'vendor', 'location', 'product'], 'hoverClass' => '',
+    'visible' => ['config' => 'ginventory.enabled', 'classes' => ['Gegok12\Inventory\Models\Product']],
+    'children' => [
+        ['label' => 'Categories', 'icon' => 'fa-solid fa-tags', 'route' => 'admin/category/show', 'match' => ['category', 'categoryvendor'], 'hoverClass' => 'hover:font-semibold'],
+        ['label' => 'Vendors', 'icon' => 'fa-solid fa-truck-field', 'route' => 'admin/vendor/show', 'match' => ['vendor'], 'hoverClass' => 'hover:font-semibold'],
+        ['label' => 'Locations', 'icon' => 'fa-solid fa-location-dot', 'route' => 'admin/location/show', 'match' => ['location'], 'hoverClass' => 'hover:font-semibold'],
+        ['label' => 'Products', 'icon' => 'fa-solid fa-box', 'route' => 'admin/product/show', 'match' => ['product'], 'hoverClass' => 'hover:font-semibold'],
+    ],
+],
+
+// Stocks is the Inventory module's other half of the old sidebar (same package,
+// same gating) -- stock-side Products/Purchases/Sales/Returns, distinct from
+// Inventory's Categories/Vendors/Locations/Products above.
+['label' => 'Stocks', 'icon' => 'fa-solid fa-warehouse', 'route' => '#', 'match' => ['stockproduct', 'purchase', 'sales', 'returnorder'], 'hoverClass' => '',
+    'visible' => ['config' => 'ginventory.enabled', 'classes' => ['Gegok12\Inventory\Models\Product']],
+    'children' => [
+        ['label' => 'Products', 'icon' => 'fa-solid fa-box', 'route' => 'admin/stockproduct/show', 'match' => ['stockproduct'], 'hoverClass' => 'hover:font-semibold'],
+        ['label' => 'Purchases', 'icon' => 'fa-solid fa-cart-shopping', 'route' => 'admin/purchase/show', 'match' => ['purchase'], 'hoverClass' => 'hover:font-semibold'],
+        ['label' => 'Sales', 'icon' => 'fa-solid fa-tags', 'route' => 'admin/sales/show', 'match' => ['sales'], 'hoverClass' => 'hover:font-semibold'],
+        ['label' => 'Returns', 'icon' => 'fa-solid fa-rotate-left', 'route' => 'admin/returnorder/show', 'match' => ['returnorder'], 'hoverClass' => 'hover:font-semibold'],
+    ],
+],
 
 // Transport module is an optional add-on (installed via `php artisan module:install-transport`,
 // same as Fee/Certificate/Alumni/Exam/Chat/Income & Expense/Inventory above -- it predates the

@@ -11,9 +11,13 @@ class TrustProxies extends Middleware
     /**
      * The trusted proxies for this application.
      *
-     * @var array
+     * The app runs behind the platform's ingress (Northflank), which terminates
+     * TLS and forwards the original scheme/host/client IP. Without trusting it,
+     * Laravel generates http:// URLs and secure cookies break behind HTTPS.
+     *
+     * @var string|array
      */
-    protected $proxies;
+    protected $proxies = '*';
 
     /**
      * The headers that should be used to detect proxies.

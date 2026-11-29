@@ -1,0 +1,35 @@
+# Rendered by docker/entrypoint.sh; only ${PORT} is substituted.
+server {
+    listen ${PORT};
+    server_name _;
+
+    root /var/www/public;
+    index index.php;
+
+    client_max_body_size 64M;
+
+    access_log /dev/stdout;
+    error_log /dev/stderr warn;
+
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass 127.0.0.1:9000;
+        fastcgi_index index.php;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        include fastcgi_params;
+
+        fastcgi_buffers 16 16k;
+        fastcgi_buffer_size 32k;
+        fastcgi_read_timeout 300;
+    }
+
+    location ~ /\.(?!well-known) {
+        deny all;
+    }
+}

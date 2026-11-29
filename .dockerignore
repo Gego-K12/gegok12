@@ -1,0 +1,43 @@
+# VCS and editor files
+.git
+.gitignore
+.github
+.editorconfig
+.gitattributes
+
+# Secrets: the app reads configuration from the container environment only
+.env
+.env.*
+
+# Dependencies are installed inside the image
+vendor
+node_modules
+
+# Dev/test tooling and documentation, not needed at runtime
+tests
+docs
+.phpunit.cache
+phpunit.xml
+phpunit.xml.bak
+phpunit.dusk.xml
+phpdoc.phar
+phpdoc.xml
+debug.log
+api.md
+readme.md
+verify_testing_setup.sh
+testinstall.sh
+view-docs.sh
+
+# Local runtime state
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/testing
+storage/debugbar
+
+# Build files that do not belong in the image
+Dockerfile
+docker-compose.yml
+.dockerignore

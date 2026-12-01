@@ -231,53 +231,54 @@
         </div>
       </div>
     </div>
+  </div>
 
-    <div id="howToUseModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 px-4" onclick="if(event.target===this){this.classList.add('hidden')}">
-      <div class="bg-white rounded shadow-lg w-full max-w-md max-h-[85vh] overflow-y-auto p-6 relative">
-        <button type="button" onclick="document.getElementById('howToUseModal').classList.add('hidden')" class="absolute top-2 right-3 text-gray-500 hover:text-gray-800 text-2xl leading-none">&times;</button>
-        <h3 class="text-lg font-bold mb-4 text-center">{{ __('How to Use the Mobile App') }}</h3>
+  <div id="howToUseModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 px-4" onclick="if(event.target===this){this.classList.add('hidden')}">
+    <div class="bg-white rounded shadow-lg w-full max-w-md max-h-[85vh] overflow-y-auto p-6 relative">
+      <button type="button" onclick="document.getElementById('howToUseModal').classList.add('hidden')" class="absolute top-2 right-3 text-gray-500 hover:text-gray-800 text-2xl leading-none">&times;</button>
+      <h3 class="text-lg font-bold mb-4 text-center">{{ __('How to Use the Mobile App') }}</h3>
 
-        <div class="flex flex-col items-center text-center mb-5">
-          <div class="p-3 bg-white border-2 border-dashed border-indigo-200 rounded-xl">
-            {!! QrCode::size(150)->generate(json_encode(['domain_name' => request()->getHost()])) !!}
-          </div>
-          <p class="text-xs text-gray-400 mt-2 flex items-center justify-center gap-1">
-            <svg class="w-3.5 h-3.5 fill-current text-gray-400" viewBox="0 0 24 24">
-              <path d="M7 2C5.9 2 5 2.9 5 4v16c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2H7zm5 18c-.83 0-1.5-.67-1.5-1.5S11.17 17 12 17s1.5.67 1.5 1.5S12.83 20 12 20zM17 16H7V5h10v11z" />
-            </svg>
-            {{ __('Scan with the GegoK12 Mobile App') }}
-          </p>
+      <div class="flex flex-col items-center text-center mb-5">
+        <div class="p-3 bg-white border-2 border-dashed border-indigo-200 rounded-xl">
+          {!! QrCode::size(150)->generate(json_encode(['domain_name' => request()->getHost()])) !!}
+        </div>
+        <p class="text-xs text-gray-400 mt-2 flex items-center justify-center gap-1">
+          <svg class="w-3.5 h-3.5 fill-current text-gray-400" viewBox="0 0 24 24">
+            <path d="M7 2C5.9 2 5 2.9 5 4v16c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2H7zm5 18c-.83 0-1.5-.67-1.5-1.5S11.17 17 12 17s1.5.67 1.5 1.5S12.83 20 12 20zM17 16H7V5h10v11z" />
+          </svg>
+          {{ __('Scan with the GegoK12 Mobile App') }}
+        </p>
+      </div>
+
+      <p class="text-sm font-semibold text-gray-700 mb-3">{{ __('How to scan your School QR Code') }}</p>
+
+      <div class="relative pl-9">
+        <span class="absolute left-3.5 top-1 bottom-1 border-l-2 border-dashed border-indigo-100"></span>
+
+        <div class="relative flex items-start gap-3 pb-4">
+          <span class="absolute text-black text-md font-bold" style="left:-35px">1)</span>
+          <p class="text-sm text-gray-600">Open the GegoK12 mobile app on your phone</p>
         </div>
 
-        <p class="text-sm font-semibold text-gray-700 mb-3">{{ __('How to scan your School QR Code') }}</p>
+        <div class="relative flex items-start gap-3 pb-4">
+          <span class="absolute text-black text-md font-bold" style="left:-35px">2)</span>
+          <p class="text-sm text-gray-600">Tap the <span class="font-semibold text-gray-800">QR Scanner</span> icon on the home screen</p>
+        </div>
 
-        <div class="relative pl-9">
-          <span class="absolute left-3.5 top-1 bottom-1 border-l-2 border-dashed border-indigo-100"></span>
+        <div class="relative flex items-start gap-3 pb-4">
+          <span class="absolute text-black text-md font-bold" style="left:-35px">3)</span>
+          <p class="text-sm text-gray-600">Point your camera at your School QR Code, shown on your dashboard once you've logged in on the web at least once</p>
+        </div>
 
-          <div class="relative flex items-start gap-3 pb-4">
-            <span class="absolute text-black text-md font-bold" style="left:-35px">1)</span>
-            <p class="text-sm text-gray-600">Open the GegoK12 mobile app on your phone</p>
-          </div>
-
-          <div class="relative flex items-start gap-3 pb-4">
-            <span class="absolute text-black text-md font-bold" style="left:-35px">2)</span>
-            <p class="text-sm text-gray-600">Tap the <span class="font-semibold text-gray-800">QR Scanner</span> icon on the home screen</p>
-          </div>
-
-          <div class="relative flex items-start gap-3 pb-4">
-            <span class="absolute text-black text-md font-bold" style="left:-35px">3)</span>
-            <p class="text-sm text-gray-600">Point your camera at your School QR Code, shown on your dashboard once you've logged in on the web at least once</p>
-          </div>
-
-          <div class="relative flex items-start gap-3">
-            <span class="absolute flex items-center justify-center w-5 h-5 rounded-full bg-green-500 text-white" style="left:-35px">
-              <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-                <path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
-              </svg>
-            </span>
-            <p class="text-sm text-gray-600">You're all set! You'll be signed in to your school instantly</p>
-          </div>
+        <div class="relative flex items-start gap-3">
+          <span class="absolute flex items-center justify-center w-5 h-5 rounded-full bg-green-500 text-white" style="left:-35px">
+            <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+              <path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
+            </svg>
+          </span>
+          <p class="text-sm text-gray-600">You're all set! You'll be signed in to your school instantly</p>
         </div>
       </div>
     </div>
-    @endsection
+  </div>
+  @endsection

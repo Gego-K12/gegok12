@@ -100,11 +100,11 @@
                         {{ __('Remember Me') }}
                       </label>
                     </div>
-                    <div>
+                    <!-- <div>
                       <a class="form-check-label text-xs" href="{{ route('password.request') }}">
                         {{ __('Forgot Your Password?') }}
                       </a>
-                    </div>
+                    </div> -->
                   </div>
                 </div>
                 <div class="form-group  py-8 flex justify-between">

@@ -62,7 +62,7 @@
                         @if(optional($user)->status == "inactive" || optional($user->userprofile)->status == "exit")
                         <a href="#" rel="{{ url('/admin/user/updateStatus/'.$user->name) }}" class="activate block px-4 py-2 text-green-600 hover:bg-gray-50" value="active" id="status">Activate</a>
                         @else
-                        <a href="#" rel="{{ url('/admin/user/updateStatus/'.$user->name) }}" class="activate block px-4 py-2 text-red-600 hover:bg-gray-50" value="inactive" id="status">Deactivate</a>
+                        <!-- <a href="#" rel="{{ url('/admin/user/updateStatus/'.$user->name) }}" class="activate block px-4 py-2 text-red-600 hover:bg-gray-50" value="inactive" id="status">Deactivate</a> -->
                         @endif
 
                         @if(optional($user->userprofile)->status != "exit")

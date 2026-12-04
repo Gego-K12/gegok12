@@ -131,3 +131,9 @@ custompackages/gegok12/*
 # custompackages/gegok12/* above, so a gegok12 plugin's UI doesn't leak
 # into the open-source repo via its rendered view fragments.
 resources/views/plugins/*
+
+# Same leak, different artifact: each gegok12 plugin's ServiceProvider
+# also vendor:publishes its own config/gX.php (e.g. FeeServiceProvider ->
+# config_path('gfee.php')) at install time. These got committed by
+# accident from a local install and shouldn't ship in the OSS repo.
+/config/g*.php

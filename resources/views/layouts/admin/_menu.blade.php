@@ -33,8 +33,9 @@ $coreMenu = [
 // `php artisan module:install-transfer-certificate`, same as Fee/Certificate/Alumni/Exam/
 // Chat/Income & Expense/Inventory/Transport above -- it predates the Plugin registry's
 // has_menu hook, so it never gets a sidebar entry on its own).
-(class_exists('Gegok12\TransferCertificate\Models\TransferCertificate') ? ['label' => 'Transfer Certificate', 'icon' => 'fa-solid fa-file-export', 'route' => 'admin/transfer-certificate', 'match' => ['transfer-certificate'], 'hoverClass' => '']
-: []),
+...(class_exists('Gegok12\TransferCertificate\Models\TransferCertificate') ? [
+    ['label' => 'Transfer Certificate', 'icon' => 'fa-solid fa-file-export', 'route' => 'admin/transfer-certificate', 'match' => ['transfer-certificate'], 'hoverClass' => '']
+] : []),
 
 ['label' => 'Calendar', 'icon' => 'fa-solid fa-calendar-days', 'route' => 'admin/events', 'match' => ['events', 'event'], 'hoverClass' => ''],
 

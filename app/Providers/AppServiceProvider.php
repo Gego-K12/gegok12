@@ -81,6 +81,13 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        // Blocks "<" and ">" so free-text input (e.g. custom field values)
+        // can't carry an HTML/script tag. Used by CustomFieldHelper's
+        // default field-type rule, not tied to any one form.
+        Validator::extend('no_html_tags', function ($attribute, $value, $parameters, $validator) {
+            return ! is_string($value) || ! preg_match('/[<>]/', $value);
+        }, 'The :attribute field must not contain < or > characters.');
+
         Events::observe(EventObserver::class);
         Bulletin::observe(BulletinObserver::class);
         Homework::observe(HomeworkObserver::class);

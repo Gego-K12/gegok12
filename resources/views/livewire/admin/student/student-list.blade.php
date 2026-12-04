@@ -434,7 +434,7 @@
                     </div>
                     <div class="modal-body my-3">
                         <label class="flex items-center gap-2 mb-2">
-                            <input type="checkbox" wire:click="toggleAllExportColumns($event.target.checked)" @checked(count($exportColumns) === count($exportableColumns))>
+                            <input type="checkbox" wire:click="toggleAllExportColumns($event.target.checked)" @checked(count($exportColumns) === count($exportableColumns) + count($exportableCustomFieldColumns))>
                             <span class="font-semibold">Check All</span>
                         </label>
                         @foreach ($exportableColumns as $columnKey => $columnLabel)
@@ -443,6 +443,16 @@
                                 <span>{{ $columnLabel }}</span>
                             </label>
                         @endforeach
+
+                        @if (count($exportableCustomFieldColumns) > 0)
+                            <p class="font-semibold text-sm text-gray-700 mt-3 pt-3 border-t border-gray-200">Additional Info</p>
+                            @foreach ($exportableCustomFieldColumns as $columnKey => $columnLabel)
+                                <label class="flex items-center gap-2 py-1">
+                                    <input type="checkbox" wire:model="exportColumns" value="{{ $columnKey }}">
+                                    <span>{{ $columnLabel }}</span>
+                                </label>
+                            @endforeach
+                        @endif
                     </div>
                     <div class="my-6 flex gap-2">
                         <button type="button" wire:click="submitExport" class="btn btn-submit blue-bg text-white rounded px-3 py-1 text-sm font-medium">Submit</button>

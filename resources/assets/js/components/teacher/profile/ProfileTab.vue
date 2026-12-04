@@ -38,6 +38,10 @@
         <a href="#" class="text-gray-700 font-medium" @click="setProfileTab('10')">Qualification</a>
       </li>
 
+      <li class="px-2 mx-3 py-2" v-bind:class="[{'active' : profile_tab === '11'}]">
+        <a href="#" class="text-gray-700 font-medium" @click="setProfileTab('11')">Additional Info</a>
+      </li>
+
     </ul>
 
     <Teleport to="#teacherprofile">

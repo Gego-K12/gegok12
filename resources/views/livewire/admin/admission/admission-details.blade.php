@@ -99,7 +99,8 @@
             <ul class="list-reset text-xs leading-loose">
                 {!! $row('Name', ucfirst($admission->father_name)) !!}
                 {!! $row('Qualification', $fatherQualification) !!}
-                {!! $row('Occupation', ucfirst($admission->father_occupation)) !!}
+                {!! $row('Occupation', $fatherOccupationLabel) !!}
+                {!! $row('Sub-Category', $admission->father_sub_occupation) !!}
                 {!! $row('Designation', ucfirst($admission->father_designation)) !!}
                 {!! $row('Organization', ucfirst($admission->father_organisation)) !!}
                 {!! $row('Income (P.A)', $admission->father_income) !!}
@@ -120,7 +121,8 @@
             <ul class="list-reset text-xs leading-loose">
                 {!! $row('Name', ucfirst($admission->mother_name)) !!}
                 {!! $row('Qualification', $motherQualification) !!}
-                {!! $row('Occupation', ucfirst($admission->mother_occupation)) !!}
+                {!! $row('Occupation', $motherOccupationLabel) !!}
+                {!! $row('Sub-Category', $admission->mother_sub_occupation) !!}
                 {!! $row('Designation', ucfirst($admission->mother_designation)) !!}
                 {!! $row('Organization', ucfirst($admission->mother_organisation)) !!}
                 {!! $row('Income (P.A)', $admission->mother_income) !!}

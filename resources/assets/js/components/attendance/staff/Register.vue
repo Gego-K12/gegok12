@@ -61,7 +61,7 @@
                 <tbody>
                   <tr v-for="member in filteredStaff" :key="member.user_id" class="border-b">
                     <td class="py-2 pr-2">
-                      <p class="font-semibold">{{ member.name }}</p>
+                      <a :href="member.profile_url" class="font-semibold text-blue-700 hover:underline">{{ member.name }}</a>
                       <p v-if="member.designation" class="text-xs text-gray-500">{{ member.designation }}</p>
                     </td>
                     <td class="py-2 px-2">

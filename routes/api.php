@@ -55,7 +55,7 @@ Route::group([
 
     Route::get('/my-children/count', 'ChildrenController@countChildren');
 
-    Route::get('/my-children/{id}/details', 'ChildrenController@showChildren');
+    Route::get('/my-children/{id}/details', 'ChildrenController@showChildren')->middleware('child:id');
 
     // school details
 
@@ -79,7 +79,7 @@ Route::group([
 
     Route::get('/my-events/school', 'EventsController@school'); // school events
 
-    Route::get('/my-events/{student_id}/class', 'EventsController@class'); // class events
+    Route::get('/my-events/{student_id}/class', 'EventsController@class')->middleware('child'); // class events
 
     Route::get('/my-events/show/{id}', 'EventsController@show');
 
@@ -87,11 +87,11 @@ Route::group([
 
     // Leave
 
-    Route::get('/leaves/{student_id}', 'LeaveController@index');
+    Route::get('/leaves/{student_id}', 'LeaveController@index')->middleware('child');
 
     Route::get('/leave/list', 'LeaveController@create');
 
-    Route::post('/leave/add/{student_id}', 'LeaveController@store');
+    Route::post('/leave/add/{student_id}', 'LeaveController@store')->middleware('child');
 
     Route::get('/leave/show/{id}', 'LeaveController@show');
 
@@ -103,7 +103,7 @@ Route::group([
 
     Route::get('/messages', 'FeedbackController@sentMessages');
 
-    Route::get('/notifications/{studentid}', 'FeedbackController@notifications');
+    Route::get('/notifications/{studentid}', 'FeedbackController@notifications')->middleware('child:studentid');
 
     Route::post('/message/read/{id}', 'FeedbackController@readMessage');
 
@@ -113,37 +113,37 @@ Route::group([
 
     Route::get('/feedback/category/list', 'FeedbackController@list');
 
-    Route::post('/feedback/send/{student_id}', 'FeedbackController@store');
+    Route::post('/feedback/send/{student_id}', 'FeedbackController@store')->middleware('child');
 
     // Discipline
 
-    Route::get('/disciplines/{student_id}', 'DisciplineController@index');
+    Route::get('/disciplines/{student_id}', 'DisciplineController@index')->middleware('child');
 
     Route::get('/discipline/show/{id}', 'DisciplineController@show');
 
-    Route::get('/performance/{student_id}', 'DisciplineController@performance');
+    Route::get('/performance/{student_id}', 'DisciplineController@performance')->middleware('child');
 
     // Homework
 
-    Route::get('/homeworks/pending/{student_id}', 'HomeworkController@pending');
+    Route::get('/homeworks/pending/{student_id}', 'HomeworkController@pending')->middleware('child');
 
-    Route::get('/homeworks/finished/{student_id}', 'HomeworkController@finished');
+    Route::get('/homeworks/finished/{student_id}', 'HomeworkController@finished')->middleware('child');
 
-    Route::get('/homework/show/{student_id}/{id}', 'HomeworkController@show');
+    Route::get('/homework/show/{student_id}/{id}', 'HomeworkController@show')->middleware('child');
 
-    Route::post('/homework/submit/{homework_id}/{student_id}', 'HomeworkController@store');
+    Route::post('/homework/submit/{homework_id}/{student_id}', 'HomeworkController@store')->middleware('child');
 
-    Route::delete('/homework/delete/{id}/{student_id}', 'HomeworkController@destroy');
+    Route::delete('/homework/delete/{id}/{student_id}', 'HomeworkController@destroy')->middleware('child');
 
-    Route::post('/homework/reply/{homework_id}/{student_id}', 'HomeworkController@replycomment');
+    Route::post('/homework/reply/{homework_id}/{student_id}', 'HomeworkController@replycomment')->middleware('child');
 
     // LessonPlan
 
-    Route::get('/lessonplan/{student_id}', 'LessonPlanController@index');
+    Route::get('/lessonplan/{student_id}', 'LessonPlanController@index')->middleware('child');
 
     Route::get('/lessonplan/print/{id}', 'LessonPlanController@print');
 
-    Route::get('/lessonplan/{student_id}/{subject_id}', 'LessonPlanController@subjectIndex');
+    Route::get('/lessonplan/{student_id}/{subject_id}', 'LessonPlanController@subjectIndex')->middleware('child');
 
     // Notice
 
@@ -151,56 +151,56 @@ Route::group([
 
     Route::get('/my-school/notices/expired', 'NoticeBoardController@expiredSchool');
 
-    Route::get('/notices/{student_id}', 'NoticeBoardController@indexClass');
+    Route::get('/notices/{student_id}', 'NoticeBoardController@indexClass')->middleware('child');
 
-    Route::get('/notices/expired/{student_id}', 'NoticeBoardController@expiredClass');
+    Route::get('/notices/expired/{student_id}', 'NoticeBoardController@expiredClass')->middleware('child');
 
     Route::get('/notice/show/{id}', 'NoticeBoardController@show');
 
     // Attendance
 
-    Route::get('/attendance/{student_id}', 'AttendanceController@index');
+    Route::get('/attendance/{student_id}', 'AttendanceController@index')->middleware('child');
 
     // Teacher
 
-    Route::get('/teachers/{student_id}', 'TeacherController@index');
+    Route::get('/teachers/{student_id}', 'TeacherController@index')->middleware('child');
 
     // Assignment
 
-    Route::get('/assignments/{student_id}', 'AssignmentController@index');
+    Route::get('/assignments/{student_id}', 'AssignmentController@index')->middleware('child');
 
-    Route::get('/assignments/completed/{student_id}', 'AssignmentController@completed');
+    Route::get('/assignments/completed/{student_id}', 'AssignmentController@completed')->middleware('child');
 
-    Route::get('/assignment/show/{student_id}/{id}', 'AssignmentController@show');
+    Route::get('/assignment/show/{student_id}/{id}', 'AssignmentController@show')->middleware('child');
 
-    Route::post('/assignment/submit/{assignment_id}/{student_id}', 'AssignmentController@store');
+    Route::post('/assignment/submit/{assignment_id}/{student_id}', 'AssignmentController@store')->middleware('child');
 
-    Route::delete('/assignment/delete/{id}/{student_id}', 'AssignmentController@destroy');
+    Route::delete('/assignment/delete/{id}/{student_id}', 'AssignmentController@destroy')->middleware('child');
 
     // task
 
     // index
-    Route::get('/mytasks/active/{student_id}', 'TaskController@myActiveList');
-    Route::get('/mytasks/completed/{student_id}', 'TaskController@myCompletedList');
-    Route::get('/tasks/active/{student_id}', 'TaskController@activeList');
-    Route::get('/tasks/completed/{student_id}', 'TaskController@completedList');
+    Route::get('/mytasks/active/{student_id}', 'TaskController@myActiveList')->middleware('child');
+    Route::get('/mytasks/completed/{student_id}', 'TaskController@myCompletedList')->middleware('child');
+    Route::get('/tasks/active/{student_id}', 'TaskController@activeList')->middleware('child');
+    Route::get('/tasks/completed/{student_id}', 'TaskController@completedList')->middleware('child');
 
     // mark complete
     Route::post('/tasks/mark/complete', 'TaskController@changestatus');
 
     // add
     Route::get('/task/add/list', 'TaskController@create');
-    Route::post('/task/add/{student_id}', 'TaskController@store');
+    Route::post('/task/add/{student_id}', 'TaskController@store')->middleware('child');
 
     // show
     Route::get('/task/show/{id}', 'TaskController@show');
 
     // edit
     Route::get('/task/edit/{id}', 'TaskController@edit');
-    Route::post('/task/edit/{id}/{student_id}', 'TaskController@update');
+    Route::post('/task/edit/{id}/{student_id}', 'TaskController@update')->middleware('child');
 
     // snooze
-    Route::post('/task/snooze/{id}/{student_id}', 'TaskController@snooze');
+    Route::post('/task/snooze/{id}/{student_id}', 'TaskController@snooze')->middleware('child');
 
     // delete
     Route::get('/task/delete/{id}', 'TaskController@destroy');
@@ -230,4 +230,16 @@ if (file_exists(base_path('routes/gfeeapi.php'))) {
 
 if (file_exists(base_path('routes/gtimetableteacherapi.php'))) {
     require base_path('routes/gtimetableteacherapi.php');
+}
+
+if (file_exists(base_path('routes/gfeeapi.php'))) {
+    require base_path('routes/gfeeapi.php');
+}
+
+if (file_exists(base_path('routes/gexamteacherapi.php'))) {
+    require base_path('routes/gexamteacherapi.php');
+}
+
+if (file_exists(base_path('routes/gtransportapi.php'))) {
+    require base_path('routes/gtransportapi.php');
 }

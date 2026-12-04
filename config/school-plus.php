@@ -190,6 +190,8 @@ defined('LOGNAME_DOWNLOAD_SAMPLE_FORMAT') or define('LOGNAME_DOWNLOAD_SAMPLE_FOR
 defined('LOGNAME_EXPORT_TEACHER') or define('LOGNAME_EXPORT_TEACHER', 'exportteacher');
 defined('LOGNAME_IMPORT_TEACHER') or define('LOGNAME_IMPORT_TEACHER', 'importteacher');
 defined('LOGNAME_DOWNLOAD_SAMPLE_FORMAT_TEACHER') or define('LOGNAME_DOWNLOAD_SAMPLE_FORMAT_TEACHER', 'downloadsampleformatteacher');
+defined('LOGNAME_IMPORT_STAFF') or define('LOGNAME_IMPORT_STAFF', 'importstaff');
+defined('LOGNAME_DOWNLOAD_SAMPLE_FORMAT_STAFF') or define('LOGNAME_DOWNLOAD_SAMPLE_FORMAT_STAFF', 'downloadsampleformatstaff');
 
 // import& export mark
 defined('LOGNAME_DOWNLOAD_SAMPLE_MARK') or define('LOGNAME_DOWNLOAD_SAMPLE_MARK', 'samplemarkformat');
@@ -423,6 +425,8 @@ defined('LOGNAME_EDIT_telephonedirectory') or define('LOGNAME_EDIT_telephonedire
 defined('LOGNAME_DELETE_telephonedirectory') or define('LOGNAME_DELETE_telephonedirectory','deletetelephonedirectory');
 
 defined('LOGNAME_UPDATE_ADMISSION_FORM') or define('LOGNAME_UPDATE_ADMISSION_FORM','updateAdmissionform');
+
+defined('LOGNAME_DELETE_ADMISSION_FORM') or define('LOGNAME_DELETE_ADMISSION_FORM','deleteAdmissionform');
 
 defined('CURRENCY_SYMBOL') or define('CURRENCY_SYMBOL','₹');
 

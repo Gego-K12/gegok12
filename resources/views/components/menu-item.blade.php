@@ -6,6 +6,20 @@
         $visible = (bool) optional(auth()->user())->hasRole($item['visible']['role']);
     }
 
+    // A config flag like gfee.enabled can be true even when the plugin
+    // package itself isn't installed (the same gap fixed in
+    // admin/reports/reports.blade.php and accountant/dashboard.blade.php);
+    // 'classes' lets a menu item additionally require the plugin's own
+    // classes to actually be loaded before showing the link.
+    if ($visible && ! empty($item['visible']['classes'])) {
+        foreach ((array) $item['visible']['classes'] as $class) {
+            if (! class_exists($class)) {
+                $visible = false;
+                break;
+            }
+        }
+    }
+
     $segment = $item['segment'] ?? 2;
     $active = in_array(request()->segment($segment), $item['match'] ?? []) ? 'active' : '';
     $hoverClass = $item['hoverClass'] ?? 'hover:bg-teal-900';

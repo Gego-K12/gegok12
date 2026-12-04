@@ -34,13 +34,13 @@
                         @endif
                     </div>
 
-                    <a href="{{ url('admin/addon/' . $addon['slug'] . '/detail') }}">
+                    <a href="{{ url('siteadmin/addon/' . $addon['slug'] . '/detail') }}">
                         <h3 class="text-xl font-semibold text-gray-900 mb-3">{{ ucfirst($addon['title']) }}</h3>
                     </a>
 
                     <p class="text-gray-600">{{ ucfirst($addon['description']) }}.</p>
 
-                    <a href="{{ url('admin/addon/' . $addon['slug'] . '/detail') }}">
+                    <a href="{{ url('siteadmin/addon/' . $addon['slug'] . '/detail') }}">
                         @php
                             $purchase_name = $addon['purchase_status'] ? 'View' : 'Buy Now';
                         @endphp

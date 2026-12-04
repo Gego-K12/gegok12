@@ -195,7 +195,7 @@ class Detail extends Component
                 \Session::put('successmessage', $response['message']);
             }
 
-            return redirect(url('admin/addon/'.$this->addon_slug.'/detail'));
+            return redirect(url('siteadmin/addon/'.$this->addon_slug.'/detail'));
 
         } catch (Exception $e) {
             $this->isProcessing = false;

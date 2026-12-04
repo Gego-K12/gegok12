@@ -9,7 +9,19 @@
                         <label class="tw-label cursor-pointer text-xs text-gray-600"> Change School Logo
                             <input type="file" size="60" name="school_logo" id="school_logo" @change="OnFileSelected">
                             <span v-if="errors.school_logo" class="text-red-500 text-xs font-semibold">{{errors.school_logo[0]}}</span>
-                        </label> 
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="py-3">
+                <div class="flex items-center">
+                    <img v-if="principal_signature_display" :src="principal_signature_display" class="img-responsive w-20 h-20 object-contain border rounded">
+                    <div class="mx-2">
+                        <label class="tw-label cursor-pointer text-xs text-gray-600"> Upload Principal Signature
+                            <input type="file" size="60" name="principal_signature" id="principal_signature" accept="image/*" @change="OnPrincipalSignatureSelected">
+                            <span v-if="errors.principal_signature" class="text-red-500 text-xs font-semibold">{{errors.principal_signature[0]}}</span>
+                        </label>
                     </div>
                 </div>
             </div>
@@ -231,6 +243,8 @@
                 board:'',
                 school_logo:'',
                 school_logo_display:'',
+                principal_signature:'',
+                principal_signature_display:'',
                 landline_no:'',
                 about_us:'',
                 country_id:7,
@@ -269,6 +283,7 @@
                     this.date_of_establishment      = this.details.date_of_establishment;
                     this.board                      = this.details.board;
                     this.school_logo_display        = this.details.school_logo_display;
+                    this.principal_signature_display = this.details.principal_signature_display;
                     this.landline_no                = this.details.landline_no;
                     this.about_us                   = this.details.about_us;
                     this.country_id                 = this.details.country_id;
@@ -297,7 +312,8 @@
                 formData.append('affiliation_no',this.affiliation_no);          
                 formData.append('date_of_establishment',this.date_of_establishment);          
                 formData.append('board',this.board);          
-                formData.append('school_logo',this.school_logo);          
+                formData.append('school_logo',this.school_logo);
+                formData.append('principal_signature',this.principal_signature);
                 formData.append('landline_no',this.landline_no);          
                 formData.append('about_us',this.about_us);          
                 formData.append('country_id',this.country_id);          
@@ -318,6 +334,11 @@
             {
                 this.school_logo = event.target.files[0];
                 //console.log(this.school_logo)
+            },
+
+            OnPrincipalSignatureSelected(event)
+            {
+                this.principal_signature = event.target.files[0];
             },
         },        
 

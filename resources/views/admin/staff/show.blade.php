@@ -42,7 +42,7 @@
                             @if(optional($user)->status == "inactive" || optional($user->userprofile)->status == "exit")
                                 <a href="#" rel="{{ url('/admin/user/updateStatus/'.$user->name) }}" class="activate block px-4 py-2 text-green-600 hover:bg-gray-50" value="active" id="status">Activate</a>
                             @else
-                                <a href="#" rel="{{ url('/admin/user/updateStatus/'.$user->name) }}" class="activate block px-4 py-2 text-red-600 hover:bg-gray-50" value="inactive" id="status">Deactivate</a>
+                                <!-- <a href="#" rel="{{ url('/admin/user/updateStatus/'.$user->name) }}" class="activate block px-4 py-2 text-red-600 hover:bg-gray-50" value="inactive" id="status">Deactivate</a> -->
                             @endif
 
                             @if(optional($user->userprofile)->status != "exit")
@@ -135,17 +135,10 @@
 
         {{-- Row 2: tabbed detail view --}}
         <div class="bg-white rounded-lg shadow border border-gray-100">
-            <profile-tab-teacher url="{{url('/')}}" entity_id="{{ $user->id }}" school_id="{{ $user->school_id }}" name="{{$user->name}}" mode="staff"></profile-tab-teacher>
-            <div id="teacherprofile" class="p-4"></div>
+            @livewire('admin.teacher.profile.profile-tabs', ['name' => $user->name, 'mode' => 'staff'])
         </div>
 
         @livewire('admin.profile-extra-tabs', ['entityId' => $user->id, 'scope' => 'staff'])
-
-        @livewire('custom-fields.show-all-custom-fields', [
-            'entityType' => 'staff',
-            'entityId' => $user->id,
-            'schoolId' => $user->school_id,
-        ])
 
         {{-- Deactivate confirmation modal --}}
         <div id="deactivate-confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 px-4">

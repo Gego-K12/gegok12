@@ -5,6 +5,7 @@ namespace App\Http;
 use App\Http\Middleware\AdminAccountant;
 use App\Http\Middleware\CheckForMaintenanceMode;
 use App\Http\Middleware\EncryptCookies;
+use App\Http\Middleware\EnsureChildBelongsToParent;
 use App\Http\Middleware\MustBeAccountant;
 use App\Http\Middleware\MustBeAlumni;
 use App\Http\Middleware\MustBeLibrarian;
@@ -124,6 +125,7 @@ class Kernel extends HttpKernel
         'privilegeconditions' => MustBePrivilege::class, // checks academic year and standards
         'verifyotp' => MustBeOTP::class, // verify otp while school registration
         'alumni' => MustBeAlumni::class,
+        'child' => EnsureChildBelongsToParent::class,
 
     ];
 }

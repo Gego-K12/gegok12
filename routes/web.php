@@ -68,3 +68,35 @@ if (file_exists(base_path('routes/.php'))) {
 // if (file_exists(base_path('routes/gtimetable.php'))) {
 //     require base_path('routes/gtimetable.php');
 // }
+
+if (file_exists(base_path('routes/gfee.php'))) {
+    require base_path('routes/gfee.php');
+}
+
+if (file_exists(base_path('routes/gcertificate.php'))) {
+    require base_path('routes/gcertificate.php');
+}
+
+if (file_exists(base_path('routes/galumni.php'))) {
+    require base_path('routes/galumni.php');
+}
+
+if (file_exists(base_path('routes/gexam.php'))) {
+    require base_path('routes/gexam.php');
+}
+
+if (file_exists(base_path('routes/gchat.php'))) {
+    require base_path('routes/gchat.php');
+}
+
+if (file_exists(base_path('routes/ginventory.php'))) {
+    require base_path('routes/ginventory.php');
+}
+
+if (file_exists(base_path('routes/gquiz.php'))) {
+    require base_path('routes/gquiz.php');
+}
+
+if (file_exists(base_path('routes/gtransport.php'))) {
+    require base_path('routes/gtransport.php');
+}

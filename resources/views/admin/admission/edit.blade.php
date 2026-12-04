@@ -9,6 +9,6 @@
             <span class="mx-3">Edit Admission Form</span>
         </h1>
         @include('partials.message')
-        <edit-admission-form url="{{ url('/') }}" id="{{ $admission->id }}"></edit-admission-form>
+        @livewire('admin.admission.admission-edit', ['id' => $admission->id])
     </div>
 @endsection

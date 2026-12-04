@@ -25,15 +25,21 @@
                         <li class="flex pb-2 flex-col lg:flex-row py-3">
                             <p class="font-bold text-base text-gray-800 capitalize w-full lg:w-1/4">{{ str_replace('_' , ' ' , ucwords($key)) }}</p>
                             <p class="font-medium text-sm text-black capitalize flex items-center w-full lg:w-1/2">
-                                @if($key != 'school_logo')
+                                @if($key == 'school_logo')
                                     @if( ($value->meta_value != null) && ($value->meta_value != '-') )
-                                        {{ $value->meta_value }}
+                                        <img src="{{ $value->LogoPath }}" class="img-responsive w-32">
+                                    @else
+                                        NULL
+                                    @endif
+                                @elseif($key == 'principal_signature')
+                                    @if( ($value->meta_value != null) && ($value->meta_value != '-') )
+                                        <img src="{{ $value->SignaturePath }}" class="img-responsive w-32">
                                     @else
                                         NULL
                                     @endif
                                 @else
                                     @if( ($value->meta_value != null) && ($value->meta_value != '-') )
-                                        <img src="{{ $value->LogoPath }}" class="img-responsive w-32">
+                                        {{ $value->meta_value }}
                                     @else
                                         NULL
                                     @endif

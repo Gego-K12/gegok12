@@ -2,6 +2,7 @@
     <ul class="list-reset flex text-xs profile-tab flex-wrap">
         @foreach([
             'overview' => 'Profile',
+            'additional' => 'Additional Info',
             'timeline' => 'Timeline',
             'family' => 'Parents / Guardians',
             'siblings' => 'Siblings',

@@ -114,6 +114,13 @@ public/uploads/reports/*
 .vapor/*
 composer.lock
 public/demo-school
+
+# Internal/dev working notes - not meant for the open-source root
+/NEWPLUGIN_IMPROVEMENTS.md
+/PLUGIN_TEST_STRUCTURE.md
+/RELEASE_NOTES_v1.1.0.md
+/TEST_SUITE_SUMMARY.md
+/WHATS_NEW_V2.0.md
 custompackages/gegok12/*
 .claude
 .phpunit.cache

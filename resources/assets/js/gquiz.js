@@ -1,83 +1,29 @@
-import VueCountdownTimer from 'vuejs-countdown-timer'
+import { defineAsyncComponent } from 'vue';
 
 export function registerQuiz(app) {
-    app.use(VueCountdownTimer)
 
     // quiz
-    app.component('quiz-list', () =>
-        import('./components/quiz/List.vue').then(m => m.default)
-    );
+    app.component('quiz-list', defineAsyncComponent(() => import('./components/quiz/List.vue')));
+    app.component('create-question', defineAsyncComponent(() => import('./components/quiz/question/Create.vue')));
+    app.component('edit-question', defineAsyncComponent(() => import('./components/quiz/question/Edit.vue')));
+    app.component('create-participant', defineAsyncComponent(() => import('./components/quiz/participant/Create.vue')));
+    app.component('quiztest-list', defineAsyncComponent(() => import('./components/quiz/student/List.vue')));
+    app.component('quiz-question', defineAsyncComponent(() => import('./components/quiz/student/Create.vue')));
+    app.component('test-review', defineAsyncComponent(() => import('./components/quiz/student/Show.vue')));
+    app.component('quiz-tab', defineAsyncComponent(() => import('./components/quiz/teacher/QuizTab.vue')));
+    app.component('test-details', defineAsyncComponent(() => import('./components/quiz/participant/Show.vue')));
 
-    app.component('create-question', () =>
-        import('./components/quiz/question/Create.vue').then(m => m.default)
-    );
+    // chapter / test
+    app.component('list-chapter', defineAsyncComponent(() => import('./components/test/chapter/List.vue')));
+    app.component('add-chapter', defineAsyncComponent(() => import('./components/test/chapter/Create.vue')));
+    app.component('show-chapter', defineAsyncComponent(() => import('./components/test/question/Show.vue')));
+    app.component('show-subject', defineAsyncComponent(() => import('./components/test/chapter/Show.vue')));
+    app.component('create-test-question', defineAsyncComponent(() => import('./components/test/question/Create.vue')));
+    app.component('edit-test-question', defineAsyncComponent(() => import('./components/test/question/Edit.vue')));
+    app.component('create-test-pattern', defineAsyncComponent(() => import('./components/test/pattern/Create.vue')));
 
-    app.component('edit-question', () =>
-        import('./components/quiz/question/Edit.vue').then(m => m.default)
-    );
+    app.component('list-test', defineAsyncComponent(() => import('./components/test/test/List.vue')));
+    app.component('show-test', defineAsyncComponent(() => import('./components/test/test/Show.vue')));
+    app.component('import-question', defineAsyncComponent(() => import('./components/test/question/Import.vue')));
 
-    app.component('create-participant', () =>
-        import('./components/quiz/participant/Create.vue').then(m => m.default)
-    );
-
-    app.component('quiztest-list', () =>
-        import('./components/quiz/student/List.vue').then(m => m.default)
-    );
-
-    app.component('quiz-question', () =>
-        import('./components/quiz/student/Create.vue').then(m => m.default)
-    );
-
-    app.component('test-review', () =>
-        import('./components/quiz/student/Show.vue').then(m => m.default)
-    );
-
-    app.component('quiz-tab', () =>
-        import('./components/quiz/teacher/QuizTab.vue').then(m => m.default)
-    );
-
-    app.component('test-details', () =>
-        import('./components/quiz/participant/Show.vue').then(m => m.default)
-    );
-
-    // chapter
-    app.component('list-chapter', () =>
-        import('./components/test/chapter/List.vue').then(m => m.default)
-    );
-
-    app.component('add-chapter', () =>
-        import('./components/test/chapter/Create.vue').then(m => m.default)
-    );
-
-    app.component('show-chapter', () =>
-        import('./components/test/question/Show.vue').then(m => m.default)
-    );
-
-    app.component('show-subject', () =>
-        import('./components/test/chapter/Show.vue').then(m => m.default)
-    );
-
-    app.component('create-test-question', () =>
-        import('./components/test/question/Create.vue').then(m => m.default)
-    );
-
-    app.component('edit-test-question', () =>
-        import('./components/test/question/Edit.vue').then(m => m.default)
-    );
-
-    app.component('create-test-pattern', () =>
-        import('./components/test/pattern/Create.vue').then(m => m.default)
-    );
-
-    app.component('list-test', () =>
-        import('./components/test/test/List.vue').then(m => m.default)
-    );
-
-    app.component('show-test', () =>
-        import('./components/test/test/Show.vue').then(m => m.default)
-    );
-
-    app.component('import-question', () =>
-        import('./components/test/question/Import.vue').then(m => m.default)
-    );
 }

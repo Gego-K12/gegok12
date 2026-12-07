@@ -147,45 +147,78 @@
     <div class="bg-white rounded shadow-lg w-full max-w-md max-h-[85vh] overflow-y-auto p-6 relative">
       <button type="button" onclick="document.getElementById('demoPasswordModal').classList.add('hidden')" class="absolute top-2 right-3 text-gray-500 hover:text-gray-800 text-2xl leading-none">&times;</button>
       <h3 class="text-lg font-bold mb-4 text-center">{{ __('Demo Login Details') }}</h3>
+      @php
+        $demoLogins = [
+          ['role' => 'Admin', 'id_label' => 'Email', 'id_value' => 'demoschool@mailinator.com', 'password' => 'password'],
+          ['role' => 'Accountant', 'id_label' => 'Email', 'id_value' => 'accountant1@mailinator.com', 'password' => 'password'],
+          ['role' => 'Receptionist', 'id_label' => 'Email', 'id_value' => 'receptionist1@mailinator.com', 'password' => 'password'],
+          ['role' => 'Teacher (Web Login)', 'id_label' => 'Email', 'id_value' => 'reeceaufderhar1833@mailinator.com', 'password' => 'password'],
+          ['role' => 'Librarian', 'id_label' => 'Email', 'id_value' => 'librarian1@mailinator.com', 'password' => 'password'],
+          ['role' => 'Parent App', 'id_label' => 'Mobile', 'id_value' => '2535713428', 'password' => 'password'],
+          ['role' => 'Teacher App', 'id_label' => 'Phone Number', 'id_value' => '9927342926', 'password' => 'password'],
+        ];
+      @endphp
       <div class="divide-y divide-gray-200 text-sm">
+        @foreach($demoLogins as $login)
         <div class="py-3">
-          <div class="font-semibold text-red-700 uppercase text-xs mb-1">Admin</div>
-          <div>Email: demoschool@mailinator.com</div>
-          <div>Password: password</div>
+          <div class="font-semibold text-red-700 uppercase text-xs mb-1">{{ $login['role'] }}</div>
+          <div class="flex items-center gap-2">
+            <span>{{ $login['id_label'] }}: {{ $login['id_value'] }}</span>
+            <span class="flex items-center gap-1.5 flex-shrink-0">
+              <span class="copied-label text-green-600 text-xs font-semibold hidden">{{ __('Copied!') }}</span>
+              <button type="button" onclick="copyDemoText(this, '{{ $login['id_value'] }}')" class="copy-btn text-gray-400 hover:text-blue-600" title="{{ __('Copy') }}">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"></path></svg>
+              </button>
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span>Password: {{ $login['password'] }}</span>
+            <span class="flex items-center gap-1.5 flex-shrink-0">
+              <span class="copied-label text-green-600 text-xs font-semibold hidden">{{ __('Copied!') }}</span>
+              <button type="button" onclick="copyDemoText(this, '{{ $login['password'] }}')" class="copy-btn text-gray-400 hover:text-blue-600" title="{{ __('Copy') }}">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"></path></svg>
+              </button>
+            </span>
+          </div>
         </div>
-        <div class="py-3">
-          <div class="font-semibold text-red-700 uppercase text-xs mb-1">Accountant</div>
-          <div>Email: accountant1@mailinator.com</div>
-          <div>Password: password</div>
-        </div>
-        <div class="py-3">
-          <div class="font-semibold text-red-700 uppercase text-xs mb-1">Receptionist</div>
-          <div>Email: receptionist1@mailinator.com</div>
-          <div>Password: password</div>
-        </div>
-        <div class="py-3">
-          <div class="font-semibold text-red-700 uppercase text-xs mb-1">Teacher (Web Login)</div>
-          <div>Email: reeceaufderhar1833@mailinator.com</div>
-          <div>Password: password</div>
-        </div>
-        <div class="py-3">
-          <div class="font-semibold text-red-700 uppercase text-xs mb-1">Librarian</div>
-          <div>Email: librarian1@mailinator.com</div>
-          <div>Password: password</div>
-        </div>
-        <div class="py-3">
-          <div class="font-semibold text-red-700 uppercase text-xs mb-1">Parent App</div>
-          <div>Mobile: 2535713428</div>
-          <div>Password: password</div>
-        </div>
-        <div class="py-3">
-          <div class="font-semibold text-red-700 uppercase text-xs mb-1">Teacher App</div>
-          <div>Phone Number: 9927342926</div>
-          <div>Password: password</div>
-        </div>
+        @endforeach
       </div>
     </div>
   </div>
+
+  <script>
+    function copyDemoText(btn, text) {
+      const showCopied = () => {
+        const wrapper = btn.closest('span.flex');
+        const label = wrapper ? wrapper.querySelector('.copied-label') : null;
+        const original = btn.innerHTML;
+        btn.innerHTML = '<svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>';
+        if (label) label.classList.remove('hidden');
+        setTimeout(() => {
+          btn.innerHTML = original;
+          if (label) label.classList.add('hidden');
+        }, 1200);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(showCopied);
+        return;
+      }
+
+      // Fallback for non-secure contexts (plain http on a non-localhost
+      // domain), where navigator.clipboard is not exposed by the browser.
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showCopied();
+    }
+  </script>
 
   <div id="downloadAppModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 px-4" onclick="if(event.target===this){this.classList.add('hidden')}">
     <div class="bg-white rounded shadow-lg w-full max-w-md max-h-[85vh] overflow-y-auto p-6 relative">

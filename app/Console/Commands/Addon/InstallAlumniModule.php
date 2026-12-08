@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands\Addon;
 
+use App\Models\Plugin;
 use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Log;
 
@@ -24,7 +26,7 @@ class InstallAlumniModule extends Command
             $username = $this->ask('Enter your Git username');
             $token = $this->secret('Enter your Git token');
             $repo = 'https://github.com/gego-k12/alumni.git';
-            $package = 'gegok12/alumni:v1.0.x-dev';
+            $package = 'gegok12/alumni:dev-main';
 
             // Step 2: Validate
             $validator = Validator::make([
@@ -62,7 +64,7 @@ class InstallAlumniModule extends Command
             $cmd = "composer config --global github-oauth.github.com {$token}";
             exec($cmd, $output, $status);
             if ($status !== 0) {
-                $this->error('Failed to configure Composer auth: '.implode("\n", $output));
+                $this->error('Failed to configure Composer auth: ' . implode("\n", $output));
 
                 return 1;
             }
@@ -73,7 +75,7 @@ class InstallAlumniModule extends Command
             $composerPath = base_path('composer.json');
             $composer = json_decode(file_get_contents($composerPath), true);
 
-            $alreadyExists = collect($composer['repositories'] ?? [])->contains(fn ($r) => $r['url'] === $repo);
+            $alreadyExists = collect($composer['repositories'] ?? [])->contains(fn($r) => $r['url'] === $repo);
             if (! $alreadyExists) {
                 $composer['repositories'][] = ['type' => 'vcs', 'url' => $authUrl];
                 file_put_contents($composerPath, json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
@@ -83,7 +85,7 @@ class InstallAlumniModule extends Command
             // Step 3: Install package
             exec("composer require {$package}", $output, $status);
             if ($status !== 0) {
-                $this->error('Composer require failed: '.implode("\n", $output));
+                $this->error('Composer require failed: ' . implode("\n", $output));
 
                 return 1;
             }
@@ -92,7 +94,7 @@ class InstallAlumniModule extends Command
             // Step 4: Publish assets
             foreach (['alumni-routes', 'alumni-components', 'alumni-views', 'alumni-migrations', 'alumni-config'] as $tag) {
                 // Artisan::call('vendor:publish', ['--tag' => $tag, '--force' => true]);
-                exec("php artisan vendor:publish --tag='".$tag."' --force", $output);
+                exec("php artisan vendor:publish --tag='" . $tag . "' --force", $output);
                 $this->info("Published: {$tag}");
             }
 
@@ -133,15 +135,13 @@ class InstallAlumniModule extends Command
 
                     $content = preg_replace(
                         '/^import .*$/m',
-                        "$0\n".$importLine,
+                        "$0\n" . $importLine,
                         $content,
                         1
                     );
-
                 } else {
 
-                    $content = $importLine."\n\n".$content;
-
+                    $content = $importLine . "\n\n" . $content;
                 }
             }
 
@@ -152,7 +152,6 @@ class InstallAlumniModule extends Command
                     "export default function registerCustomAddon(app) {\n\n    registerAlumni(app)",
                     $content
                 );
-
             }
             file_put_contents($appJsPath, $content);
             $this->info('✔ custom_addon.js updated successfully');
@@ -179,12 +178,35 @@ class InstallAlumniModule extends Command
             // Artisan::call('route:clear');
             // Artisan::call('config:clear');
 
+            // Step 9: Register in the plugin registry so the sidebar's
+            // "Apps & Add-ons" hook (Plugin::cachedHook('withMenuFor', ...))
+            // picks up resources/views/plugins/alumni/admin/menu.blade.php
+            // -- without a row here the menu partial above is published but
+            // never actually rendered. See InstallChatModule.php for the
+            // same fix.
+            Plugin::updateOrCreate(
+                ['slug' => 'alumni'],
+                [
+                    'name' => 'Alumni',
+                    'version' => 'dev-main',
+                    'source_type' => 'git',
+                    'source_ref' => $repo,
+                    'composer_package' => $package,
+                    'provider_class' => 'Gegok12\Alumni\AlumniServiceProvider',
+                    'portal' => 'admin',
+                    'has_menu' => true,
+                    'status' => 'installed',
+                    'requested_by' => Auth::id() ?? \App\Models\User::query()->orderBy('id')->value('id'),
+                    'installed_at' => now(),
+                ]
+            );
+            $this->info('Registered in plugin registry (sidebar menu enabled)');
+
             $this->info('Module installed successfully!');
 
             return 0;
         } catch (Exception $e) {
             Log::info($e->getMessage());
         }
-
     }
 }

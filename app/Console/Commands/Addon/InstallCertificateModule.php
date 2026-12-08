@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands\Addon;
 
+use App\Models\Plugin;
 use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Log;
 
@@ -24,7 +26,8 @@ class InstallCertificateModule extends Command
             $username = $this->ask('Enter your Git username');
             $token = $this->secret('Enter your Git token');
             $repo = 'https://github.com/gego-k12/certificate.git';
-            $package = 'gegok12/certificate:v1.0.x-dev';
+            //$package = 'gegok12/certificate:v1.0.x-dev';
+            $package = 'gegok12/certificate:dev-main';
 
             // Step 2: Validate
             $validator = Validator::make([
@@ -176,6 +179,30 @@ class InstallCertificateModule extends Command
             // Artisan::call('view:clear');
             // Artisan::call('route:clear');
             // Artisan::call('config:clear');
+
+            // Step 9: Register in the plugin registry so the sidebar's
+            // "Apps & Add-ons" hook (Plugin::cachedHook('withMenuFor', ...))
+            // picks up resources/views/plugins/certificate/admin/menu.blade.php
+            // -- without a row here the menu partial above is published but
+            // never actually rendered. See InstallChatModule.php for the
+            // same fix.
+            Plugin::updateOrCreate(
+                ['slug' => 'certificate'],
+                [
+                    'name' => 'Certificate',
+                    'version' => 'dev-main',
+                    'source_type' => 'git',
+                    'source_ref' => $repo,
+                    'composer_package' => $package,
+                    'provider_class' => 'Gegok12\Certificate\CertificateServiceProvider',
+                    'portal' => 'admin',
+                    'has_menu' => true,
+                    'status' => 'installed',
+                    'requested_by' => Auth::id() ?? \App\Models\User::query()->orderBy('id')->value('id'),
+                    'installed_at' => now(),
+                ]
+            );
+            $this->info('Registered in plugin registry (sidebar menu enabled)');
 
             $this->info('Module installed successfully!');
 

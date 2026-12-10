@@ -58,7 +58,13 @@ class PluginConsole extends Component
     {
         $plugin = Plugin::find($pluginId);
 
-        if (! $plugin || ! in_array($plugin->status, ['staged', 'failed', 'uninstalled'])) {
+        if (! $plugin) {
+            session()->flash('errormessage', 'Plugin not found.');
+
+            return;
+        }
+
+        if (! in_array($plugin->status, ['staged', 'failed', 'uninstalled'])) {
             session()->flash('errormessage', "Cannot delete plugin with status '{$plugin->status}'.");
 
             return;
@@ -66,8 +72,13 @@ class PluginConsole extends Component
 
         $slug = $plugin->slug;
 
-        // Remove extracted plugin folder (for zip installs)
-        $this->removeExtractedFiles($slug);
+        // Only a zip install's folder is ours to delete: it was extracted from
+        // the upload. A path install's custompackages/{vendor}/{slug} is the
+        // developer's own working copy (gegok12:newPlugin) and must survive.
+        // Same rule as PluginInstaller::removeExtractedSource().
+        if ($plugin->source_type === 'zip') {
+            $this->removeExtractedFiles($slug);
+        }
 
         // Remove composer repository entry
         $this->removeComposerRepository($slug);

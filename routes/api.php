@@ -104,7 +104,7 @@ Route::group([
 
     Route::get('/messages', 'FeedbackController@sentMessages');
 
-    Route::get('/notifications/{studentid}', 'FeedbackController@notifications')->middleware('child:studentid');
+    Route::get('/notifications/{studentid}', 'FeedbackController@notifications'); // verify.child (group) allows the parent's own id and their children
 
     Route::post('/message/read/{id}', 'FeedbackController@readMessage');
 

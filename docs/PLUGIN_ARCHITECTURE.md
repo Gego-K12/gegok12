@@ -325,6 +325,15 @@ portal-scoped — it's keyed by `profile_tab_scope` instead, and receives an
   instead of a named route (this app names only ~4% of its routes, so
   `Route::currentRouteName()` matching wasn't viable — `request()->is()`
   works regardless).
+- **Guest pages — the `web` portal.** No logged-in portal uses the `web`
+  key, so `has_after_content` + `"portal": ["web"]` means "guest page".
+  Today only `auth/login.blade.php` renders it, directly below the login
+  card, via `plugins.{slug}.web.after-content`. (There's no `web`
+  before-content slot yet.) The lookup fails open: if the `plugins`
+  table doesn't exist yet, nothing is rendered and login keeps working.
+  This is how deployment-specific extras stay out of core, e.g. the
+  private `gegok12/demo` plugin that shows the demo site's credentials
+  panel.
 
 ---
 

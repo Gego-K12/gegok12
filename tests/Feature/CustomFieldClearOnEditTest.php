@@ -16,6 +16,7 @@ use App\Models\CustomField;
 use App\Models\CustomFieldValue;
 use App\Models\School;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -66,9 +67,7 @@ class CustomFieldClearOnEditTest extends TestCase
         (fn () => $this->persistCustomFields($entityId, $schoolId))->call($form);
     }
 
-    /**
-     * @dataProvider forms
-     */
+    #[DataProvider('forms')]
     public function test_emptied_fields_are_cleared_and_filled_fields_are_saved(string $formClass, string $entityType)
     {
         $schoolId = School::factory()->create()->id;

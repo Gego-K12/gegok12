@@ -9,8 +9,8 @@ use App\Traits\Common;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\MediaLibrary\HasMedia\HasMedia;
-use Spatie\MediaLibrary\HasMedia\HasMediaTrait;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  * Class ClassRoomPageAttachment
@@ -32,7 +32,7 @@ use Spatie\MediaLibrary\HasMedia\HasMediaTrait;
 class ClassRoomPageAttachment extends Model implements HasMedia
 {
     use Common;
-    use HasMediaTrait;
+    use InteractsWithMedia;
     use SoftDeletes;
 
     protected $table = 'class_room_page_attachments';

@@ -9,6 +9,6 @@
 	      	<span class="mx-3">Add Home Work</span>
 	    </h1>
 	    @include('partials.message')
-	    <create-homework standard="{{ $standard }}" mode="teacher" date="{{ date('Y-m-d') }}"></create-homework>  
+	    @livewire('teacher.homework.homework-form', ['standardLinkId' => $standard])
 	</div>
 @endsection

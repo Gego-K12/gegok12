@@ -9,6 +9,6 @@
             <span class="mx-3">Edit To Do</span>
         </h1>
         @include('partials.message')
-        <edit-todo url="{{ url('/') }}" id="{{ $task->id }}" searchquery="{{ $query }}" mode="teacher" hidecolumns="false"></edit-todo> 
+        @livewire('teacher.todolist.task-edit', ['taskId' => $task->id])
     </div>
 @endsection

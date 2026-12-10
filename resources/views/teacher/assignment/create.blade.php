@@ -13,6 +13,6 @@
          </div>
       </div>
       @include('partials.message')
-      <create-assignment url="{{ url('/') }}"></create-assignment>
+      @livewire('teacher.assignment.assignment-form')
    </div>
 @endsection

@@ -12,9 +12,6 @@
                 </h1>
             </div>
         </div>
-        <div class="my-2">
-            @include('partials.message')
-        </div>
-        <create-class url="{{ url('/') }}"></create-class>
+        @livewire('admin.standard-link.standard-link-form')
     </div>
 @endsection

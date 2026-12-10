@@ -1,12 +1,19 @@
 /node_modules
 /public/hot
 /public/storage
+/public/js
+/public/css
 /storage/*.key
 /vendor
 /.idea
 /.vscode
 /.vagrant
 /_co-pilot_docs
+/_todo
+/phpdoc.phar
+/docs/.phpdoc
+/docs/storage
+/storage/phpdoc
 Homestead.json
 Homestead.yaml
 npm-debug.log
@@ -107,3 +114,31 @@ public/uploads/reports/*
 .vapor/*
 composer.lock
 public/demo-school
+
+# Internal/dev working notes - not meant for the open-source root
+/NEWPLUGIN_IMPROVEMENTS.md
+/PLUGIN_TEST_STRUCTURE.md
+/RELEASE_NOTES_v1.1.0.md
+/TEST_SUITE_SUMMARY.md
+/WHATS_NEW_V2.0.md
+custompackages/gegok12/*
+.claude
+.phpunit.cache
+.poc3
+
+# Plugin views get physically published (vendor:publish) into this
+# directory at install time - excluded for the same reason as
+# custompackages/gegok12/* above, so a gegok12 plugin's UI doesn't leak
+# into the open-source repo via its rendered view fragments.
+resources/views/plugins/*
+
+# Same leak, different artifact: each gegok12 plugin's ServiceProvider
+# also vendor:publishes its own config/gX.php (e.g. FeeServiceProvider ->
+# config_path('gfee.php')) at install time. These got committed by
+# accident from a local install and shouldn't ship in the OSS repo.
+/config/g*.php
+
+# Same leak again: PluginInstaller vendor:publishes each plugin's JS entry
+# point as resources/assets/js/g{slug}.js and wires it into custom_addon.js.
+# Core never imports these itself; they belong to the plugin packages.
+/resources/assets/js/g*.js

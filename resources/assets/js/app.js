@@ -23,6 +23,8 @@ import PrimeVue from 'primevue/config'
 import 'primevue/resources/themes/lara-light-blue/theme.css'
 import 'primevue/resources/primevue.min.css'
 import 'primeicons/primeicons.css'
+// Font Awesome is loaded as a static <link> in layouts/app.blade.php (see
+// webpack.mix.js copy) so sidebar icons don't pop in after the JS bundle runs.
 
 import registerCustomAddon from './custom_addon'
 
@@ -34,6 +36,15 @@ import registerCustomAddon from './custom_addon'
 const appContainer = document.getElementById('app');
 const rootTemplate = appContainer ? appContainer.innerHTML : '<div></div>';
 const app = createApp({ template: rootTemplate });
+
+// Vue's runtime compiler strips HTML comments in production builds by default.
+// Livewire relies on HTML comment markers (inject_morph_markers) around @if/@foreach
+// blocks to locate where to morph in AJAX-updated content. Since Vue recompiles the
+// entire #app subtree (including Livewire components) as its own template on mount,
+// those markers get stripped before Livewire ever sees the DOM unless we force Vue
+// to keep them, which silently breaks Livewire's conditional-block updates (e.g.
+// modals gated by @if($showForm) never appear after a wire:click toggles it).
+app.config.compilerOptions.comments = true;
 
 const originalComponent = app.component.bind(app);
 
@@ -51,14 +62,7 @@ app.component('example-component', () => import('./components/ExampleComponent.v
 app.component('demo-tab', () => import('./components/demo/Tab.vue').then(m => m.default));
 
 //admission
-app.component('admission-list', () => import('./components/admission/List.vue').then(m => m.default));
 app.component('edit-admission-form', () => import('./components/admission/Edit.vue').then(m => m.default));
-app.component('add-admission', () => import('./components/admission/AdmissionTab.vue').then(m => m.default));
-app.component('select-standard', () => import('./components/admission/SelectStandard.vue').then(m => m.default));
-app.component('student-detail', () => import('./components/admission/StudentDetail.vue').then(m => m.default));
-app.component('academic-detail', () => import('./components/admission/AcademicDetail.vue').then(m => m.default));
-app.component('parent-detail', () => import('./components/admission/ParentDetail.vue').then(m => m.default));
-app.component('personal-detail', () => import('./components/admission/PersonalDetail.vue').then(m => m.default));
 
 
 
@@ -92,29 +96,18 @@ app.component('edit-schooldetail', () => import('./components/schooldetail/Edit.
 app.component('member-list', () => import('./components/student/List.vue').then(m => m.default));
 app.component('profile-tab', () => import('./components/student/profile/ProfileTab.vue').then(m => m.default));
 app.component('search-filter', () => import('./components/student/Filter.vue').then(m => m.default));
-app.component('create-member', () => import('./components/student/Create.vue').then(m => m.default));
-app.component('edit-member', () => import('./components/student/Edit.vue').then(m => m.default));
 app.component('create-medical-history', () => import('./components/student/CreateMedicalHistory.vue').then(m => m.default));
 
 app.component('change-password-student', () => import('./components/student/ChangePassword.vue').then(m => m.default));
-
-//Bulletin
-app.component('create-bulletin', () => import('./components/bulletin/Create.vue').then(m => m.default));
-
 
 
 
 
 //parent
-app.component('parent-list', () => import('./components/parent/List.vue').then(m => m.default));
 app.component('parent-search-filter', () => import('./components/parent/Filter.vue').then(m => m.default));
-app.component('create-parent', () => import('./components/parent/Create.vue').then(m => m.default));
-app.component('edit-parent', () => import('./components/parent/Edit.vue').then(m => m.default));
 app.component('profile-tab-parent', () => import('./components/parent/profile/ProfileTab.vue').then(m => m.default));
 
 //teacher
-app.component('teacher-list', () => import('./components/teacher/List.vue').then(m => m.default));
-app.component('teacher-filter', () => import('./components/teacher/Filter.vue').then(m => m.default));
 app.component('create-teacher', () => import('./components/teacher/Create.vue').then(m => m.default));
 app.component('profile-tab-teacher', () => import('./components/teacher/profile/ProfileTab.vue').then(m => m.default));
 app.component('edit-teacher', () => import('./components/teacher/Edit.vue').then(m => m.default));
@@ -125,28 +118,24 @@ app.component('add-tab-teacher', () => import('./components/teacher/addTab.vue')
 app.component('change-password-teacher', () => import('./components/teacher/ChangePassword.vue').then(m => m.default));
 app.component('change-avatar-teacher', () => import('./components/teacher/ChangeAvatar.vue').then(m => m.default));
 
-//Staff
-app.component('staff-list', () => import('./components/staff/List.vue').then(m => m.default));
-app.component('staff-filter', () => import('./components/staff/Filter.vue').then(m => m.default));
-
 //promotion
 app.component('create-promotion', () => import('./components/promotion/Create.vue').then(m => m.default));
 
 //attendance
 app.component('create-attendance', () => import('./components/attendance/Create.vue').then(m => m.default));
+app.component('list-attendance', () => import('./components/attendance/List.vue').then(m => m.default));
 app.component('create-staff-attendance', () => import('./components/attendance/staff/Create.vue').then(m => m.default));
+app.component('list-staff-attendance', () => import('./components/attendance/staff/List.vue').then(m => m.default));
+app.component('staff-attendance-register', () => import('./components/attendance/staff/Register.vue').then(m => m.default));
+app.component('student-attendance-register', () => import('./components/attendance/Register.vue').then(m => m.default));
+app.component('admin-student-attendance-register', () => import('./components/attendance/Adminregister.vue').then(m => m.default));
 
 
 
-//discipline
-app.component('create-discipline', () => import('./components/discipline/Create.vue').then(m => m.default));
-app.component('edit-discipline', () => import('./components/discipline/Edit.vue').then(m => m.default));
 
 //academic
 app.component('standard-setup', () => import('./components/settings/StandardSetup.vue').then(m => m.default));
 app.component('class-tab', () => import('./components/academic/class/classTab.vue').then(m => m.default));
-app.component('create-class', () => import('./components/academic/Create1.vue').then(m => m.default));
-app.component('edit-class', () => import('./components/academic/Edit.vue').then(m => m.default));
 app.component('standardfilter', () => import('./components/academic/Filter.vue').then(m => m.default));
 
 //academic year
@@ -164,13 +153,6 @@ app.component('edit-subjects', () => import('./components/subject/Edit.vue').the
 
 
 
-//Homework
-app.component('create-homework', () => import('./components/homework/Create.vue').then(m => m.default));
-app.component('edit-homework', () => import('./components/homework/Edit.vue').then(m => m.default));
-app.component('show-homework', () => import('./components/homework/Show.vue').then(m => m.default));
-app.component('home-work-list', () => import('./components/homework/List.vue').then(m => m.default));
-app.component('list-tab-homework', () => import('./components/homework/approvedhomework/listTab.vue').then(m => m.default));
-
 //Notice Board
 app.component('create-circular', () => import('./components/noticeboard/Create.vue').then(m => m.default));
 app.component('edit-circular', () => import('./components/noticeboard/Edit.vue').then(m => m.default));
@@ -182,13 +164,10 @@ app.component('notice-board-list', () => import('./components/noticeboard/List.v
 
 
 //assignment-teacher
-app.component('create-assignment', () => import('./components/assignment/teacher/Create.vue').then(m => m.default));
-app.component('edit-assignment', () => import('./components/assignment/teacher/Edit.vue').then(m => m.default));
 app.component('student-assignment-list', () => import('./components/assignment/teacher/StudentAssignmentList.vue').then(m => m.default));
 
 //assignment
 app.component('assignment-list', () => import('./components/assignment/List.vue').then(m => m.default));
-app.component('list-tab-assignment', () => import('./components/assignment/approvedassignment/listTab.vue').then(m => m.default));
 
 //student assignment
 app.component('assignment-list-student', () => import('./components/assignment/student/List.vue').then(m => m.default));
@@ -199,17 +178,9 @@ app.component('attachment-assignment', () => import('./components/assignment/stu
 app.component('homework-list', () => import('./components/homework/student/List.vue').then(m => m.default));
 app.component('attachment-homework', () => import('./components/homework/student/Attachment.vue').then(m => m.default));
 
-//lesson-plan
-app.component('lesson-plan-list', () => import('./components/lessonplan/List.vue').then(m => m.default));
-app.component('approve-lesson-plan', () => import('./components/lessonplan/Approve.vue').then(m => m.default));
-app.component('list-tab-lesson', () => import('./components/lessonplan/listTab.vue').then(m => m.default));
-app.component('add-tab-lesson', () => import('./components/lessonplan/addTab.vue').then(m => m.default));
 
 
 //leave application
-app.component('leave-teacher-list', () => import('./components/leave/teacher/List.vue').then(m => m.default));
-app.component('create-leave', () => import('./components/leave/teacher/Create.vue').then(m => m.default));
-app.component('edit-leave', () => import('./components/leave/teacher/Edit.vue').then(m => m.default));
 app.component('approve-leave', () => import('./components/leave/teacher/Approve.vue').then(m => m.default));
 app.component('pending-count', () => import('./components/leave/teacher/PendingCount.vue').then(m => m.default));
 
@@ -271,9 +242,15 @@ app.component('work-anniversary', () => import('./components/dashboard/WorkAnniv
 app.component('view-work-anniversary', () => import('./components/dashboard/ViewWorkAnniversary.vue').then(m => m.default));
 app.component('dashboard-timetable-teacher', () => import('./components/dashboard/Timetable.vue').then(m => m.default));
 
+  app.component('create-timetable', () =>
+        import('./components/timetable/Create.vue')
+    );
+
+    app.component('edit-timetable', () =>
+        import('./components/timetable/Edit.vue')
+    );
+
 //Event
-app.component('create-event', () => import('./components/event/Create.vue').then(m => m.default));
-app.component('edit-event', () => import('./components/event/Edit.vue').then(m => m.default));
 app.component('show-event', () => import('./components/event/show.vue').then(m => m.default));
 app.component('event-popup', () => import('./components/event/Popup.vue').then(m => m.default));
 app.component('event-tab', () => import('./components/event/details/EventTab.vue').then(m => m.default));
@@ -416,3 +393,61 @@ app.component('PickList', PickList);
 app.use(PrimeVue)
 
 app.mount('#app');
+
+// Used by the Livewire class-quick-tabs Attendance tab (a plain Alpine
+// x-init/wire:ignore chart, not a Vue component) -- highcharts is loaded
+// lazily so it doesn't add weight to pages that never show a chart.
+window.renderClassAttendanceChart = function (elementId, data) {
+    const el = document.getElementById(elementId);
+    if (! el) {
+        return;
+    }
+
+    import('highcharts').then(({ default: Highcharts }) => {
+        Highcharts.chart(elementId, {
+            chart: { type: 'column' },
+            credits: { enabled: false },
+            plotOptions: { column: { stacking: 'percent' } },
+            legend: { enabled: false },
+            title: { text: 'Attendance Trend' },
+            xAxis: { title: {}, categories: data.dates },
+            yAxis: [{
+                min: 0,
+                allowDecimals: false,
+                title: { text: '' },
+                labels: { enabled: false },
+            }],
+            tooltip: {
+                shared: true,
+                useHTML: true,
+                headerFormat: '{point.x}<table>',
+                pointFormat: '<tr><td><b>{series.userOptions.stack}</b><span style="color: {series.color}"> ({series.name})</span> : </td>'
+                    + '<td style="text-align: right"><b>{point.y}</b></td></tr>',
+                footerFormat: '</table>',
+                backgroundColor: '#fad5c0',
+            },
+            series: [
+                { name: 'Present', color: '#82f5b6', data: data.forenoon_present, stack: 'Forenoon' },
+                { name: 'Absent', color: '#f56c7c', data: data.forenoon_absent, stack: 'Forenoon' },
+                { name: 'Present', color: '#82f5b6', data: data.afternoon_present, stack: 'Afternoon' },
+                { name: 'Absent', color: '#f56c7c', data: data.afternoon_absent, stack: 'Afternoon' },
+            ],
+        });
+    });
+};
+
+// Used by Livewire forms (e.g. the Homework form's Description field) that need
+// the same Quill editor the legacy Vue forms use, via a plain Alpine x-init on
+// a wire:ignore'd element -- loaded lazily so Quill doesn't weigh down every
+// page that never shows a rich-text field.
+window.renderQuillEditor = function (element, initialHtml, onChange) {
+    Promise.all([import('quill'), import('quill/dist/quill.snow.css')]).then(([{ default: Quill }]) => {
+        const quill = new Quill(element, { theme: 'snow' });
+
+        if (initialHtml) {
+            quill.clipboard.dangerouslyPasteHTML(initialHtml);
+        }
+
+        quill.on('text-change', () => onChange(quill.root.innerHTML));
+    });
+};

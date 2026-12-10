@@ -112,12 +112,12 @@
             <div class="w-full lg:w-1/3 md:w-1/2">
                 <dashboard-task url="{{ url('/') }}" mode="accountant"></dashboard-task>
             </div>
-            @if(config('gfee.enabled', false))
+            @if(\App\Helpers\SiteHelper::gfeeEnabled())
             <div class="w-full lg:w-1/3 md:w-1/2 px-1 my-2">
                 <div class="bg-white custom-shadow px-4 pt-3 pb-6 border h-full">
                     <div>
                         <h1 class="text-gray-800 font-semibold text-xl">Unpaid Fees List</h1>
-                    </div>  
+                    </div>
                     <unpaid-fees url="{{ url('/') }}" mode="accountant"></unpaid-fees>
                 </div>
             </div>

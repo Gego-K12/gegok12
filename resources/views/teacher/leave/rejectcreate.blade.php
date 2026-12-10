@@ -13,6 +13,6 @@
             </div>
         </div>
         @include('partials.message')
-        <approve-leave url="{{ url('/') }}" id="{{ $leave->id }}" status="reject"></approve-leave>
+        @livewire('teacher.leave.leave-approval-form', ['id' => $leave->id, 'action' => 'reject'])
     </div>
 @endsection

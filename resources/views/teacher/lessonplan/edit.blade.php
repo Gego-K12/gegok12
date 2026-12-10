@@ -13,10 +13,6 @@
          </div>
       </div>
       @include('partials.message')
-      <form method="POST" action="{{ url('/teacher/lessonplan/edit/'.$lessonplan->id) }}" enctype="multipart/form-data">
-         @csrf
-         <add-tab-lesson url="{{ url('/') }}" type="edit" id="{{ $lessonplan->id }}"></add-tab-lesson>
-         <div id="edit_lessonplan"></div>
-      </form>
+      @livewire('teacher.lessonplan.lesson-plan-form', ['id' => $lessonplan->id])
    </div>
 @endsection

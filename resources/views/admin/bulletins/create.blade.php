@@ -9,7 +9,7 @@
       </a>
       <span class="mx-3">Magazine</span>
     </h1>
-    <create-bulletin count="{{ $count }}" no_of_bulletins="{{ $subscription->plan->no_of_bulletins }}"></create-bulletin>  
+    @livewire('admin.magazine.magazine-form')
 </div>
 
 @endsection

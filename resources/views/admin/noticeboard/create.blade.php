@@ -9,6 +9,6 @@
 	      	<span class="mx-3">Add Notice</span>
 	    </h1>
 	    @include('partials.message')
-	    <create-circular url="{{ url('/') }}" p_date="{{ date('d-m-Y H:i:s') }}" e_date="{{ $e_date }}"></create-circular> 
+	    @livewire('admin.noticeboard.noticeboard-form')
 	</div>
 @endsection

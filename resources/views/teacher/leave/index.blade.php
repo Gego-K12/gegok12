@@ -1,11 +1,10 @@
 @extends('layouts.teacher.layout')
 
 @section('content')
-  	<div id="approve_leave"></div>
   	@include('partials.message')
   	@if($user_type == 'apply')
-    	<leave-teacher-list url="{{ url('/') }}" type="{{ $user_type }}"></leave-teacher-list>
+    	@livewire('teacher.leave.my-leave-list', ['pageTitle' => 'Leave Applications'])
   	@elseif($user_type == 'check')
-    	<leave-teacher-list url="{{ url('/') }}" type="{{ $user_type }}" searchquery="{{ $query }}"></leave-teacher-list>
+    	@livewire('teacher.leave.leave-check-list')
   	@endif
 @endsection

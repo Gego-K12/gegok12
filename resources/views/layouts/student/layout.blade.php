@@ -1,13 +1,2 @@
-@extends('layouts.app')
-
-@section('base-navigation')
-  @include('layouts.student.navigation')
-@endsection
-
-@section('base-sidebar')
-  @include('layouts.student.sidebar')
-@endsection
-
-@section('base-content')
-  @yield('content')
-@endsection
+@php($portalKey = 'student')
+@include('layouts._common.layout', ['portalKey' => $portalKey])

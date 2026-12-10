@@ -451,7 +451,9 @@ class TeacherForm extends Component
         foreach (CustomFieldHelper::getFieldsForEntity('teacher', $schoolId) as $field) {
             $value = $this->custom_fields[$field->id] ?? null;
 
-            if ($value === null || $value === '') {
+            if ($value === null || $value === '' || $value === []) {
+                CustomFieldHelper::clearValue($field->id, 'teacher', $userId);
+
                 continue;
             }
 

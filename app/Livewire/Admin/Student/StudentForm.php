@@ -605,6 +605,8 @@ class StudentForm extends Component
             }
 
             if ($value === null || $value === '' || $value === []) {
+                CustomFieldHelper::clearValue($field->id, 'student', $userId);
+
                 continue;
             }
 

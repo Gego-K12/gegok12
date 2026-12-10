@@ -439,7 +439,9 @@ class ParentForm extends Component
         foreach (CustomFieldHelper::getFieldsForEntity('parent', $schoolId) as $field) {
             $value = $this->custom_fields[$field->id] ?? null;
 
-            if ($value === null || $value === '') {
+            if ($value === null || $value === '' || $value === []) {
+                CustomFieldHelper::clearValue($field->id, 'parent', $userId);
+
                 continue;
             }
 

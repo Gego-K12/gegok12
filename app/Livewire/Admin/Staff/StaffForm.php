@@ -464,7 +464,9 @@ class StaffForm extends Component
         foreach (CustomFieldHelper::getFieldsForEntity('staff', $schoolId) as $field) {
             $value = $this->custom_fields[$field->id] ?? null;
 
-            if ($value === null || $value === '') {
+            if ($value === null || $value === '' || $value === []) {
+                CustomFieldHelper::clearValue($field->id, 'staff', $userId);
+
                 continue;
             }
 

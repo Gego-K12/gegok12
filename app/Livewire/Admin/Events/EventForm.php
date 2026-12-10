@@ -253,6 +253,8 @@ class EventForm extends Component
             $value = $this->custom_fields[$field->id] ?? null;
 
             if ($value === null || $value === '' || $value === []) {
+                CustomFieldHelper::clearValue($field->id, 'event', $event->id);
+
                 continue;
             }
 

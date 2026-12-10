@@ -128,4 +128,17 @@ class CustomFieldHelper
             ]
         );
     }
+
+    /**
+     * Remove a stored value. Used when an edit form submits a field the user
+     * emptied (cleared text, no checkbox ticked): skipping it instead would
+     * silently keep the old value. A no-op when nothing was stored yet.
+     */
+    public static function clearValue(int $customFieldId, string $entityType, int $entityId): void
+    {
+        CustomFieldValue::where('custom_field_id', $customFieldId)
+            ->where('entity_type', $entityType)
+            ->where('entity_id', $entityId)
+            ->delete();
+    }
 }

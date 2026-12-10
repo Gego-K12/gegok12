@@ -137,3 +137,8 @@ resources/views/plugins/*
 # config_path('gfee.php')) at install time. These got committed by
 # accident from a local install and shouldn't ship in the OSS repo.
 /config/g*.php
+
+# Same leak again: PluginInstaller vendor:publishes each plugin's JS entry
+# point as resources/assets/js/g{slug}.js and wires it into custom_addon.js.
+# Core never imports these itself; they belong to the plugin packages.
+/resources/assets/js/g*.js

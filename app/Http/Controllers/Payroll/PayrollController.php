@@ -45,7 +45,7 @@ class PayrollController extends Controller
     public function downloadpayroll($id)
     {
         $logo = null;
-        $payroll = Payroll::where('id', $id)->first();
+        $payroll = Payroll::where('school_id', Auth::user()->school_id)->findOrFail($id);
         if (Auth::user()->SchoolLogo['meta_value'] != '-') {
             $logo = Auth::user()->SchoolLogoPath;
         }
@@ -187,7 +187,7 @@ class PayrollController extends Controller
      */
     public function show($id)
     {
-        $payroll = Payroll::find($id);
+        $payroll = Payroll::where('school_id', Auth::user()->school_id)->findOrFail($id);
 
         return view('accountant/payroll/payslip/show', ['payroll' => $payroll]);
     }
@@ -205,7 +205,7 @@ class PayrollController extends Controller
 
     public function editshow($id)
     {
-        return new PayrollDetailResource(Payroll::find($id));
+        return new PayrollDetailResource(Payroll::where('school_id', Auth::user()->school_id)->findOrFail($id));
 
     }
 
@@ -221,7 +221,7 @@ class PayrollController extends Controller
         \DB::beginTransaction();
         try {
 
-            $payslip = Payroll::find($id);
+            $payslip = Payroll::where('school_id', Auth::user()->school_id)->findOrFail($id);
             $payslip->comments = $request->comments;
             $payslip->leave = $request->leave;
             $payslip->late = $request->late;
@@ -272,7 +272,7 @@ class PayrollController extends Controller
      */
     public function destroy($id)
     {
-        $template = Payroll::find($id);
+        $template = Payroll::where('school_id', Auth::user()->school_id)->findOrFail($id);
         $template->payslipitems()->delete();
         $template->delete();
         $res['message'] = 'Payroll deleted successfully';

@@ -157,7 +157,7 @@ class PayrollSalaryController extends Controller
 
     public function editshow($id)
     {
-        return new SalaryResource(Salary::with('user')->find($id));
+        return new SalaryResource(Salary::with('user')->where('school_id', Auth::user()->school_id)->findOrFail($id));
     }
 
     /**
@@ -171,7 +171,7 @@ class PayrollSalaryController extends Controller
     {
         \DB::beginTransaction();
         try {
-            $salary = Salary::find($id);
+            $salary = Salary::where('school_id', Auth::user()->school_id)->findOrFail($id);
             $salary->school_id = Auth::user()->school_id;
             $salary->staff_id = $request->staff_id;
             $salary->template_id = $request->template_id;
@@ -213,7 +213,7 @@ class PayrollSalaryController extends Controller
      */
     public function destroy($id)
     {
-        $salary = Salary::find($id);
+        $salary = Salary::where('school_id', Auth::user()->school_id)->findOrFail($id);
         /* if(count($salary->payrolls())>0)
          {
            $res['message'] = 'Salary structure  used at many payrolls';

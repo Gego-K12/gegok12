@@ -37,7 +37,7 @@ class PayrollController extends Controller
     public function downloadpayroll($id)
     {
         $logo = null;
-        $payroll = Payroll::where('id', $id)->first();
+        $payroll = Payroll::where([['school_id', Auth::user()->school_id], ['staff_id', Auth::id()], ['status', 'paid']])->findOrFail($id);
         if (Auth::user()->SchoolLogo['meta_value'] != '-') {
             $logo = Auth::user()->SchoolLogoPath;
         }
@@ -54,7 +54,7 @@ class PayrollController extends Controller
 
     public function show($id)
     {
-        $payroll = Payroll::find($id);
+        $payroll = Payroll::where([['school_id', Auth::user()->school_id], ['staff_id', Auth::id()], ['status', 'paid']])->findOrFail($id);
 
         return view('teacher/payroll/payslip/show', ['payroll' => $payroll]);
     }

@@ -86,7 +86,7 @@ class TransactionController extends Controller
     {
         $array = [];
         $returnamount = 0;
-        $user = User::find($id);
+        $user = User::where('school_id', Auth::user()->school_id)->findOrFail($id);
         $pending = $user->salarydetail()['pending'];
         if ($pending != null && $pending > 0) {
             $returnamount = $pending;
@@ -154,7 +154,7 @@ class TransactionController extends Controller
 
     public function statusupdate($id)
     {
-        $payroll = Payroll::find($id);
+        $payroll = Payroll::where('school_id', Auth::user()->school_id)->findOrFail($id);
         $payroll->status = 'paid';
         $payroll->save();
     }
@@ -172,7 +172,7 @@ class TransactionController extends Controller
 
     public function editshow($id)
     {
-        $transaction = PayrollTransaction::with('payroll')->find($id);
+        $transaction = PayrollTransaction::with('payroll')->where('school_id', Auth::user()->school_id)->findOrFail($id);
 
         return $transaction;
     }
@@ -193,7 +193,7 @@ class TransactionController extends Controller
                 'clearnig_date' => $request->clearnig_date,
             ];
         }
-        $transaction = PayrollTransaction::find($id);
+        $transaction = PayrollTransaction::where('school_id', Auth::user()->school_id)->findOrFail($id);
         $transaction->school_id = Auth::user()->school_id;
         // $transaction->account_id=$request->account_id;
         $request->account_id === 'null' ? null : $request->account_id;
@@ -226,7 +226,7 @@ class TransactionController extends Controller
     public function destroy($id)
     {
         //
-        $payroll = PayrollTransaction::find($id);
+        $payroll = PayrollTransaction::where('school_id', Auth::user()->school_id)->findOrFail($id);
         $payroll->delete();
         $res['message'] = 'Transaction deleted successfully';
 

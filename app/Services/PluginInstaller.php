@@ -45,6 +45,13 @@ class PluginInstaller
         private readonly ?string $resourcePathOverride = null,
     ) {}
 
+    /**
+     * Set when this run's patch/unpatch of custom_addon.js actually changed
+     * it -- one of the two triggers for rebuilding the host bundle (see
+     * runNpmBuild()).
+     */
+    private bool $hostAssetsChanged = false;
+
     private function basePath(string $path = ''): string
     {
         return $this->basePathOverride !== null ? rtrim($this->basePathOverride.'/'.$path, '/') : base_path($path);
@@ -101,6 +108,8 @@ class PluginInstaller
 
     public function install(Plugin $plugin): void
     {
+        $this->hostAssetsChanged = false;
+
         try {
             if ($plugin->source_type === 'zip') {
                 $this->prepareZipSource($plugin);
@@ -139,6 +148,8 @@ class PluginInstaller
      */
     public function uninstall(Plugin $plugin): void
     {
+        $this->hostAssetsChanged = false;
+
         try {
             $this->runComposerRemove($plugin);
             $this->removeRepositoryEntry($plugin);
@@ -564,6 +575,7 @@ class PluginInstaller
         $registerFn = 'register'.Str::studly($plugin->slug);
         $importLine = "import { {$registerFn} } from './g{$plugin->slug}'";
         $contents = file_get_contents($path);
+        $original = $contents;
 
         if (! str_contains($contents, $importLine)) {
             $contents = preg_match('/^import .*$/m', $contents)
@@ -579,6 +591,7 @@ class PluginInstaller
             );
         }
 
+        $this->hostAssetsChanged = $this->hostAssetsChanged || $contents !== $original;
         file_put_contents($path, $contents);
         $plugin->appendLog('Patched custom_addon.js.');
     }
@@ -598,22 +611,30 @@ class PluginInstaller
         $registerFn = 'register'.Str::studly($plugin->slug);
         $importLine = "import { {$registerFn} } from './g{$plugin->slug}'";
         $contents = file_get_contents($path);
+        $original = $contents;
 
         $contents = str_replace("\n".$importLine, '', $contents);
         $contents = str_replace($importLine."\n\n", '', $contents);
         $contents = str_replace($importLine, '', $contents);
         $contents = str_replace("\n    {$registerFn}(app)", '', $contents);
 
+        $this->hostAssetsChanged = $this->hostAssetsChanged || $contents !== $original;
         file_put_contents($path, $contents);
         $plugin->appendLog('Un-patched custom_addon.js.');
     }
 
+    /**
+     * Rebuild the host bundle whenever this run changed what Mix/Tailwind
+     * compile: custom_addon.js was patched/unpatched, or the plugin ships
+     * front-end resources (published JS under resources/assets, or Blade
+     * views whose Tailwind classes must be compiled into app.css). Skipped
+     * only for plugins with neither, e.g. a routes/migrations-only plugin.
+     */
     private function runNpmBuild(Plugin $plugin): void
     {
-        // Only run npm if the plugin has a package.json (i.e., has assets to build).
-        $pluginPath = $this->basePath("custompackages/{$this->getVendorFromPlugin($plugin)}/{$plugin->slug}");
-        if (! file_exists($pluginPath.'/package.json')) {
-            $plugin->appendLog('No package.json found — skipping npm build.');
+        if (! $this->hostAssetsChanged && ! $this->pluginShipsFrontendResources($plugin)) {
+            $plugin->appendLog('No front-end changes — skipping npm build.');
+
             return;
         }
 
@@ -623,15 +644,24 @@ class PluginInstaller
         $this->runProcess($plugin, ['npm', 'run', 'prod'], 600);
     }
 
-    private function getVendorFromPlugin(Plugin $plugin): string
+    /**
+     * Looks in every place the plugin's source can live: custompackages/
+     * (path and zip installs) and vendor/{composer_package} (git installs).
+     */
+    private function pluginShipsFrontendResources(Plugin $plugin): bool
     {
-        $pluginPath = $this->basePath("custompackages/*/{$plugin->slug}");
-        foreach (glob($pluginPath, GLOB_ONLYDIR) ?: [] as $dir) {
-            if (file_exists($dir.'/plugin.json')) {
-                return basename(dirname($dir));
+        $candidates = glob($this->basePath("custompackages/*/{$plugin->slug}"), GLOB_ONLYDIR) ?: [];
+        if ($plugin->composer_package) {
+            $candidates[] = $this->basePath('vendor/'.$plugin->composer_package);
+        }
+
+        foreach ($candidates as $dir) {
+            if (is_dir($dir.'/resources/assets') || is_dir($dir.'/resources/views') || file_exists($dir.'/package.json')) {
+                return true;
             }
         }
-        return 'gegok12'; // fallback
+
+        return false;
     }
 
     private function runMigrations(Plugin $plugin): void

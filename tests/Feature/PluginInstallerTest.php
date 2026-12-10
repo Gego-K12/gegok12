@@ -257,4 +257,53 @@ class PluginInstallerTest extends TestCase
         // Extracted source removed (zip installs only).
         $this->assertDirectoryDoesNotExist($this->basePath.'/custompackages/acme/demoplugin');
     }
+
+    public function test_install_rebuilds_the_bundle_when_custom_addon_js_changes_even_without_a_package_json()
+    {
+        $plugin = $this->makePlugin();
+        $this->putPluginZipFixture($plugin, [], includePackageJson: false);
+
+        $runner = new FakeProcessRunner;
+        $this->makeInstaller($runner)->install($plugin);
+
+        $this->assertSame('installed', $plugin->refresh()->status);
+        $this->assertTrue($runner->ranCommandStartingWith(['npm', 'run', 'prod']));
+    }
+
+    public function test_uninstall_rebuilds_the_bundle_after_its_source_folder_is_gone()
+    {
+        $plugin = $this->makePlugin();
+        $this->putPluginZipFixture($plugin, [], includePackageJson: false);
+        $this->makeInstaller(new FakeProcessRunner)->install($plugin);
+
+        $runner = new FakeProcessRunner;
+        $this->makeInstaller($runner)->uninstall($plugin->refresh());
+
+        $this->assertDirectoryDoesNotExist($this->basePath.'/custompackages/acme/demoplugin');
+        $this->assertTrue($runner->ranCommandStartingWith(['npm', 'run', 'prod']));
+    }
+
+    public function test_git_install_rebuilds_when_its_vendor_package_ships_views_even_if_custom_addon_js_is_unchanged()
+    {
+        $plugin = $this->makePlugin(['source_type' => 'git', 'source_ref' => 'https://example.com/acme/demoplugin.git']);
+        $this->makeInstaller(new FakeProcessRunner)->install($plugin); // patches custom_addon.js
+        mkdir($this->basePath.'/vendor/acme/demoplugin/resources/views', 0755, true);
+
+        $runner = new FakeProcessRunner;
+        $this->makeInstaller($runner)->install($plugin->refresh()); // custom_addon.js already patched
+
+        $this->assertTrue($runner->ranCommandStartingWith(['npm', 'run', 'prod']));
+    }
+
+    public function test_install_skips_the_build_when_nothing_front_end_changed()
+    {
+        $plugin = $this->makePlugin(['source_type' => 'git', 'source_ref' => 'https://example.com/acme/demoplugin.git']);
+        $this->makeInstaller(new FakeProcessRunner)->install($plugin); // patches custom_addon.js
+
+        $runner = new FakeProcessRunner;
+        $this->makeInstaller($runner)->install($plugin->refresh()); // no change, no resources
+
+        $this->assertFalse($runner->ranCommandStartingWith(['npm', 'run', 'prod']));
+        $this->assertStringContainsString('No front-end changes — skipping npm build.', $plugin->refresh()->log);
+    }
 }

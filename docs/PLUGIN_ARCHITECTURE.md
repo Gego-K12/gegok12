@@ -149,7 +149,9 @@ publishAssets()                // vendor:publish --force
 checkHookPartials()             // WARN (non-fatal) if a declared hook's view wasn't published
 wireRoutes()                    // append a require guard into routes/{portal}.php per portal
 patchCustomAddonJs()            // inject an import + register call into resources/assets/js/custom_addon.js
-runNpmBuild()                   // npm install && npm run prod  (Mix, not Vite — no "build" script)
+runNpmBuild()                   // npm install && npm run prod  (Mix, not Vite — no "build" script);
+                                //   only if custom_addon.js changed or the plugin ships
+                                //   resources/assets, resources/views or package.json
 runMigrations()                 // php artisan migrate --force
 runSeeder()                     // php artisan db:seed --class={seeder_class}, only if declared
 ```

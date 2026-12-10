@@ -264,3 +264,6 @@ resources/views/plugins/*
 /resources/views/livewire/admin/reports.blade.php
 /resources/views/livewire/admin/third-party-manager.blade.php
 /resources/views/livewire/admin/transfer-register.blade.php
+
+# Local-only machine config
+/herd.yml

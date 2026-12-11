@@ -92,12 +92,19 @@ class PaymentResponseVerificationTest extends TestCase
             'addedon' => now()->toDateTimeString(),
         ], $override);
 
-        $data['hash'] = strtolower(hash('sha512', implode('|', [
+        $fields = [
             self::SALT, $data['status'], '', '', '', '', '',
             $data['udf5'], '', '', '', $data['udf1'],
             $data['email'], $data['firstname'], $data['productinfo'],
             $data['amount'], $data['txnid'], $data['key'],
-        ])));
+        ];
+
+        // PayU puts additionalCharges (convenience fee) in front of the reverse hash.
+        if (isset($data['additionalCharges'])) {
+            array_unshift($fields, $data['additionalCharges']);
+        }
+
+        $data['hash'] = strtolower(hash('sha512', implode('|', $fields)));
 
         return $data;
     }
@@ -147,6 +154,28 @@ class PaymentResponseVerificationTest extends TestCase
             ->assertSee('Transaction Successful and Hash Verified');
 
         Log::shouldNotHaveReceived('warning', ['PayU response rejected', \Mockery::any()]);
+    }
+
+    public function test_valid_callback_with_additional_charges_passes_verification(): void
+    {
+        Log::spy();
+
+        $this->actingAs($this->admin)->withSession($this->pending())
+            ->post('/admin/payment/response', $this->payload(['additionalCharges' => '23.60']))
+            ->assertOk()
+            ->assertSee('Transaction Successful and Hash Verified');
+
+        Log::shouldNotHaveReceived('warning', ['PayU response rejected', \Mockery::any()]);
+    }
+
+    public function test_checkout_page_forwards_additional_charges_to_the_callback(): void
+    {
+        // The BOLT response handler builds the callback form in the browser. If it drops
+        // additionalCharges, the reverse hash can't be verified and a paid order stays pending.
+        $view = file_get_contents(resource_path('views/admin/payment/index.blade.php'));
+
+        $this->assertStringContainsString('name=\\"additionalCharges\\"', $view);
+        $this->assertStringContainsString('BOLT.response.additionalCharges', $view);
     }
 
     private function assertRejected(): void

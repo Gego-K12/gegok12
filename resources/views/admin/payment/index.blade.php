@@ -145,6 +145,7 @@
 				'<input type=\"hidden\" name=\"status\" value=\"'+BOLT.response.status+'\" />' +
 				'<input type=\"hidden\" name=\"_token\" value=\"{{ csrf_token() }}\" />' +
 				'<input type=\"hidden\" name=\"hash\" value=\"'+BOLT.response.hash+'\" />' +
+				(BOLT.response.additionalCharges ? '<input type=\"hidden\" name=\"additionalCharges\" value=\"'+BOLT.response.additionalCharges+'\" />' : '') +
 				'</form>';
 				var form = jQuery(fr);
 				jQuery('body').append(form);								

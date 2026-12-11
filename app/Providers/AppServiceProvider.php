@@ -23,6 +23,7 @@ use App\Observers\StandardLinkObserver;
 use App\Observers\TaskObserver;
 use App\Observers\TeacherProfileObserver;
 use App\Observers\UserObserver;
+use App\Observers\UserPasswordObserver;
 use App\Observers\UserprofileObserver;
 use App\Services\Process\ProcessRunner;
 use App\Services\Process\SymfonyProcessRunner;
@@ -96,6 +97,7 @@ class AppServiceProvider extends ServiceProvider
         School::observe(SchoolObserver::class);
 
         StandardLink::observe(StandardLinkObserver::class);
+        User::observe(UserPasswordObserver::class);
         User::observe(UserObserver::class);
         Task::observe(TaskObserver::class);
         AcademicYear::observe(AcademicYearObserver::class); // new

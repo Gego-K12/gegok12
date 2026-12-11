@@ -4,6 +4,7 @@ namespace App\Http;
 
 use App\Http\Middleware\AdminAccountant;
 use App\Http\Middleware\CheckForMaintenanceMode;
+use App\Http\Middleware\AuthenticateSession;
 use App\Http\Middleware\EncryptCookies;
 use App\Http\Middleware\EnsureChildBelongsToParent;
 use App\Http\Middleware\MustBeAccountant;
@@ -76,7 +77,7 @@ class Kernel extends HttpKernel
             EncryptCookies::class,
             AddQueuedCookiesToResponse::class,
             // \Illuminate\Session\Middleware\StartSession::class,
-            // \Illuminate\Session\Middleware\AuthenticateSession::class,
+            AuthenticateSession::class,
             ShareErrorsFromSession::class,
             VerifyCsrfToken::class,
             SubstituteBindings::class,

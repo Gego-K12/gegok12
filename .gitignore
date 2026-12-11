@@ -182,10 +182,8 @@ resources/views/plugins/*
 /resources/views/video_conference/
 # Individual add-on files in folders core shares:
 /database/migrations/.gitkeep
-/database/migrations/2020_02_20_130728_create_exam_rules_table.php
 /database/migrations/2020_03_02_080443_create_temp_timetables_table.php
 /database/migrations/2020_03_25_071006_create_exam_schedules_table.php
-/database/migrations/2020_06_01_161747_create_fee_group_table.php
 /database/migrations/2020_06_07_124438_create_question_types_table.php
 /database/migrations/2020_06_08_165033_create_question_heads_table.php
 /database/migrations/2020_06_08_174344_create_tests_table.php
@@ -200,8 +198,6 @@ resources/views/plugins/*
 /database/migrations/2020_06_09_152531_create_quiz_participants_table.php
 /database/migrations/2020_06_10_134916_create_room_links_table.php
 /database/migrations/2020_06_10_174523_create_test_papers_table.php
-/database/migrations/2020_06_10_180749_create_vendors_table.php
-/database/migrations/2020_06_10_182001_create_category_vendors_table.php
 /database/migrations/2020_06_11_114519_create_product_codes_table.php
 /database/migrations/2020_06_13_184257_create_product_ownerships_table.php
 /database/migrations/2020_06_13_185641_create_locations_table.php
@@ -209,10 +205,6 @@ resources/views/plugins/*
 /database/migrations/2020_06_13_190544_create_product_conditions_table.php
 /database/migrations/2020_07_18_163605_create_video_conferences_table.php
 /database/migrations/2020_07_18_171110_create_video_conference_users_table.php
-/database/migrations/2020_12_06_180550_create_vehicles_table.php
-/database/migrations/2020_12_06_184849_create_stoppages_table.php
-/database/migrations/2020_12_07_184312_create_vehicle_routes_table.php
-/database/migrations/2020_12_07_190332_create_route_stoppages_table.php
 /database/migrations/2020_12_10_180428_create_vehicle_documents_table.php
 /database/migrations/2020_12_10_181011_create_vehicle_incharges_table.php
 /database/migrations/2020_12_15_161832_create_route_vehicles_table.php

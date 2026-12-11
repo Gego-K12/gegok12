@@ -7,7 +7,9 @@ use Auth;
 use Exception;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Log;
 
@@ -33,6 +35,7 @@ class Detail extends Component
      *
      * @var int|string|null
      */
+    #[Locked]
     public $addon_id;
 
     /**
@@ -40,6 +43,7 @@ class Detail extends Component
      *
      * @var array
      */
+    #[Locked]
     public $paymentgateways = [];
 
     /**
@@ -54,6 +58,7 @@ class Detail extends Component
      *
      * @var Authenticatable|null
      */
+    #[Locked]
     public $user;
 
     /**
@@ -61,6 +66,7 @@ class Detail extends Component
      *
      * @var float|int|null
      */
+    #[Locked]
     public $amount;
 
     /**
@@ -68,6 +74,7 @@ class Detail extends Component
      *
      * @var array|null
      */
+    #[Locked]
     public $addon_detail;
 
     /**
@@ -75,6 +82,7 @@ class Detail extends Component
      *
      * @var array|null
      */
+    #[Locked]
     public $paymentgateway_detail;
 
     /**
@@ -82,6 +90,7 @@ class Detail extends Component
      *
      * @var string|null
      */
+    #[Locked]
     public $gatewayname;
 
     /**
@@ -96,6 +105,7 @@ class Detail extends Component
      *
      * @var string|null
      */
+    #[Locked]
     public $addon_slug;
 
     /**
@@ -153,7 +163,7 @@ class Detail extends Component
         $this->isProcessing = true;
 
         $validatedData = $this->validate([
-            'payment_gateway' => 'required',
+            'payment_gateway' => ['required', Rule::in(collect($this->paymentgateways)->pluck('id')->all())],
         ]);
 
         try {

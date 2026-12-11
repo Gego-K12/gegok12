@@ -7,7 +7,8 @@
 
 namespace App\Livewire\Admin\Teacher\Profile;
 
-use App\Models\User;
+use App\Livewire\Admin\Teacher\Profile\Concerns\ResolvesSchoolTeacher;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -17,12 +18,18 @@ use Livewire\Component;
  */
 class AdditionalInfo extends Component
 {
+    use ResolvesSchoolTeacher;
+
+    #[Locked]
     public string $name;
 
+    #[Locked]
     public $entityId;
 
+    #[Locked]
     public $schoolId;
 
+    #[Locked]
     public string $entityType = 'teacher';
 
     public function mount(string $name, string $mode = 'teacher')
@@ -30,7 +37,7 @@ class AdditionalInfo extends Component
         $this->name = $name;
         $this->entityType = $mode === 'staff' ? 'staff' : 'teacher';
 
-        $user = User::where('name', $name)->first();
+        $user = $this->resolveSchoolTeacherByName($name);
 
         $this->entityId = $user->id;
         $this->schoolId = $user->school_id;

@@ -30,8 +30,13 @@ class LessonPlanController extends Controller
      */
     public function print($id)
     {
+        $lessonplan = LessonPlan::where('id', $id)
+            ->whereHas('teacherlink', function ($q) {
+                $q->where('school_id', Auth::user()->school_id);
+            })
+            ->firstOrFail();
+
         try {
-            $lessonplan = LessonPlan::where('id', $id)->first();
 
             $hour = date('H', strtotime($lessonplan->duration));
             $minutes = date('i', strtotime($lessonplan->duration));

@@ -208,7 +208,7 @@ class StaffList extends Component
 
     public function selectAllMatching(): void
     {
-        $this->selected = $this->baseQuery()->pluck('id')->map(fn($id) => (string) $id)->all();
+        $this->selected = $this->baseQuery()->pluck('id')->map(fn ($id) => (string) $id)->all();
     }
 
     public function clearSelection(): void
@@ -240,8 +240,23 @@ class StaffList extends Component
             'executedAt' => [$this->sendLater ? 'required' : 'nullable'],
         ], [], ['subject' => 'Subject', 'message' => 'Message', 'executedAt' => 'Date and Time']);
 
+        // $selected round-trips through the browser: keep only members of
+        // this school (and of this list's usergroups).
+        $selectedIds = User::where('school_id', Auth::user()->school_id)
+            ->whereIn('usergroup_id', $this->usergroupIds())
+            ->whereIn('id', array_map('intval', $this->selected))
+            ->pluck('id')
+            ->map(fn ($id) => (string) $id)
+            ->all();
+
+        if ($selectedIds === []) {
+            session()->flash('error', 'Please select at least one member.');
+
+            return;
+        }
+
         $data = (object) [
-            'selected' => $this->selected,
+            'selected' => $selectedIds,
             'subject' => $this->subject,
             'message' => $this->message,
             'send_later' => $this->sendLater,
@@ -287,11 +302,10 @@ class StaffList extends Component
     public function submitExport()
     {
 
-
         Session::put('staff_headings', array_values($this->exportColumns));
         $this->closeExportModal();
 
-        return redirect()->to(url('/admin/staff/export') . '?' . $this->filterQueryString());
+        return redirect()->to(url('/admin/staff/export').'?'.$this->filterQueryString());
     }
 
     protected function filterQueryString(): string

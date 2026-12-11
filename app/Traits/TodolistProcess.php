@@ -10,8 +10,10 @@ use App\Events\Notification\ClassNotificationEvent;
 use App\Events\Notification\SingleNotificationEvent;
 use App\Events\SinglePushEvent;
 use App\Events\StandardPushEvent;
+use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\Reminder;
+use App\Models\StandardLink;
 use App\Models\StudentAcademic;
 use App\Models\Task;
 use App\Models\TaskAssignee;
@@ -32,8 +34,76 @@ trait TodolistProcess
 {
     use EventProcess;
 
+    /**
+     * Keep only ids of users that belong to $schoolId (client-supplied ids
+     * are never trusted to be in the tenant).
+     */
+    protected function todoSchoolUserIds($ids, $schoolId): array
+    {
+        $ids = array_filter((array) ($ids ?? []), fn ($id) => is_numeric($id));
+        if (empty($ids)) {
+            return [];
+        }
+
+        $allowed = User::where('school_id', $schoolId)->whereIn('id', $ids)->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        return array_values(array_filter($ids, fn ($id) => in_array((int) $id, $allowed, true)));
+    }
+
+    /**
+     * Keep only standards_link ids that belong to $schoolId.
+     */
+    protected function todoSchoolStandardLinkIds($ids, $schoolId): array
+    {
+        $ids = array_filter((array) ($ids ?? []), fn ($id) => is_numeric($id));
+        if (empty($ids)) {
+            return [];
+        }
+
+        $allowed = StandardLink::where('school_id', $schoolId)->whereIn('id', $ids)->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        return array_values(array_filter($ids, fn ($id) => in_array((int) $id, $allowed, true)));
+    }
+
+    /**
+     * A single standards_link id if it belongs to $schoolId, else null.
+     */
+    protected function todoSchoolStandardLinkId($id, $schoolId)
+    {
+        if ($id === null || $id === '') {
+            return null;
+        }
+
+        return $this->todoSchoolStandardLinkIds([$id], $schoolId)[0] ?? null;
+    }
+
+    /**
+     * Keep only group ids whose class belongs to $schoolId.
+     */
+    protected function todoSchoolGroupIds($ids, $schoolId): array
+    {
+        $ids = array_filter((array) ($ids ?? []), fn ($id) => is_numeric($id));
+        if (empty($ids)) {
+            return [];
+        }
+
+        $allowed = Group::whereIn('id', $ids)
+            ->whereHas('standardlink', fn ($q) => $q->where('school_id', $schoolId))
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        return array_values(array_filter($ids, fn ($id) => in_array((int) $id, $allowed, true)));
+    }
+
     public function addTaskAssignee($data, $school_id, $academic_year_id, $auth_id)
     {
+        // Tenant-filter every client-supplied id up front.
+        $classIds = $this->todoSchoolStandardLinkIds($data->class_ids ?? [], $school_id);
+        $standardLinkId = $this->todoSchoolStandardLinkId($data->standardLink_id ?? null, $school_id);
+        $selectedUsers = $this->todoSchoolUserIds($data->selectedUsers ?? [], $school_id);
+        $selectedTeachers = $this->todoSchoolUserIds($data->selectedTeachers ?? [], $school_id);
+        $nonTeachers = $this->todoSchoolUserIds($data->non_teachers ?? [], $school_id);
+        $groupIds = $this->todoSchoolGroupIds($data->groups ?? [], $school_id);
+
         \DB::beginTransaction();
         try {
             $today = date('Y-m-d H:i:s');
@@ -71,18 +141,18 @@ trait TodolistProcess
             }
 
             if ($data->assignee == 'class') {
-                foreach ($data->class_ids as $class_id) {
+                foreach ($classIds as $class_id) {
                     $students = StudentAcademic::where('standardLink_id', $class_id)->get();
                     foreach ($students as $student) {
                         $this->storeTaskAssignee($task->id, 'class', $student->user_id, $class_id);
                     }
 
-                    $this->addClassReminder($school_id, $reminder_date, $task->title, $task->id, $data->standardLink_id);
+                    $this->addClassReminder($school_id, $reminder_date, $task->title, $task->id, $standardLinkId);
 
                     $pushPayload = [];
 
                     $pushPayload['school_id'] = $school_id;
-                    $pushPayload['standard_id'] = $data->standardLink_id;
+                    $pushPayload['standard_id'] = $standardLinkId;
                     $pushPayload['message'] = 'New Task Assigned';
                     $pushPayload['type'] = 'task';
 
@@ -91,14 +161,14 @@ trait TodolistProcess
                     $array = [];
 
                     $array['school_id'] = $school_id;
-                    $array['standardLink_id'] = $data->standardLink_id;
+                    $array['standardLink_id'] = $standardLinkId;
                     $array['details'] = trans('notification.task_assign_msg');
 
                     event(new ClassNotificationEvent($array));
                 }
             } elseif ($data->assignee == 'student') {
-                $standard_id = $data->standardLink_id;
-                foreach ($data->selectedUsers as $student_id) {
+                $standard_id = $standardLinkId;
+                foreach ($selectedUsers as $student_id) {
 
                     $this->storeTaskAssignee($task->id, 'user', $student_id, $standard_id);
 
@@ -125,7 +195,7 @@ trait TodolistProcess
                     event(new SingleNotificationEvent($data));
                 }
             } elseif ($data->assignee == 'teacher') {
-                foreach ($data->selectedTeachers as $teacher_id) {
+                foreach ($selectedTeachers as $teacher_id) {
 
                     $this->storeTaskAssignee($task->id, 'user', $teacher_id);
 
@@ -150,7 +220,7 @@ trait TodolistProcess
                     event(new SingleNotificationEvent($data));
                 }
             } elseif ($data->assignee == 'non_teaching') {
-                foreach ($data->non_teachers as $teacher_id) {
+                foreach ($nonTeachers as $teacher_id) {
 
                     $this->storeTaskAssignee($task->id, 'user', $teacher_id);
 
@@ -175,7 +245,7 @@ trait TodolistProcess
                     event(new SingleNotificationEvent($data));
                 }
             } elseif ($data->assignee == 'group') {
-                foreach ($data->groups as $group_id) {
+                foreach ($groupIds as $group_id) {
                     $groups = GroupMember::where('group_id', $group_id)->get();
                     foreach ($groups as $group) {
                         $this->storeTaskAssignee($task->id, 'group', $group->member_id, $group->group->standardLink_id, $group_id);
@@ -266,6 +336,10 @@ trait TodolistProcess
             return null;
         }
 
+        $standardLinkIdFiltered = $this->todoSchoolStandardLinkId($data->standardLink_id ?? null, $schoolId);
+        $selectedUsers = $this->todoSchoolUserIds($data->selectedUsers ?? [], $schoolId);
+        $selectedTeachers = $this->todoSchoolUserIds($data->selectedTeachers ?? [], $schoolId);
+
         \DB::beginTransaction();
         try {
             $today = date('Y-m-d H:i:s');
@@ -302,7 +376,7 @@ trait TodolistProcess
 
             if ($data->assignee == 'class') {
                 $task_assignee = TaskAssignee::where('task_id', $id)->first();
-                $standardLinkId = $data->standardLink_id;
+                $standardLinkId = $standardLinkIdFiltered;
 
                 if ($task_assignee->standardLink_id == $standardLinkId) {
                     $task_assignee->save();
@@ -359,8 +433,8 @@ trait TodolistProcess
                     $task_assignee->delete();
                 }
 
-                $standard_id = $data->standardLink_id;
-                foreach ($data->selectedUsers as $student_id) {
+                $standard_id = $standardLinkIdFiltered;
+                foreach ($selectedUsers as $student_id) {
                     $task_assignee = new TaskAssignee;
 
                     $task_assignee->task_id = $task->id;
@@ -398,7 +472,7 @@ trait TodolistProcess
                     $task_assignee->delete();
                 }
 
-                foreach ($data->selectedTeachers as $teacher_id) {
+                foreach ($selectedTeachers as $teacher_id) {
                     $task_assignee = new TaskAssignee;
 
                     $task_assignee->task_id = $task->id;

@@ -59,13 +59,19 @@ class CustomFieldHelper
                 'email' => "{$required}|email",
                 'number' => "{$required}|numeric",
                 'date' => "{$required}|date",
-                'file' => "{$required}|file|max:5120",
+                'file' => "{$required}|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120",
                 'checkbox' => $required === 'required' ? 'required|array|min:1' : 'nullable|array',
                 default => "{$required}|string|max:1000|no_html_tags",
             };
 
             if (! in_array($field->field_type, ['file', 'checkbox', 'date']) && $additional = self::resolveAdditionalRule($field, $config)) {
-                $rule .= '|'.$additional;
+                // A regex containing "|" can't be joined into a pipe-delimited
+                // rule string (Laravel would split it and throw), so fall back
+                // to array form in that case only. Plain strings are kept
+                // otherwise for callers that post-process string rules.
+                $rule = str_contains($additional, '|')
+                    ? [...explode('|', $rule), $additional]
+                    : $rule.'|'.$additional;
             }
 
             $rules[$key] = $rule;

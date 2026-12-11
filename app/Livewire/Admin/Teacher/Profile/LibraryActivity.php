@@ -8,7 +8,8 @@
 namespace App\Livewire\Admin\Teacher\Profile;
 
 use App\Http\Resources\API\BookLending as BookLendingResource;
-use App\Models\Users\TeacherUser;
+use App\Livewire\Admin\Teacher\Profile\Concerns\ResolvesSchoolTeacher;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -17,6 +18,9 @@ use Livewire\Component;
  */
 class LibraryActivity extends Component
 {
+    use ResolvesSchoolTeacher;
+
+    #[Locked]
     public string $name;
 
     public array $lent = [];
@@ -25,7 +29,7 @@ class LibraryActivity extends Component
     {
         $this->name = $name;
 
-        $teacher = TeacherUser::with('lending')->where('name', $name)->first();
+        $teacher = $this->resolveSchoolTeacherByName($name, ['lending']);
 
         $this->lent = BookLendingResource::collection($teacher->lending)->toArray(request());
     }

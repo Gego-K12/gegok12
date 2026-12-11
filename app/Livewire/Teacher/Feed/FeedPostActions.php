@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -38,16 +39,20 @@ class FeedPostActions extends Component
 {
     use Common, LogActivity;
 
+    #[Locked]
     public int $postId;
 
     public function mount(int $id): void
     {
         $this->postId = $id;
+        $this->currentPost();
     }
 
     protected function currentPost(): Post
     {
-        return Post::findOrFail($this->postId);
+        return Post::where('id', $this->postId)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
     }
 
     public function like(int $value): void

@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Rule;
 use Livewire\Component;
 
@@ -66,6 +67,7 @@ class CityForm extends Component
      *
      * @var int|string|null
      */
+    #[Locked]
     public $cityEditId;
 
     /**

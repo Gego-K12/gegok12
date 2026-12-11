@@ -17,7 +17,9 @@ use App\Traits\RegisterUser;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -29,8 +31,10 @@ class StudentForm extends Component
     use RegisterUser;
     use WithFileUploads;
 
+    #[Locked]
     public ?string $studentName = null;
 
+    #[Locked]
     public ?int $userId = null;
 
     public ?string $name = null;
@@ -81,6 +85,7 @@ class StudentForm extends Component
 
     public $avatar = null;
 
+    #[Locked]
     public $avatarPath = '';
 
     public $avatarDisplay = '';
@@ -101,6 +106,7 @@ class StudentForm extends Component
 
     public array $custom_fields = [];
 
+    #[Locked]
     public array $existingCustomFieldFiles = [];
 
     public array $countrylist = [];
@@ -150,7 +156,10 @@ class StudentForm extends Component
             return;
         }
 
-        $user = StudentUser::where('name', $name)->firstOrFail();
+        $user = StudentUser::where('name', $name)
+            ->where('school_id', $schoolId)
+            ->where('usergroup_id', 6)
+            ->firstOrFail();
 
         abort_unless(Gate::allows('member', $user), 403);
 
@@ -245,7 +254,7 @@ class StudentForm extends Component
         $path = $this->uploadFile($folder, $this->avatar);
 
         if ($path === '') {
-            \Illuminate\Support\Facades\Log::error('Student avatar upload failed to write to storage', [
+            Log::error('Student avatar upload failed to write to storage', [
                 'school_id' => Auth::user()->school_id,
                 'folder' => $folder,
                 'is_edit' => $this->isEdit(),
@@ -322,7 +331,7 @@ class StudentForm extends Component
                 $start = date('Y-06-01', strtotime('-20 years'));
                 $end = date('Y-06-01', strtotime('-3 years'));
                 if ($value < $start || $value > $end) {
-                    $fail('Date Of Birth should be between ' . date('d-m-Y', strtotime($start)) . ' and ' . date('d-m-Y', strtotime($end)) . '.');
+                    $fail('Date Of Birth should be between '.date('d-m-Y', strtotime($start)).' and '.date('d-m-Y', strtotime($end)).'.');
                 }
             }],
             'gender' => 'required',
@@ -345,7 +354,7 @@ class StudentForm extends Component
                     $fail('Select a valid joining date.');
                 }
             }],
-            'standard' => 'required',
+            'standard' => ['required', Rule::exists('standards_link', 'id')->where('school_id', $schoolId)],
             'roll_number' => 'required|numeric',
             'id_card_number' => 'nullable|numeric',
             'mode_of_transport' => 'nullable',
@@ -424,7 +433,7 @@ class StudentForm extends Component
             $pattern = $config ? CustomFieldHelper::resolveAdditionalRule($field, $config) : null;
             $pattern = $pattern ? str_replace('regex:', '', $pattern) : null;
 
-            $parts = array_filter(explode('|', $rule), fn($part) => ! str_starts_with($part, 'regex:'));
+            $parts = array_filter(explode('|', $rule), fn ($part) => ! str_starts_with($part, 'regex:'));
             $example = $pattern ? $this->exampleForPattern($pattern) : null;
 
             $parts[] = function ($attribute, $value, $fail) use ($field, $pattern, $example) {
@@ -513,6 +522,7 @@ class StudentForm extends Component
             'EMIS_number.numeric' => 'EMIS Number Should Be Numeric',
             'joining_date.required' => 'Joining Date Is Required',
             'standard.required' => 'Class Is Required',
+            'standard.exists' => 'Select A Valid Class',
             'roll_number.required' => 'Roll Number Is Required',
             'roll_number.numeric' => 'Roll Number Should Be Numeric',
             'id_card_number.numeric' => 'ID Card Number Should Be Numeric',
@@ -550,9 +560,16 @@ class StudentForm extends Component
         $this->email = $this->email !== '' ? $this->email : null;
 
         if ($this->isEdit()) {
-            $userprofile = $this->UpdateUser($this, $schoolId, $academicYear->id, $this->userId, $path);
+            // Re-resolve the student scoped to this admin's school; never
+            // trust the round-tripped id alone.
+            $student = StudentUser::where('id', $this->userId)
+                ->where('school_id', $schoolId)
+                ->where('usergroup_id', 6)
+                ->firstOrFail();
 
-            $this->persistCustomFields($this->userId, $schoolId);
+            $userprofile = $this->UpdateUser($this, $schoolId, $academicYear->id, $student->id, $path);
+
+            $this->persistCustomFields($student->id, $schoolId);
 
             $message = trans('messages.update_success_msg', ['module' => 'Student']);
 
@@ -566,7 +583,7 @@ class StudentForm extends Component
 
             session()->put('successmessage', $message);
 
-            $this->redirect(url('/admin/student/edit/' . $this->studentName), navigate: false);
+            $this->redirect(url('/admin/student/edit/'.$this->studentName), navigate: false);
 
             return;
         }
@@ -597,7 +614,7 @@ class StudentForm extends Component
 
             if ($field->field_type === 'file') {
                 if ($value instanceof TemporaryUploadedFile) {
-                    $path = $this->uploadFile($schoolId . '/custom-fields', $value);
+                    $path = $this->uploadFile($schoolId.'/custom-fields', $value);
                     CustomFieldHelper::setValue($field->id, 'student', $userId, $schoolId, null, $path);
                 }
 

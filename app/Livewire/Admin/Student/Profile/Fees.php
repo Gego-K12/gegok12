@@ -9,12 +9,14 @@ namespace App\Livewire\Admin\Student\Profile;
 
 use App\Events\Notification\SingleNotificationEvent;
 use App\Events\SinglePushEvent;
-use App\Models\User;
+use App\Helpers\SiteHelper;
+use App\Livewire\Admin\Student\Profile\Concerns\ResolvesSchoolStudent;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Gegok12\Fee\Models\Fee;
 use Gegok12\Fee\Models\FeePayment;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -31,22 +33,28 @@ use Livewire\WithPagination;
  */
 class Fees extends Component
 {
-    use Common, LogActivity, WithPagination;
+    use Common, LogActivity, ResolvesSchoolStudent, WithPagination;
 
     protected $paginationTheme = 'tailwind';
 
+    #[Locked]
     public string $name;
 
+    #[Locked]
     public $studentId;
 
+    #[Locked]
     public $schoolId;
 
     public bool $showModal = false;
 
+    #[Locked]
     public ?string $modalType = null;
 
+    #[Locked]
     public $editingFeeId = null;
 
+    #[Locked]
     public $editingFeePaymentId = null;
 
     public $displayFeeGroup = '';
@@ -75,20 +83,47 @@ class Fees extends Component
     {
         $this->name = $name;
 
-        $student = User::where('name', $name)->first();
+        $student = $this->resolveSchoolStudentByName($name);
         $this->studentId = $student->id;
         $this->schoolId = $student->school_id;
     }
 
     protected function feePaymentFor($feeId)
     {
-        return FeePayment::where([['fee_id', $feeId], ['user_id', $this->studentId]])->first();
+        return FeePayment::where([['fee_id', $feeId], ['user_id', $this->studentId]])
+            ->whereHas('fee', fn ($q) => $q->where('school_id', Auth::user()->school_id))
+            ->first();
+    }
+
+    /**
+     * A fee of the signed-in admin's school, or 404.
+     */
+    protected function schoolFee($feeId): Fee
+    {
+        return Fee::where('id', $feeId)->where('school_id', Auth::user()->school_id)->firstOrFail();
+    }
+
+    /**
+     * A fee payment that belongs to THIS student and to a fee of the
+     * signed-in admin's school, or 404.
+     */
+    protected function studentFeePayment($feePaymentId): FeePayment
+    {
+        return FeePayment::where('id', $feePaymentId)
+            ->where('user_id', $this->studentId)
+            ->whereHas('fee', fn ($q) => $q->where('school_id', Auth::user()->school_id))
+            ->firstOrFail();
     }
 
     public function openEditAmount(int $feeId): void
     {
-        $fee = Fee::find($feeId);
+        $fee = $this->schoolFee($feeId);
         $feepayment = $this->feePaymentFor($feeId);
+
+        // Only an assigned (payment-row-backed) fee can have its amount edited.
+        if ($feepayment === null) {
+            return;
+        }
 
         $this->displayFeeGroup = $fee->feeGroup->name;
         $this->displayTitle = $fee->name;
@@ -107,8 +142,10 @@ class Fees extends Component
 
     public function openPaymentDetail(int $feeId, int $feePaymentId): void
     {
-        $feepayment = FeePayment::find($feePaymentId);
+        $feepayment = $this->studentFeePayment($feePaymentId);
         $fee = $feepayment->fee;
+
+        abort_unless((int) $feepayment->fee_id === $feeId, 404);
 
         $this->displayFeeGroup = $fee->feeGroup->name;
         $this->displayTitle = $fee->name;
@@ -142,7 +179,20 @@ class Fees extends Component
             ];
         }
 
+        $amountRules = ['required', 'numeric', 'min:0'];
+
+        // A structural fee has a fixed amount; editing it can only apply a
+        // concession (lower it), never charge more than the fee itself.
+        $fee = $this->editingFeeId !== null
+            ? Fee::where('id', $this->editingFeeId)->where('school_id', Auth::user()->school_id)->first()
+            : null;
+
+        if ($fee && $fee->fee_type === 'structural' && $fee->amount !== null) {
+            $amountRules[] = 'max:'.$fee->amount;
+        }
+
         return [
+            'amount' => $amountRules,
             'comments' => ['nullable', 'regex:/^[A-Za-z_~\-!@#\$%\^&*.,:(\)\s]+$/'],
         ];
     }
@@ -154,15 +204,23 @@ class Fees extends Component
             'paid_on.required' => 'Paid On is required',
             'paid_on.before_or_equal' => 'Enter Valid Paid On',
             'comments.regex' => 'Enter Valid Comments',
+            'amount.required' => 'Amount is required',
+            'amount.numeric' => 'Amount should be numeric',
+            'amount.min' => 'Amount cannot be negative',
+            'amount.max' => 'Amount cannot exceed the fee amount',
         ];
     }
 
     public function updateFee(): void
     {
-        $this->validate();
+        abort_unless($this->modalType === 'edit_amount', 404);
 
-        $fee = Fee::find($this->editingFeeId);
-        $feepayment = FeePayment::find($this->editingFeePaymentId);
+        $fee = $this->schoolFee($this->editingFeeId);
+        $feepayment = $this->studentFeePayment($this->editingFeePaymentId);
+
+        abort_unless((int) $feepayment->fee_id === (int) $fee->id, 404);
+
+        $this->validate();
 
         $feepayment->paid_amount = $this->amount;
         $feepayment->comments = $this->comments;
@@ -193,6 +251,16 @@ class Fees extends Component
 
     public function assignFee(int $feeId): void
     {
+        // Only a fee of this school that applies to the student's class
+        // (or to every class) may be assigned.
+        $fee = $this->schoolFee($feeId);
+        $studentAcademic = $this->resolveSchoolStudentById($this->studentId)->studentAcademicLatest;
+
+        abort_unless(
+            $fee->standardLink_id === null || (int) $fee->standardLink_id === (int) $studentAcademic?->standardLink_id,
+            404
+        );
+
         $existing = $this->feePaymentFor($feeId);
 
         if ($existing) {
@@ -218,7 +286,7 @@ class Fees extends Component
 
     public function resetFee(int $feePaymentId): void
     {
-        $feepayment = FeePayment::find($feePaymentId);
+        $feepayment = $this->studentFeePayment($feePaymentId);
         $feepayment->delete();
 
         $this->doActivityLog(
@@ -232,13 +300,15 @@ class Fees extends Component
 
     public function addPaymentDetail(): void
     {
+        abort_unless($this->modalType === 'edit_payment', 404);
+
+        $student = $this->resolveSchoolStudentById($this->studentId);
+        $feepayment = $this->studentFeePayment($this->editingFeePaymentId);
+
+        abort_unless((int) $feepayment->fee_id === (int) $this->editingFeeId, 404);
+
         $this->validate();
 
-        $student = User::find($this->studentId);
-        $feepayment = FeePayment::find($this->editingFeePaymentId);
-
-        $feepayment->fee_id = $this->editingFeeId;
-        $feepayment->user_id = $this->studentId;
         $feepayment->paid_on = $this->paid_on;
         $feepayment->status = 1;
         $feepayment->created_by = Auth::id();
@@ -276,10 +346,10 @@ class Fees extends Component
 
     public function render()
     {
-        $studentAcademic = User::find($this->studentId)->studentAcademicLatest;
+        $studentAcademic = $this->resolveSchoolStudentById($this->studentId)->studentAcademicLatest;
 
         $fees = Fee::where('school_id', $this->schoolId)
-            ->where('academic_year_id', optional(\App\Helpers\SiteHelper::getAcademicYear($this->schoolId))->id)
+            ->where('academic_year_id', optional(SiteHelper::getAcademicYear($this->schoolId))->id)
             ->where(function ($query) use ($studentAcademic) {
                 $query->where('standardLink_id', $studentAcademic?->standardLink_id)
                     ->orWhereNull('standardLink_id');

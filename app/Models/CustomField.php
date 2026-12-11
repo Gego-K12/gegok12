@@ -51,7 +51,16 @@ class CustomField extends Model
      */
     public function baseValidationRule(): ?string
     {
-        return $this->validation_pattern ? 'regex:'.$this->validation_pattern : null;
+        return self::isValidPattern($this->validation_pattern) ? 'regex:'.$this->validation_pattern : null;
+    }
+
+    /**
+     * Whether an admin-provided regex compiles. Invalid patterns are
+     * skipped instead of making preg_match() throw at validation time.
+     */
+    public static function isValidPattern(?string $pattern): bool
+    {
+        return $pattern !== null && $pattern !== '' && @preg_match($pattern, '') !== false;
     }
 
     /**

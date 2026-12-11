@@ -36,11 +36,12 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 
- // new
+// new
 
 class StudentDetailsController extends Controller
 {
     use Common;
+
     //
     use LogActivity;
 
@@ -55,7 +56,7 @@ class StudentDetailsController extends Controller
     public function show($name)
     {
         //
-        $user = User::with('studentAcademicLatest')->where('name', $name)->first();
+        $user = User::with('studentAcademicLatest')->where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
         $parents = $user->parent;
         if (Gate::allows('member', $user)) {
             return view('/teacher/student/show', ['user' => $user, 'parents' => $parents]);
@@ -73,7 +74,7 @@ class StudentDetailsController extends Controller
     public function showDetails($name)
     {
         //
-        $users = User::with('userprofile')->where('name', $name)->get();
+        $users = User::with('userprofile')->where('name', $name)->where('school_id', Auth::user()->school_id)->get();
 
         $users = UserDetailResource::collection($users);
 
@@ -89,7 +90,7 @@ class StudentDetailsController extends Controller
     public function showRelations($name)
     {
         //
-        $student = User::with('userprofile')->where('name', $name)->first();
+        $student = User::with('userprofile')->where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         $parents = UserRelationResource::collection($student->parents);
 
@@ -109,7 +110,7 @@ class StudentDetailsController extends Controller
 
         // $siblings = UserSiblingResource::collection($student);
 
-        $student = User::with('userprofile')->where('name', $name)->first();
+        $student = User::with('userprofile')->where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
         $parents = StudentParentLink::where('student_id', $student->id)->pluck('parent_id')->toArray();
         $siblings = StudentParentLink::where('student_id', '!=', $student->id)->whereIn('parent_id', $parents)->get()->unique('student_id');
 
@@ -128,7 +129,7 @@ class StudentDetailsController extends Controller
     public function showSiblingDetails($name)
     {
         //
-        $student = User::where('name', $name)->first();
+        $student = User::where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
         $academic = StudentAcademic::where('user_id', $student->id)->orderByDesc('id')->first();
 
         $siblings = [];
@@ -138,7 +139,7 @@ class StudentDetailsController extends Controller
                 $standard_section = 'Not Studying In This School';
 
                 if ($sibling['sibling_standard'] != 'not_studying') {
-                    $standardLink = StandardLink::where('id', $sibling['sibling_standard'])->first();
+                    $standardLink = StandardLink::where('id', $sibling['sibling_standard'])->where('school_id', Auth::user()->school_id)->first();
                     $standard_section = $standardLink->StandardSection ?? '';
                 }
 
@@ -157,7 +158,7 @@ class StudentDetailsController extends Controller
     public function showActivity($name)
     {
         //
-        $user = User::with('userprofile')->where('name', $name)->first();
+        $user = User::with('userprofile')->where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
         if (Gate::allows('member', $user)) {
             $activitylog = ActivityLog::where('subject_id', $user->userprofile->id)->orWhere('subject_id', $user->members[0]['id'])->paginate(5);
 
@@ -172,7 +173,7 @@ class StudentDetailsController extends Controller
     public function showActivityLog($name)
     {
         //
-        $user = User::with('userprofile')->where('name', $name)->first();
+        $user = User::with('userprofile')->where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
         if (Gate::allows('member', $user)) {
             $activitylog = ActivityLog::where('causer_id', $user->userprofile->id)->orWhere('causer_id', $user->members[0]['id'])->paginate(5);
 
@@ -193,7 +194,7 @@ class StudentDetailsController extends Controller
     public function showDisciplines($name)
     {
         //
-        $student = User::with('disciplineUser', 'disciplineTeacher')->where('name', $name)->first();
+        $student = User::with('disciplineUser', 'disciplineTeacher')->where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         $discipline = DisciplineResource::collection($student->disciplineUser);
 
@@ -209,7 +210,7 @@ class StudentDetailsController extends Controller
     public function showAttendance($name)
     {
         //
-        $student = User::where('name', $name)->first();
+        $student = User::where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         $attendances = AttendanceUserResource::collection($student->AttendanceUserAbsent);
 
@@ -225,7 +226,7 @@ class StudentDetailsController extends Controller
     public function showMedicalHistory($name)
     {
         //
-        $student = User::where('name', $name)->first();
+        $student = User::where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         $medicals = [];
 
@@ -244,7 +245,7 @@ class StudentDetailsController extends Controller
     public function showBookLent($name)
     {
         //
-        $student = User::with('lending')->where('name', $name)->first();
+        $student = User::with('lending')->where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         $lent = BookLendingResource::collection($student->lending);
 
@@ -258,7 +259,7 @@ class StudentDetailsController extends Controller
      */
     public function showmark($name)
     {
-        $users = User::with('marks')->where('name', $name)->first();
+        $users = User::with('marks')->where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
         $studentId = $users->id;
         $examId = $users->marks[0]['exam_id'];
 
@@ -267,7 +268,7 @@ class StudentDetailsController extends Controller
 
     public function showAllMark($name)
     {
-        $users = User::where('name', $name)->first();
+        $users = User::where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         $studentId = $users->id;
 
@@ -276,7 +277,7 @@ class StudentDetailsController extends Controller
 
     public function compareMarks($name)
     {
-        $users = User::with('studentAcademic')->where('name', $name)->get();
+        $users = User::with('studentAcademic')->where('name', $name)->where('school_id', Auth::user()->school_id)->get();
         $studentId = $users[0]['id'];
         $standardId = $users[0]['studentAcademicLatest']['standardLink_id'];
         if (class_exists('Gegok12\Exam\Models\Mark')) {
@@ -298,7 +299,7 @@ class StudentDetailsController extends Controller
     public function showDocuments($name)
     {
         //
-        $user = User::where('name', $name)->first();
+        $user = User::where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
         $documents = Document::where('user_id', $user->id)->where('status', 1)->get();
 
         $documents = UserDocumentResource::collection($documents);
@@ -308,12 +309,15 @@ class StudentDetailsController extends Controller
 
     public function showFees($name)
     {
-        $student = User::where('name', $name)->first();
+        $student = User::where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         $school_id = Auth::user()->school_id;
         $academic_year = SiteHelper::getAcademicYear($school_id);
 
-        $fees = Fee::where([['school_id', $school_id], ['academic_year_id', $academic_year->id]])->where('standardLink_id', $student->studentAcademicLatest->standardLink_id)->orWhere('standardLink_id', null)->orderBy('start_date', 'DESC')->paginate(5);
+        $fees = Fee::where([['school_id', $school_id], ['academic_year_id', $academic_year->id]])->where(function ($query) use ($student) {
+            $query->where('standardLink_id', optional($student->studentAcademicLatest)->standardLink_id)
+                ->orWhereNull('standardLink_id');
+        })->orderBy('start_date', 'DESC')->paginate(5);
 
         $feepayments = UserFeesResource::collection($fees);
 
@@ -323,7 +327,7 @@ class StudentDetailsController extends Controller
     public function showLeaveHistory($name)
     {
 
-        $user = User::where('name', $name)->first();
+        $user = User::where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
         $school_id = Auth::user()->school_id;
         $academic_year = SiteHelper::getAcademicYear($school_id);
         $leave = TeacherLeaveApplication::where([

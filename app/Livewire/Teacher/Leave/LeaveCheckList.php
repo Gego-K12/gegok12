@@ -15,6 +15,7 @@ use Livewire\WithPagination;
  * Livewire port of the `/teacher/leaves` page's "check" branch, i.e. the
  * `<leave-teacher-list type="check">` Vue component as seen by a
  * `leave_checker`, mirroring App\Http\Controllers\Teacher\LeaveController
+ *
  * @list (the leave_checker branch). Shows subordinates' (TeacherProfile
  * reporting_to = Auth::id()) pending leave applications by default, or
  * their already-decided ones when "Show Approved or Rejected" is ticked --

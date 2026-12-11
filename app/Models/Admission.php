@@ -20,6 +20,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -80,5 +81,35 @@ class Admission extends Model
     public function standard()
     {
         return $this->belongsTo('App\Models\Standard', 'standard_id');
+    }
+
+    /**
+     * Whether the school's public admission form is currently accepting
+     * applications: `admission_open` must be "1" and, when an
+     * `admission_close_on` date is configured, it must not have passed.
+     */
+    public static function isOpenForSchool(int $schoolId): bool
+    {
+        $meta = SchoolDetail::where('school_id', $schoolId)
+            ->whereIn('meta_key', ['admission_open', 'admission_close_on'])
+            ->pluck('meta_value', 'meta_key');
+
+        if ((string) ($meta['admission_open'] ?? '') !== '1') {
+            return false;
+        }
+
+        $closeOn = $meta['admission_close_on'] ?? null;
+
+        if ($closeOn && $closeOn !== '-') {
+            try {
+                if (Carbon::parse($closeOn)->isPast()) {
+                    return false;
+                }
+            } catch (\Exception $e) {
+                // Unparseable close date -- fall back to the open flag alone.
+            }
+        }
+
+        return true;
     }
 }

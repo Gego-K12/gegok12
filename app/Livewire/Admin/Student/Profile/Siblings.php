@@ -8,14 +8,18 @@
 namespace App\Livewire\Admin\Student\Profile;
 
 use App\Http\Resources\SiblingListResource;
+use App\Livewire\Admin\Student\Profile\Concerns\ResolvesSchoolStudent;
 use App\Models\StandardLink;
 use App\Models\StudentAcademic;
 use App\Models\StudentParentLink;
-use App\Models\User;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Siblings extends Component
 {
+    use ResolvesSchoolStudent;
+
+    #[Locked]
     public string $name;
 
     public array $siblings = [];
@@ -26,10 +30,11 @@ class Siblings extends Component
     {
         $this->name = $name;
 
-        $student = User::with('userprofile')->where('name', $name)->first();
+        $student = $this->resolveSchoolStudentByName($name, ['userprofile']);
 
-        $parentIds = StudentParentLink::where('student_id', $student->id)->pluck('parent_id')->toArray();
+        $parentIds = StudentParentLink::where('student_id', $student->id)->where('school_id', $student->school_id)->pluck('parent_id')->toArray();
         $siblingLinks = StudentParentLink::where('student_id', '!=', $student->id)
+            ->where('school_id', $student->school_id)
             ->whereIn('parent_id', $parentIds)
             ->get()
             ->unique('student_id');
@@ -46,7 +51,7 @@ class Siblings extends Component
                 $standardSection = 'Not Studying In This School';
 
                 if ($sibling['sibling_standard'] !== 'not_studying') {
-                    $standardLink = StandardLink::where('id', $sibling['sibling_standard'])->first();
+                    $standardLink = StandardLink::where('id', $sibling['sibling_standard'])->where('school_id', $student->school_id)->first();
                     $standardSection = $standardLink->StandardSection ?? '';
                 }
 

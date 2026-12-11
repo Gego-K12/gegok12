@@ -7,20 +7,28 @@
 
 namespace App\Livewire\Admin\Student\Profile;
 
+use App\Livewire\Admin\Student\Profile\Concerns\ResolvesSchoolStudent;
 use App\Models\TransactionAccount;
-use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class BankDetails extends Component
 {
+    use ResolvesSchoolStudent;
+
+    #[Locked]
     public string $name;
 
+    #[Locked]
     public $studentId;
 
+    #[Locked]
     public $schoolId;
 
     public bool $showModal = false;
 
+    #[Locked]
     public $editingId = null;
 
     public string $bank_name = '';
@@ -35,7 +43,7 @@ class BankDetails extends Component
     {
         $this->name = $name;
 
-        $student = User::where('name', $name)->first();
+        $student = $this->resolveSchoolStudentByName($name);
         $this->studentId = $student->id;
         $this->schoolId = $student->school_id;
     }
@@ -68,9 +76,20 @@ class BankDetails extends Component
         $this->showModal = true;
     }
 
+    /**
+     * A bank account of THIS student in the signed-in admin's school, or 404.
+     */
+    protected function studentAccount($id): TransactionAccount
+    {
+        return TransactionAccount::where('id', $id)
+            ->where('user_id', $this->studentId)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
+    }
+
     public function openEditModal(int $id): void
     {
-        $account = TransactionAccount::find($id);
+        $account = $this->studentAccount($id);
 
         $this->bank_name = $account->name;
         $this->key = $account->key;
@@ -88,13 +107,14 @@ class BankDetails extends Component
 
     public function save(): void
     {
+        $student = $this->resolveSchoolStudentById($this->studentId);
+        $account = $this->editingId !== null ? $this->studentAccount($this->editingId) : new TransactionAccount;
+
         $this->validate();
 
-        $account = $this->editingId !== null ? TransactionAccount::find($this->editingId) : new TransactionAccount;
-
         if ($this->editingId === null) {
-            $account->school_id = $this->schoolId;
-            $account->user_id = $this->studentId;
+            $account->school_id = $student->school_id;
+            $account->user_id = $student->id;
         }
 
         $account->name = $this->bank_name;
@@ -109,7 +129,9 @@ class BankDetails extends Component
 
     public function render()
     {
-        $account = TransactionAccount::where('user_id', $this->studentId)->first();
+        $account = TransactionAccount::where('user_id', $this->studentId)
+            ->where('school_id', Auth::user()->school_id)
+            ->first();
 
         return view('livewire.admin.student.profile.bank-details', ['account' => $account]);
     }

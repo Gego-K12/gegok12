@@ -7,6 +7,7 @@ use Auth;
 use Exception;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -34,6 +35,7 @@ class PurchaseHistory extends Component
      *
      * @var Authenticatable|null
      */
+    #[Locked]
     public $user;
 
     /**
@@ -43,6 +45,7 @@ class PurchaseHistory extends Component
      *
      * @var array|null
      */
+    #[Locked]
     public $purchase_histories;
 
     /**
@@ -64,6 +67,7 @@ class PurchaseHistory extends Component
      *
      * @var int|string|null
      */
+    #[Locked]
     public $purchase_history_id;
 
     /**
@@ -139,6 +143,10 @@ class PurchaseHistory extends Component
      */
     public function openUploadModal($purchase_history_id)
     {
+        // Only purchases listed for this school's account may be targeted.
+        $listedIds = collect($this->purchase_histories['data'] ?? [])->pluck('id')->map(fn ($id) => (string) $id);
+        abort_unless($listedIds->contains((string) $purchase_history_id), 404);
+
         $this->purchase_history_id = $purchase_history_id;
         $this->show_attachment = true;
     }
@@ -154,7 +162,7 @@ class PurchaseHistory extends Component
     public function uploadImage()
     {
         $this->validate([
-            'image' => 'required|max:2048',
+            'image' => 'required|file|mimes:jpg,jpeg,png,pdf|max:2048',
         ]);
 
         try {

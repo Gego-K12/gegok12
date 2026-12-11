@@ -22,8 +22,10 @@ use App\Traits\Common;
 use App\Traits\LogActivity;
 use App\Traits\NotesProcess;
 use Carbon\Carbon;
+use Gegok12\Videoroom\Models\VideoConference;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -41,6 +43,7 @@ class ClassQuickTabs extends Component
 
     public string $paginationTheme = 'tailwind';
 
+    #[Locked]
     public int $standardLinkId;
 
     public string $activeTab = 'notice';
@@ -53,6 +56,7 @@ class ClassQuickTabs extends Component
 
     public string $notes = '';
 
+    #[Locked]
     public ?int $editingNoteId = null;
 
     public function mount(int $standardLinkId): void
@@ -63,7 +67,9 @@ class ClassQuickTabs extends Component
 
     protected function standardLink(): StandardLink
     {
-        $standardLink = StandardLink::findOrFail($this->standardLinkId);
+        $standardLink = StandardLink::where('id', $this->standardLinkId)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
         abort_unless(Gate::allows('standardlink', $standardLink), 403);
 
         return $standardLink;
@@ -111,10 +117,26 @@ class ClassQuickTabs extends Component
         ];
     }
 
+    /**
+     * Load a note attached to this class in the current user's school.
+     */
+    protected function findClassNote($id): NotesModel
+    {
+        $standardLink = $this->standardLink();
+
+        $note = NotesModel::where('id', $id)
+            ->where('school_id', $standardLink->school_id)
+            ->where('entity_id', $standardLink->id)
+            ->where('entity_name', StandardLink::class)
+            ->firstOrFail();
+        abort_unless(Gate::allows('note', $note), 403);
+
+        return $note;
+    }
+
     public function editNote(int $id): void
     {
-        $note = NotesModel::where('id', $id)->first();
-        abort_unless(Gate::allows('note', $note), 403);
+        $note = $this->findClassNote($id);
 
         $this->notes = $note->notes;
         $this->editingNoteId = $id;
@@ -135,7 +157,7 @@ class ClassQuickTabs extends Component
         if ($this->editingNoteId === null) {
             $note = $this->createNotes($this->notes, $standardLink->school_id, $this->standardLinkId, StandardLink::class, $userId, $userId);
         } else {
-            $note = NotesModel::where('id', $this->editingNoteId)->first();
+            $note = $this->findClassNote($this->editingNoteId);
             $note->notes = $this->notes;
             $note->save();
         }
@@ -153,8 +175,7 @@ class ClassQuickTabs extends Component
 
     public function deleteNote(int $id): void
     {
-        $note = NotesModel::where('id', $id)->first();
-        abort_unless(Gate::allows('note', $note), 403);
+        $note = $this->findClassNote($id);
         $note->delete();
 
         $this->doActivityLog(
@@ -229,7 +250,8 @@ class ClassQuickTabs extends Component
     {
         $standardLink = $this->standardLink();
 
-        $events = Events::where('standard_id', $standardLink->id);
+        $events = Events::where('standard_id', $standardLink->id)
+            ->where('school_id', $standardLink->school_id);
         if (! config('gexam.enabled', false)) {
             $events->where('category', '!=', 'exam');
         }
@@ -506,8 +528,11 @@ class ClassQuickTabs extends Component
 
     protected function loadNotes()
     {
+        $standardLink = $this->standardLink();
+
         return NotesModel::where([
-            ['entity_id', $this->standardLinkId],
+            ['school_id', $standardLink->school_id],
+            ['entity_id', $standardLink->id],
             ['entity_name', StandardLink::class],
         ])->orderByDesc('id')->get();
     }
@@ -522,7 +547,7 @@ class ClassQuickTabs extends Component
 
         $academicYear = SiteHelper::getAcademicYear($standardLink->school_id);
 
-        $conferences = \Gegok12\Videoroom\Models\VideoConference::where([
+        $conferences = VideoConference::where([
             ['school_id', $standardLink->school_id],
             ['academic_year_id', $academicYear->id],
             ['standard', $standardLink->id],

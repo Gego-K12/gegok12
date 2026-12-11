@@ -7,8 +7,10 @@
 
 namespace App\Livewire\Admin\Teacher\Profile;
 
+use App\Livewire\Admin\Teacher\Profile\Concerns\ResolvesSchoolTeacher;
 use App\Models\TransactionAccount;
-use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -18,14 +20,20 @@ use Livewire\Component;
  */
 class BankDetails extends Component
 {
+    use ResolvesSchoolTeacher;
+
+    #[Locked]
     public string $name;
 
+    #[Locked]
     public $teacherId;
 
+    #[Locked]
     public $schoolId;
 
     public bool $showModal = false;
 
+    #[Locked]
     public $editingId = null;
 
     public string $bank_name = '';
@@ -39,7 +47,7 @@ class BankDetails extends Component
     public function mount(string $name)
     {
         $this->name = $name;
-        $teacher = User::where('name', $name)->first();
+        $teacher = $this->resolveSchoolTeacherByName($name);
         $this->teacherId = $teacher->id;
         $this->schoolId = $teacher->school_id;
     }
@@ -72,9 +80,20 @@ class BankDetails extends Component
         $this->showModal = true;
     }
 
+    /**
+     * A bank account of THIS member in the signed-in admin's school, or 404.
+     */
+    protected function memberAccount($id): TransactionAccount
+    {
+        return TransactionAccount::where('id', $id)
+            ->where('user_id', $this->teacherId)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
+    }
+
     public function openEditModal(int $id): void
     {
-        $account = TransactionAccount::find($id);
+        $account = $this->memberAccount($id);
         $this->bank_name = $account->name;
         $this->key = $account->key;
         $this->account_number = $account->account_number;
@@ -91,12 +110,14 @@ class BankDetails extends Component
 
     public function save(): void
     {
+        $teacher = $this->resolveSchoolTeacherById($this->teacherId);
+        $account = $this->editingId !== null ? $this->memberAccount($this->editingId) : new TransactionAccount;
+
         $this->validate();
-        $account = $this->editingId !== null ? TransactionAccount::find($this->editingId) : new TransactionAccount;
 
         if ($this->editingId === null) {
-            $account->school_id = $this->schoolId;
-            $account->user_id = $this->teacherId;
+            $account->school_id = $teacher->school_id;
+            $account->user_id = $teacher->id;
         }
 
         $account->name = $this->bank_name;
@@ -111,7 +132,9 @@ class BankDetails extends Component
 
     public function render()
     {
-        $account = TransactionAccount::where('user_id', $this->teacherId)->first();
+        $account = TransactionAccount::where('user_id', $this->teacherId)
+            ->where('school_id', Auth::user()->school_id)
+            ->first();
 
         return view('livewire.admin.teacher.profile.bank-details', ['account' => $account]);
     }

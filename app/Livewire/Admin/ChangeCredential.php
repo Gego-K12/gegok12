@@ -12,12 +12,32 @@ use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class ChangeCredential extends Component
 {
     use Common, LogActivity;
 
+    /**
+     * Member usergroups whose login credentials a school admin may change
+     * here (teacher, student, parent, librarian, alumni, receptionist,
+     * accountant, stock keeper, non-teaching). Site admins/sub-admins and
+     * school admins/sub-admins (1-4) are never managed from this widget.
+     */
+    public const MANAGEABLE_USERGROUP_IDS = [
+        User::TEACHER_USERGROUP_ID,
+        User::STUDENT_USERGROUP_ID,
+        User::PARENT_USERGROUP_ID,
+        User::LIBRARIAN_USERGROUP_ID,
+        User::ALUMNI_USERGROUP_ID,
+        User::RECEPTIONIST_USERGROUP_ID,
+        User::ACCOUNTANT_USERGROUP_ID,
+        User::STOCK_KEEPER_USERGROUP_ID,
+        User::NON_TEACHING_USERGROUP_ID,
+    ];
+
+    #[Locked]
     public string $name;
 
     public bool $showModal = false;
@@ -26,6 +46,7 @@ class ChangeCredential extends Component
 
     public string $mobile_no = '';
 
+    #[Locked]
     public $usergroup_id;
 
     public function mount(string $name)
@@ -49,11 +70,23 @@ class ChangeCredential extends Component
 
     protected function loadCredentials(): void
     {
-        $user = User::where('name', $this->name)->where('school_id', Auth::user()->school_id)->first();
+        $user = $this->managedUser();
 
         $this->email = $user->email ?? '';
         $this->mobile_no = $user->mobile_no ?? '';
         $this->usergroup_id = $user->usergroup_id;
+    }
+
+    /**
+     * The target member, scoped to the admin's school and to the usergroups
+     * this widget is allowed to manage -- 404 otherwise.
+     */
+    protected function managedUser(): User
+    {
+        return User::where('name', $this->name)
+            ->where('school_id', Auth::user()->school_id)
+            ->whereIn('usergroup_id', self::MANAGEABLE_USERGROUP_IDS)
+            ->firstOrFail();
     }
 
     protected function rules(): array
@@ -115,12 +148,10 @@ class ChangeCredential extends Component
 
     public function submit()
     {
-        $this->validate();
+        $user = $this->managedUser();
+        $this->usergroup_id = $user->usergroup_id;
 
-        $user = User::where('name', $this->name)
-            ->where('usergroup_id', $this->usergroup_id)
-            ->where('school_id', Auth::user()->school_id)
-            ->first();
+        $this->validate();
 
         $user->tokens()->delete();
         $user->email = $this->email !== '' ? $this->email : null;

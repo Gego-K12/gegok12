@@ -12,7 +12,7 @@
         <ul class="flex flex-col lg:flex-row md:flex-row list-reset leading-loose my-2 text-sm">
             <li class="flex lg:px-4 md:px-2 py-1">
                 <div class="flex items-center"><span class="text-gray-700 font-medium mx-2">Description : </span></div>
-                <div><p>{!! $homework->description !!}</p></div>
+                <div><p>{!! \Purify::clean($homework->description) !!}</p></div>
             </li>
         </ul>
         <ul class="flex flex-col lg:flex-row md:flex-row list-reset leading-loose my-2 text-sm">

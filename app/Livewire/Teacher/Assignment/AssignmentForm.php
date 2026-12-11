@@ -5,6 +5,7 @@ namespace App\Livewire\Teacher\Assignment;
 use App\Events\Notification\SingleNotificationEvent;
 use App\Events\SinglePushEvent;
 use App\Helpers\SiteHelper;
+use App\Livewire\Teacher\Concerns\TeacherScope;
 use App\Models\Assignment;
 use App\Models\AssignmentApproval;
 use App\Models\StandardLink;
@@ -13,6 +14,7 @@ use App\Models\TeacherProfile;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -29,8 +31,9 @@ use Livewire\WithFileUploads;
  */
 class AssignmentForm extends Component
 {
-    use Common, LogActivity, WithFileUploads;
+    use Common, LogActivity, TeacherScope, WithFileUploads;
 
+    #[Locked]
     public ?int $assignmentId = null;
 
     public string $standardLinkId = '';
@@ -43,6 +46,7 @@ class AssignmentForm extends Component
 
     public $attachment;
 
+    #[Locked]
     public ?string $existingAttachmentPath = null;
 
     public string $marks = '';
@@ -56,7 +60,7 @@ class AssignmentForm extends Component
     public function mount($id = null): void
     {
         if ($id) {
-            $assignment = Assignment::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
+            $assignment = $this->loadEditableAssignment($id);
 
             $this->assignmentId = $assignment->id;
             $this->standardLinkId = (string) $assignment->standardLink_id;
@@ -69,6 +73,17 @@ class AssignmentForm extends Component
             $this->submissionDate = $assignment->submission_date ? $assignment->submission_date->format('Y-m-d') : '';
             $this->status = $assignment->status ?? '';
         }
+    }
+
+    /**
+     * Same school, and a plain teacher may only edit their own assignment.
+     */
+    protected function loadEditableAssignment($id): Assignment
+    {
+        $assignment = Assignment::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
+        abort_unless($this->canManageOwnedBy($assignment->teacher_id), 403);
+
+        return $assignment;
     }
 
     public function updatedStandardLinkId(): void
@@ -130,7 +145,7 @@ class AssignmentForm extends Component
         $rules = [
             'title' => ['nullable', 'max:50', 'regex:/\p{L}\p{M}*|./u'],
             'description' => ['nullable', 'max:255'],
-            'attachment' => ['nullable', 'mimes:jpeg,png,jpg,pdf'],
+            'attachment' => ['nullable', 'file', 'mimes:jpeg,png,jpg,pdf', 'max:20480'],
             'marks' => ['nullable'],
             'assignedDate' => ['nullable', 'after_or_equal:today'],
             'submissionDate' => ['nullable'],
@@ -181,7 +196,13 @@ class AssignmentForm extends Component
     {
         $this->validate();
 
-        return $this->assignmentId ? $this->updateAssignment() : $this->storeAssignment();
+        if ($this->assignmentId) {
+            return $this->updateAssignment($this->loadEditableAssignment($this->assignmentId));
+        }
+
+        $this->assertAllowedClassSubject($this->standardLinkId, $this->subjectId);
+
+        return $this->storeAssignment();
     }
 
     protected function notifyPrincipal(string $detailsKey): void
@@ -247,9 +268,8 @@ class AssignmentForm extends Component
         return redirect('/teacher/assignments')->with('successmessage', $message);
     }
 
-    protected function updateAssignment()
+    protected function updateAssignment(Assignment $assignment)
     {
-        $assignment = Assignment::where('id', $this->assignmentId)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         $assignment->title = $this->title;
         $assignment->description = $this->description;

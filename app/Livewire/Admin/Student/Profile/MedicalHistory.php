@@ -7,12 +7,16 @@
 
 namespace App\Livewire\Admin\Student\Profile;
 
+use App\Livewire\Admin\Student\Profile\Concerns\ResolvesSchoolStudent;
 use App\Models\StudentAcademic;
-use App\Models\User;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class MedicalHistory extends Component
 {
+    use ResolvesSchoolStudent;
+
+    #[Locked]
     public string $name;
 
     public array $medical = [];
@@ -21,7 +25,7 @@ class MedicalHistory extends Component
     {
         $this->name = $name;
 
-        $student = User::where('name', $name)->first();
+        $student = $this->resolveSchoolStudentByName($name);
         $studentAcademic = StudentAcademic::where('user_id', $student->id)->latest()->first();
 
         $this->medical = [

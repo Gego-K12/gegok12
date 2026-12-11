@@ -12,6 +12,7 @@ use App\Events\Notification\SingleNotificationEvent;
 use App\Events\SinglePushEvent;
 use App\Events\StandardPushEvent;
 use App\Helpers\SiteHelper;
+use App\Livewire\Teacher\Concerns\TeacherScope;
 use App\Models\Homework;
 use App\Models\HomeworkApproval;
 use App\Models\StandardLink;
@@ -22,6 +23,7 @@ use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -41,7 +43,7 @@ use Livewire\WithPagination;
  */
 class HomeworkList extends Component
 {
-    use Common, LivewireAlert, LogActivity, WithPagination;
+    use Common, LivewireAlert, LogActivity, TeacherScope, WithPagination;
 
     public string $paginationTheme = 'tailwind';
 
@@ -51,10 +53,14 @@ class HomeworkList extends Component
 
     public string $search = '';
 
+    #[Locked]
+    // View hint only; every action re-checks the role via userIsPrincipal().
     public bool $isPrincipal = false;
 
+    #[Locked]
     public ?int $approvalTargetId = null;
 
+    #[Locked]
     public string $approvalAction = '';
 
     public string $principalComments = '';
@@ -82,7 +88,10 @@ class HomeworkList extends Component
 
     public function openApprovalModal(int $id, string $action): void
     {
-        abort_unless($this->isPrincipal, 403);
+        abort_unless($this->userIsPrincipal(), 403);
+        abort_unless(in_array($action, ['approve', 'reject'], true), 422);
+
+        Homework::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         $this->approvalTargetId = $id;
         $this->approvalAction = $action;
@@ -114,7 +123,8 @@ class HomeworkList extends Component
 
     public function submitApproval(): void
     {
-        abort_unless($this->isPrincipal, 403);
+        abort_unless($this->userIsPrincipal(), 403);
+        abort_unless(in_array($this->approvalAction, ['approve', 'reject'], true), 422);
         $this->validate();
 
         $schoolId = Auth::user()->school_id;
@@ -199,13 +209,11 @@ class HomeworkList extends Component
 
     public function delete(int $id): void
     {
-        // Matches the original backend gate exactly: same-school only
-        // (Gate::allows('homework', ...) in the legacy controller), no
-        // owner/role restriction. The "draft only" restriction below is a
-        // faithful port of the original's UI-only restriction, not an
-        // authorization boundary the original enforced server-side either.
+        // Same-school, and a plain teacher may only delete their own
+        // homework (principals manage every homework in the school).
         $homework = Homework::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
         abort_unless($homework, 404);
+        abort_unless($this->canManageOwnedBy($homework->teacher_id), 403);
 
         $homework->delete();
 
@@ -226,7 +234,7 @@ class HomeworkList extends Component
         $schoolId = Auth::user()->school_id;
         $academicYear = SiteHelper::getAcademicYear($schoolId);
 
-        if ($this->isPrincipal) {
+        if ($this->userIsPrincipal()) {
             return SiteHelper::getStandardLinkList($schoolId) ?? collect();
         }
 
@@ -263,7 +271,7 @@ class HomeworkList extends Component
                 ['academic_year_id', $academicYear->id],
                 ['status', $this->status],
             ])
-            ->when(! $this->isPrincipal, fn ($q) => $q->where('teacher_id', Auth::id()))
+            ->when(! $this->userIsPrincipal(), fn ($q) => $q->where('teacher_id', Auth::id()))
             ->when($this->standardLinkId !== '', fn ($q) => $q->where('standardLink_id', $this->standardLinkId))
             ->when($this->search !== '', function ($q) {
                 $q->where(function ($sub) {
@@ -278,7 +286,7 @@ class HomeworkList extends Component
             'id' => $homework->id,
             'class_name' => optional($homework->standardLink)->StandardSection,
             'subject_name' => optional($homework->subject)->name ?? '--',
-            'description' => Str::limit((string) $homework->description, 50),
+            'description' => Str::limit(strip_tags((string) $homework->description), 50),
             'date' => $homework->date ? $homework->date->format('d-m-Y') : '--',
             'submission_date' => $homework->submission_date ? date('d-m-Y', strtotime($homework->submission_date)) : '--',
             'attachment' => $homework->attachment ? $homework->AttachmentPath : null,

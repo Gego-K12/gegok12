@@ -66,7 +66,7 @@
 
         <div class="mt-3.5 border border-gray-200 rounded-lg px-3.5 py-3 bg-white">
             <span class="block text-xs font-bold text-gray-500 mb-1.5">Description</span>
-            <div class="text-sm text-gray-900 leading-relaxed">{!! $task->to_do_list ?: '-' !!}</div>
+            <div class="text-sm text-gray-900 leading-relaxed">{!! $task->to_do_list ? \Purify::clean($task->to_do_list) : '-' !!}</div>
         </div>
     </div>
 

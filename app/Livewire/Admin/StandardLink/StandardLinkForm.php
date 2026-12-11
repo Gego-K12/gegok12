@@ -11,11 +11,14 @@ use App\Models\Section;
 use App\Models\Standard;
 use App\Models\StandardLink;
 use App\Models\Subject;
+use App\Models\User;
 use App\Models\Users\TeacherUser;
 use App\Traits\AcademicProcess;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -36,9 +39,10 @@ use Livewire\Component;
  *    and the edit path's exclusion of the current record now uses a valid
  *    `!=` comparison (it was the literal string '=!', not a real operator).
  * Preserved as-is (not fixed, since it's the existing, live behavior):
- *  - On Create, removing a subject/teacher row deletes the underlying
- *    Subject master record (not just the pending row); on Edit, removing a
- *    row is local-only. This mismatch exists in the original Vue forms too.
+ *  - Removing a subject/teacher row is now local-only in both modes. On
+ *    Create it previously deleted the school's Subject master record (and
+ *    every Teacherlink using it, in any class); on Edit the removed row's
+ *    Teacherlink is dropped by editStandardLink() on save.
  *  - Section names must be exactly one letter (A-Za-z) -- the original
  *    regex was a broken POSIX-lookalike pattern that, empirically, only
  *    ever accepted single letters; that's also the only kind of section
@@ -50,8 +54,10 @@ class StandardLinkForm extends Component
     use Common;
     use LogActivity;
 
+    #[Locked]
     public ?int $standardLinkId = null;
 
+    #[Locked]
     public bool $isEdit = false;
 
     // Create-only: user-selected; Edit-only: populated read-only from the
@@ -60,6 +66,7 @@ class StandardLinkForm extends Component
 
     public string $sectionId = '';
 
+    #[Locked]
     public string $standardName = '';
 
     // Edit-only: precomputed display labels, read directly off the loaded
@@ -103,7 +110,10 @@ class StandardLinkForm extends Component
         $this->isEdit = true;
         $this->standardLinkId = $id;
 
-        $standardLink = StandardLink::with('teacherlink')->findOrFail($id);
+        $standardLink = StandardLink::with('teacherlink')
+            ->where('id', $id)
+            ->where('school_id', $this->schoolId())
+            ->firstOrFail();
 
         $this->standardId = (string) $standardLink->standard_id;
         $this->sectionId = (string) $standardLink->section_id;
@@ -160,7 +170,9 @@ class StandardLinkForm extends Component
      */
     public function updatedStandardId(): void
     {
-        $this->standardName = (string) optional(Standard::find($this->standardId))->name;
+        $this->standardName = (string) optional(
+            Standard::where('id', $this->standardId)->where('school_id', $this->schoolId())->first()
+        )->name;
         $this->refreshRowsForClass();
     }
 
@@ -195,20 +207,12 @@ class StandardLinkForm extends Component
     }
 
     /**
-     * Create: also deletes the underlying Subject record, exactly like the
-     * old form's deleteRow() did (see class doc comment). Edit: local only.
+     * Removes the row from the form only. Never deletes the Subject master
+     * record; on Edit, editStandardLink() rebuilds this class's Teacherlinks
+     * from the remaining rows when the form is saved.
      */
     public function removeSubjectRow(int $index): void
     {
-        if (! $this->isEdit) {
-            $subjectId = $this->subjectRows[$index]['subject_id'] ?? null;
-
-            if ($subjectId) {
-                Subject::where('id', $subjectId)->delete();
-                \App\Models\Teacherlink::where('subject_id', $subjectId)->delete();
-            }
-        }
-
         unset($this->subjectRows[$index]);
         $this->subjectRows = array_values($this->subjectRows);
     }
@@ -284,8 +288,8 @@ class StandardLinkForm extends Component
     public function submitSubject(): void
     {
         $rules = [
-            'subjectStandardId' => ['required'],
-            'subjectSectionId' => ['required'],
+            'subjectStandardId' => ['required', Rule::exists('standards', 'id')->where('school_id', $this->schoolId())],
+            'subjectSectionId' => ['required', Rule::exists('sections', 'id')->where('school_id', $this->schoolId())],
         ];
 
         $attributes = [];
@@ -354,13 +358,31 @@ class StandardLinkForm extends Component
 
     public function save(): void
     {
+        $schoolId = $this->schoolId();
+
+        if ($this->isEdit) {
+            // Standard/Section are read-only on Edit: re-derive them from the
+            // stored record rather than trusting client-side values.
+            $existing = StandardLink::with('standard')
+                ->where('id', $this->standardLinkId)
+                ->where('school_id', $schoolId)
+                ->firstOrFail();
+
+            $this->standardId = (string) $existing->standard_id;
+            $this->sectionId = (string) $existing->section_id;
+            $this->standardName = (string) optional($existing->standard)->name;
+        }
+        $schoolTeacher = Rule::exists('users', 'id')
+            ->where('school_id', $schoolId)
+            ->where('usergroup_id', User::TEACHER_USERGROUP_ID);
+
         $rules = [
-            'classTeacherId' => [$this->isEdit ? 'required' : 'nullable'],
+            'classTeacherId' => [$this->isEdit ? 'required' : 'nullable', $schoolTeacher],
         ];
 
         if (! $this->isEdit) {
-            $rules['standardId'] = ['required'];
-            $rules['sectionId'] = ['required'];
+            $rules['standardId'] = ['required', Rule::exists('standards', 'id')->where('school_id', $schoolId)];
+            $rules['sectionId'] = ['required', Rule::exists('sections', 'id')->where('school_id', $schoolId)];
         }
 
         if ($this->isSeniorStandard()) {
@@ -372,17 +394,17 @@ class StandardLinkForm extends Component
         }
 
         foreach ($this->subjectRows as $i => $row) {
-            $rules["subjectRows.$i.subject_id"] = ['required'];
-
-            if ($this->isEdit) {
-                $rules["subjectRows.$i.teacher_id"] = ['required'];
-            }
+            $rules["subjectRows.$i.subject_id"] = ['required', Rule::exists('subjects', 'id')->where('school_id', $schoolId)];
+            $rules["subjectRows.$i.teacher_id"] = [$this->isEdit ? 'required' : 'nullable', $schoolTeacher];
         }
 
         $this->validate($rules, [
             'standardId.required' => 'Standard is required',
             'sectionId.required' => 'Section is required',
             'classTeacherId.required' => 'Class Teacher is required',
+            'classTeacherId.exists' => 'Select a valid Class Teacher',
+            'standardId.exists' => 'Select a valid Standard',
+            'sectionId.exists' => 'Select a valid Section',
             'stream.required' => 'Select Stream',
             'otherStream.required' => 'Enter Stream Name',
             'otherStream.regex' => 'Enter Valid Stream Name',

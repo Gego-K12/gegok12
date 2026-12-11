@@ -20,6 +20,8 @@ use App\Traits\Common;
 use App\Traits\LogActivity;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -37,6 +39,7 @@ class HomeworkForm extends Component
 {
     use Common, LogActivity, WithFileUploads;
 
+    #[Locked]
     public ?int $homeworkId = null;
 
     public string $standardLinkId = '';
@@ -49,6 +52,7 @@ class HomeworkForm extends Component
 
     public $attachment;
 
+    #[Locked]
     public ?string $existingAttachmentPath = null;
 
     public string $date = '';
@@ -133,12 +137,16 @@ class HomeworkForm extends Component
 
     protected function rules(): array
     {
+        $schoolId = Auth::user()->school_id;
+
         $rules = [
-            'standardLinkId' => ['required'],
-            'subjectId' => ['required'],
-            'teacherId' => ['nullable'],
+            'standardLinkId' => ['required', Rule::exists('standards_link', 'id')->where('school_id', $schoolId)],
+            'subjectId' => ['required', Rule::exists('subjects', 'id')->where('school_id', $schoolId)],
+            'teacherId' => ['nullable', Rule::exists('users', 'id')
+                ->where('school_id', $schoolId)
+                ->where('usergroup_id', User::TEACHER_USERGROUP_ID)],
             'description' => ['nullable'],
-            'attachment' => ['nullable', 'mimes:jpeg,png,jpg,pdf', 'max:20480'],
+            'attachment' => ['nullable', 'file', 'mimes:jpeg,png,jpg,pdf', 'max:20480'],
             'date' => ['nullable', 'after_or_equal:today'],
             'submissionDate' => ['required', 'after_or_equal:date'],
             'status' => ['required', 'in:draft,publish'],
@@ -165,6 +173,9 @@ class HomeworkForm extends Component
             'submissionDate.required' => 'Submission Date Is Required',
             'submissionDate.after_or_equal' => 'Submission date must be on or after the date',
             'submissionDate.after' => 'Submission date must be after the date',
+            'standardLinkId.exists' => 'Choose A Valid Class',
+            'subjectId.exists' => 'Choose A Valid Subject',
+            'teacherId.exists' => 'Choose A Valid Teacher',
             'attachment.mimes' => 'Choose A Valid File',
             'attachment.max' => 'Maximum File Size To Upload Is 20MB',
             'status.required' => 'Status Is Required',
@@ -182,7 +193,7 @@ class HomeworkForm extends Component
     {
         $schoolId = Auth::user()->school_id;
         $academicYear = SiteHelper::getAcademicYear($schoolId);
-        $standardLink = StandardLink::where('id', $this->standardLinkId)->first();
+        $standardLink = StandardLink::where('id', $this->standardLinkId)->where('school_id', $schoolId)->firstOrFail();
 
         $homework = new Homework;
         $homework->school_id = $schoolId;
@@ -221,14 +232,14 @@ class HomeworkForm extends Component
 
             event(new StandardPushEvent([
                 'school_id' => $schoolId,
-                'standard_id' => $this->standardLinkId,
+                'standard_id' => $standardLink->id,
                 'message' => 'New Home Work Added',
                 'type' => 'homework',
             ]));
 
             event(new ClassNotificationEvent([
                 'school_id' => $schoolId,
-                'standardLink_id' => $this->standardLinkId,
+                'standardLink_id' => $standardLink->id,
                 'details' => trans('notification.homework_add_success_msg'),
             ]));
         }
@@ -251,7 +262,7 @@ class HomeworkForm extends Component
     {
         $schoolId = Auth::user()->school_id;
         $homework = Homework::where('id', $this->homeworkId)->where('school_id', $schoolId)->firstOrFail();
-        $standardLink = StandardLink::where('id', $this->standardLinkId)->first();
+        $standardLink = StandardLink::where('id', $this->standardLinkId)->where('school_id', $schoolId)->firstOrFail();
 
         $homework->standardLink_id = $this->standardLinkId;
         $homework->subject_id = $this->subjectId;
@@ -277,14 +288,14 @@ class HomeworkForm extends Component
         } else {
             event(new StandardPushEvent([
                 'school_id' => $schoolId,
-                'standard_id' => $this->standardLinkId,
+                'standard_id' => $standardLink->id,
                 'message' => 'Home Work Updated',
                 'type' => 'homework',
             ]));
 
             event(new ClassNotificationEvent([
                 'school_id' => $schoolId,
-                'standardLink_id' => $this->standardLinkId,
+                'standardLink_id' => $standardLink->id,
                 'details' => trans('notification.homework_update_success_msg'),
             ]));
         }

@@ -21,6 +21,8 @@ use App\Traits\LogActivity;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -36,6 +38,7 @@ class NoticeboardForm extends Component
 {
     use Common, LogActivity, WithFileUploads;
 
+    #[Locked]
     public ?int $noticeId = null;
 
     public string $type = '';
@@ -52,10 +55,13 @@ class NoticeboardForm extends Component
 
     public $attachmentFile;
 
+    #[Locked]
     public ?string $existingAttachmentPath = null;
 
+    #[Locked]
     public ?int $backgroundId = null;
 
+    #[Locked]
     public ?string $backgroundImageUrl = null;
 
     public bool $showImageGallery = false;
@@ -95,10 +101,15 @@ class NoticeboardForm extends Component
         return BackgroundImage::where('school_id', Auth::user()->school_id)->latest()->get();
     }
 
-    public function selectBackground(int $id, string $path): void
+    public function selectBackground(int $id, ?string $path = null): void
     {
-        $this->backgroundId = $id;
-        $this->backgroundImageUrl = $path;
+        // $path is ignored: the image is re-loaded from this school's records.
+        $image = BackgroundImage::where('id', $id)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
+
+        $this->backgroundId = $image->id;
+        $this->backgroundImageUrl = $image->AttachmentPath;
         $this->showImageGallery = false;
     }
 
@@ -128,10 +139,12 @@ class NoticeboardForm extends Component
     public function addBackgroundImage(): void
     {
         $this->validate([
-            'newBackgroundImage' => ['required', 'mimes:jpg,jpeg,png'],
+            'newBackgroundImage' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ], [
             'newBackgroundImage.required' => 'Image is required',
+            'newBackgroundImage.image' => 'Choose jpg,jpeg,png file',
             'newBackgroundImage.mimes' => 'Choose jpg,jpeg,png file',
+            'newBackgroundImage.max' => 'Maximum file size to upload is 2MB',
         ]);
 
         $backgroundImage = new BackgroundImage;
@@ -146,16 +159,16 @@ class NoticeboardForm extends Component
     protected function rules(): array
     {
         $rules = [
-            'type' => ['required'],
+            'type' => ['required', 'in:school,class,teacher'],
             'title' => ['required', 'max:20', 'regex:/^[A-Za-z_~\-!@#\$%\^&*.,:(\)\s]+$/'],
             'publishDate' => ['required'],
             'expireDate' => ['required', 'after_or_equal:publishDate'],
             'description' => ['required'],
-            'attachmentFile' => ['nullable', 'mimes:pdf', 'max:8092'],
+            'attachmentFile' => ['nullable', 'file', 'mimes:pdf', 'max:8092'],
         ];
 
         if ($this->type === 'class') {
-            $rules['standardLinkId'] = ['required'];
+            $rules['standardLinkId'] = ['required', Rule::exists('standards_link', 'id')->where('school_id', Auth::user()->school_id)];
         }
 
         return $rules;
@@ -174,6 +187,8 @@ class NoticeboardForm extends Component
             'attachmentFile.mimes' => 'Choose a pdf file',
             'attachmentFile.max' => 'Maximum file size to upload is 8MB',
             'standardLinkId.required' => 'Class is required',
+            'standardLinkId.exists' => 'Class is required',
+            'type.in' => 'Notice To is required',
         ];
     }
 
@@ -222,6 +237,13 @@ class NoticeboardForm extends Component
     public function save()
     {
         $this->validate();
+
+        if ($this->backgroundId !== null && ! BackgroundImage::where('id', $this->backgroundId)
+            ->where('school_id', Auth::user()->school_id)
+            ->exists()) {
+            $this->backgroundId = null;
+            $this->backgroundImageUrl = null;
+        }
 
         return $this->noticeId ? $this->updateNotice() : $this->storeNotice();
     }

@@ -18,6 +18,7 @@ use App\Models\StudentAssignment;
 use App\Models\User;
 use App\Traits\Common;
 use App\Traits\LogActivity;
+use App\Traits\ScopesToParentChildren;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -29,6 +30,7 @@ class AssignmentController extends Controller
 {
     use Common;
     use LogActivity;
+    use ScopesToParentChildren;
 
     /**
      * Display a listing of the resource.
@@ -254,6 +256,10 @@ class AssignmentController extends Controller
     public function store(StudentAssignmentAddRequest $request, $assignment_id, $student_id)
     {
         //
+        Assignment::where('id', $assignment_id)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
+
         try {
             $school_id = Auth::user()->school_id;
 
@@ -325,8 +331,12 @@ class AssignmentController extends Controller
     public function destroy($id, $student_id)
     {
         //
+        // Only the submission belonging to the (middleware-verified) child.
+        $studentassignment = StudentAssignment::where('id', $id)
+            ->where('user_id', $student_id)
+            ->firstOrFail();
+
         try {
-            $studentassignment = StudentAssignment::where('id', $id)->first();
 
             if (Gate::allows('studentassignment', $studentassignment)) {
                 $assignment = Assignment::where('id', $studentassignment->assignment_id)->first();

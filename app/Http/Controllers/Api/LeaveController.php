@@ -20,6 +20,7 @@ use App\Models\TeacherLeaveApplication;
 use App\Models\User;
 use App\Traits\Common;
 use App\Traits\LogActivity;
+use App\Traits\ScopesToParentChildren;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -30,6 +31,7 @@ class LeaveController extends Controller
 {
     use Common;
     use LogActivity;
+    use ScopesToParentChildren;
 
     /**
      * Display a listing of the resource.
@@ -86,7 +88,8 @@ class LeaveController extends Controller
         try {
             $school_id = Auth::user()->school_id;
             $academic_year = SiteHelper::getAcademicYear($school_id);
-            $user = User::find($student_id);
+            // {student_id} is verified as the caller's child by the verify.child middleware.
+            $user = User::where('school_id', $school_id)->findOrFail($student_id);
 
             $leave = new TeacherLeaveApplication;
 
@@ -157,7 +160,7 @@ class LeaveController extends Controller
         $academic_year = SiteHelper::getAcademicYear($school_id);
         $array = [];
 
-        $leave = TeacherLeaveApplication::where('id', $id)->first();
+        $leave = $this->findOwnLeave($id);
 
         $array['from_date'] = date('d-m-Y H:i:s', strtotime($leave->from_date));
         $array['to_date'] = date('d-m-Y H:i:s', strtotime($leave->to_date));
@@ -182,9 +185,9 @@ class LeaveController extends Controller
     public function update(StudentLeaveUpdateRequest $request, $id)
     {
         //
-        try {
-            $leave = TeacherLeaveApplication::where('id', $id)->first();
+        $leave = $this->findOwnLeave($id);
 
+        try {
             $leave->from_date = date('Y-m-d H:i:s', strtotime($request->from_date));
             $leave->to_date = date('Y-m-d H:i:s', strtotime($request->to_date));
             $leave->reason_id = $request->reason_id;
@@ -244,9 +247,9 @@ class LeaveController extends Controller
     public function destroy($id)
     {
         //
-        try {
-            $leave = TeacherLeaveApplication::where('id', $id)->first();
+        $leave = $this->findOwnLeave($id);
 
+        try {
             $leave->status = 'cancelled';
             $leave->save();
 
@@ -270,5 +273,17 @@ class LeaveController extends Controller
         } catch (Exception $e) {
             Log::info($e->getMessage());
         }
+    }
+
+    /**
+     * A leave application the caller may act on: same school, and filed
+     * for one of the caller's own children. 404 otherwise.
+     */
+    private function findOwnLeave($id): TeacherLeaveApplication
+    {
+        return TeacherLeaveApplication::where('id', $id)
+            ->where('school_id', Auth::user()->school_id)
+            ->whereIn('user_id', $this->childIds())
+            ->firstOrFail();
     }
 }

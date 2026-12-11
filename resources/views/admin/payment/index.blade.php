@@ -8,7 +8,6 @@
     </div>
 	<form action="#" id="payment_form">
 		<input type="hidden" class="tw-form-control w-1/4" id="key" name="key" placeholder="Merchant Key" value="{{ $key }}">
-	    <input type="hidden" class="tw-form-control w-1/4" id="salt" name="salt" placeholder="Merchant Salt" value="{{ $salt }}">
 		<input type="hidden" class="tw-form-control w-1/4" id="udf5" name="udf5" value="{{ $udf5 }}">
 		<input type="hidden" class="tw-form-control w-1/4" id="surl" name="surl" value="{{ $surl }}">
 	    <input type="hidden" class="tw-form-control w-1/4" id="url" name="url" value="{{ $url }}">
@@ -89,7 +88,6 @@
           	type: 'post',
           	data: JSON.stringify({ 
 	            key: $('#key').val(),
-				salt: $('#salt').val(),
 				txnid: $('#txnid').val(),
 				amount: $('#amount').val(),
 			    pinfo: $('#pinfo').val(),
@@ -134,10 +132,8 @@
 			//console.log( BOLT.response.txnStatus );		
 			if(BOLT.response.txnStatus != 'CANCEL')
 			{
-				//Salt is passd here for demo purpose only. For practical use keep salt at server side only.
 				var fr = '<form action=\"'+$('#surl').val()+'\" method=\"post\">' +
 				'<input type=\"hidden\" name=\"key\" value=\"'+BOLT.response.key+'\" />' +
-				'<input type=\"hidden\" name=\"salt\" value=\"'+$('#salt').val()+'\" />' +
 				'<input type=\"hidden\" name=\"txnid\" value=\"'+BOLT.response.txnid+'\" />' +
 				'<input type=\"hidden\" name=\"amount\" value=\"'+BOLT.response.amount+'\" />' +
 				'<input type=\"hidden\" name=\"productinfo\" value=\"'+BOLT.response.productinfo+'\" />' +
@@ -147,7 +143,9 @@
 				'<input type=\"hidden\" name=\"udf1\" value=\"'+BOLT.response.udf1+'\" />' +
 				'<input type=\"hidden\" name=\"mihpayid\" value=\"'+BOLT.response.mihpayid+'\" />' +
 				'<input type=\"hidden\" name=\"status\" value=\"'+BOLT.response.status+'\" />' +
+				'<input type=\"hidden\" name=\"_token\" value=\"{{ csrf_token() }}\" />' +
 				'<input type=\"hidden\" name=\"hash\" value=\"'+BOLT.response.hash+'\" />' +
+				(BOLT.response.additionalCharges ? '<input type=\"hidden\" name=\"additionalCharges\" value=\"'+BOLT.response.additionalCharges+'\" />' : '') +
 				'</form>';
 				var form = jQuery(fr);
 				jQuery('body').append(form);								

@@ -10,6 +10,7 @@ namespace App\Livewire\Teacher\Todolist;
 use App\Models\TaskAssignee;
 use App\Services\TaskReaderService;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -22,6 +23,7 @@ use Livewire\Component;
  */
 class TaskShow extends Component
 {
+    #[Locked]
     public int $taskId;
 
     public function mount(int $taskId): void

@@ -8,11 +8,15 @@
 namespace App\Livewire\Admin\Student\Profile;
 
 use App\Http\Resources\API\BookLending as BookLendingResource;
-use App\Models\User;
+use App\Livewire\Admin\Student\Profile\Concerns\ResolvesSchoolStudent;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class LibraryActivity extends Component
 {
+    use ResolvesSchoolStudent;
+
+    #[Locked]
     public string $name;
 
     public array $lent = [];
@@ -21,7 +25,7 @@ class LibraryActivity extends Component
     {
         $this->name = $name;
 
-        $student = User::with('lending')->where('name', $name)->first();
+        $student = $this->resolveSchoolStudentByName($name, ['lending']);
 
         $this->lent = $student->lending
             ->map(fn ($item) => (new BookLendingResource($item))->toArray(request()))

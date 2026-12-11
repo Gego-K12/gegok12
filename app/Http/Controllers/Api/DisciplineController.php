@@ -11,11 +11,14 @@ use App\Helpers\SiteHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\API\Discipline as DisciplineResource;
 use App\Models\Discipline;
+use App\Traits\ScopesToParentChildren;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
 class DisciplineController extends Controller
 {
+    use ScopesToParentChildren;
+
     /**
      * Display a listing of the resource.
      *
@@ -62,7 +65,10 @@ class DisciplineController extends Controller
     public function show($id)
     {
         //
-        $discipline = Discipline::where('id', $id)->get();
+        $discipline = Discipline::where('id', $id)
+            ->whereIn('user_id', $this->childIds())
+            ->where('notify_parents', 1)
+            ->get();
 
         $discipline = DisciplineResource::collection($discipline);
 

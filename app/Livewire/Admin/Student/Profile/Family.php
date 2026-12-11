@@ -8,11 +8,15 @@
 namespace App\Livewire\Admin\Student\Profile;
 
 use App\Http\Resources\UserRelation as UserRelationResource;
-use App\Models\User;
+use App\Livewire\Admin\Student\Profile\Concerns\ResolvesSchoolStudent;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Family extends Component
 {
+    use ResolvesSchoolStudent;
+
+    #[Locked]
     public string $name;
 
     public array $parents = [];
@@ -21,7 +25,7 @@ class Family extends Component
     {
         $this->name = $name;
 
-        $student = User::with('userprofile')->where('name', $name)->first();
+        $student = $this->resolveSchoolStudentByName($name, ['userprofile']);
 
         $this->parents = $student->parents
             ->map(fn ($parent) => (new UserRelationResource($parent))->toArray(request()))

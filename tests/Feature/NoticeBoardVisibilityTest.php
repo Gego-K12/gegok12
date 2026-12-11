@@ -9,6 +9,7 @@ namespace Tests\Feature;
 
 use App\Models\NoticeBoard;
 use App\Models\School;
+use App\Models\StudentParentLink;
 use App\Models\User;
 use App\Services\NoticeBoardReaderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -198,7 +199,16 @@ class NoticeBoardVisibilityTest extends TestCase
     public function test_parent_api_class_tab_returns_only_that_students_class(): void
     {
         $s = $this->buildScenario();
-        Sanctum::actingAs($s['student']);
+
+        // /api/v2 is the parent app: only parents get tokens for it, and
+        // {student_id} must be one of their children (verify.child).
+        $parent = User::factory()->parent()->for($s['student']->school)->create();
+        StudentParentLink::factory()->create([
+            'school_id' => $s['student']->school_id,
+            'parent_id' => $parent->id,
+            'student_id' => $s['student']->id,
+        ]);
+        Sanctum::actingAs($parent);
 
         $response = $this->getJson('/api/v2/notices/'.$s['student']->id);
 

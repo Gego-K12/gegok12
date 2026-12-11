@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Plugin;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -27,7 +26,6 @@ Route::get('/schooladmin/{id}/impersonate', 'Auth\ImpersonateController@schoolAd
 // Email Verification for Member
 Route::get('/emailverification/{token}', 'Auth\EmailVerificationController@emailverification');
 // OTP Verification
-Route::get('/checksms', 'TestController@checksms');
 Route::get('/verifyotp', 'OTPController@create');
 Route::post('/verifyotp', 'OTPController@store');
 // siteadmin
@@ -49,21 +47,9 @@ Route::group(['middleware' => ['auth', 'siteadmin']], function () {
     });
 });
 
-Route::get('/cache-clear', function () {
-    Artisan::call('cache:clear');
-});
-
 Route::get('/{slug}/admission-form', 'AdmissionController@create');
 
 
-
-if (file_exists(base_path('routes/ghellow-teacher-admin.php'))) {
-    require base_path('routes/gfee.php');
-}
-
-if (file_exists(base_path('routes/.php'))) {
-    require base_path('routes/gfee.php');
-}
 
 // if (file_exists(base_path('routes/gtimetable.php'))) {
 //     require base_path('routes/gtimetable.php');

@@ -4,6 +4,7 @@ namespace App\Livewire\Admin\Setting;
 
 use App\Models\Country;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -20,6 +21,7 @@ class CountryDetail extends Component
      *
      * @var int|string
      */
+    #[Locked]
     public $countryDetailId;
 
     /**

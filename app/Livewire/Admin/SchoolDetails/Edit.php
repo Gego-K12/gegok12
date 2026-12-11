@@ -13,6 +13,7 @@ use App\Models\SchoolDetail;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -70,10 +71,12 @@ class Edit extends Component
 
     public $schoolLogo = null;
 
+    #[Locked]
     public ?string $schoolLogoDisplay = null;
 
     public $principalSignature = null;
 
+    #[Locked]
     public ?string $principalSignatureDisplay = null;
 
     public array $countrylist = [];
@@ -151,8 +154,8 @@ class Edit extends Component
             'pincode' => ['required', 'numeric', 'digits:6'],
             'website' => ['nullable', 'url'],
             'address' => ['required', 'string'],
-            'schoolLogo' => ['nullable', 'image', 'mimes:png,jpg,jpeg'],
-            'principalSignature' => ['nullable', 'image', 'mimes:png,jpg,jpeg'],
+            'schoolLogo' => ['nullable', 'image', 'mimes:png,jpg,jpeg', 'max:2048'],
+            'principalSignature' => ['nullable', 'image', 'mimes:png,jpg,jpeg', 'max:2048'],
         ];
     }
 

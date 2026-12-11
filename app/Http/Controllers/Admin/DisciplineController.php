@@ -81,7 +81,7 @@ class DisciplineController extends Controller
     public function show($id)
     {
         //
-        $discipline = Discipline::where('id', $id)->first();
+        $discipline = Discipline::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         return view('/admin/discipline/show', ['discipline' => $discipline]);
     }
@@ -95,7 +95,7 @@ class DisciplineController extends Controller
     public function edit($id)
     {
         //
-        $discipline = Discipline::where('id', $id)->first();
+        $discipline = Discipline::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         return view('/admin/discipline/edit', ['discipline' => $discipline]);
     }
@@ -103,8 +103,9 @@ class DisciplineController extends Controller
     public function updateStatus(Request $request, $id)
     {
         //
+        $discipline = Discipline::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
+
         try {
-            $discipline = Discipline::where('id', $id)->first();
 
             $discipline->notify_parents = $request->status;
 
@@ -163,8 +164,9 @@ class DisciplineController extends Controller
     public function destroy($id)
     {
         //
+        $discipline = Discipline::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
+
         try {
-            $discipline = Discipline::where('id', $id)->first();
 
             if ($discipline->notify_parents == 1) {
                 $student = User::where('id', $discipline->user_id)->first();
@@ -200,7 +202,7 @@ class DisciplineController extends Controller
                 $message
             );
 
-            return redirect()->back()->with('successmessage',$message);
+            return redirect()->back()->with('successmessage', $message);
         } catch (Exception $e) {
         }
     }

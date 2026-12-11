@@ -9,10 +9,12 @@ namespace App\Livewire\Teacher\Classwall;
 
 use App\Helpers\SiteHelper;
 use App\Models\Post;
+use App\Models\User;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -36,14 +38,16 @@ class PostList extends Component
 
     public ?int $openMenuPostId = null;
 
+    #[Locked]
     public int $entityId;
 
+    #[Locked]
     public string $entityName;
 
     public function mount(?int $entityId = null, ?string $entityName = null): void
     {
         $this->entityId = $entityId ?? Auth::id();
-        $this->entityName = $entityName ?? \App\Models\User::class;
+        $this->entityName = $entityName ?? User::class;
     }
 
     public function toggleMenu(?int $id): void
@@ -53,7 +57,7 @@ class PostList extends Component
 
     public function deletePost(int $id): void
     {
-        $post = Post::find($id);
+        $post = Post::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
         abort_unless($post, 404);
         abort_unless(Gate::allows('post', $post), 403);
         abort_unless($post->created_by == Auth::id(), 403);

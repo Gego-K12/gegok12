@@ -51,4 +51,11 @@ return [
         'secret' => env('RAZORPAY_SECRET'),
     ],
 
+    // School subscription checkout (Admin\PaymentController). The salt must
+    // stay server-side: it is what makes PayU's response hash trustworthy.
+    'payu' => [
+        'key' => env('PAYU_MERCHANT_KEY'),
+        'salt' => env('PAYU_MERCHANT_SALT'),
+    ],
+
 ];

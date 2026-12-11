@@ -15,6 +15,7 @@ use App\Services\NoticeBoardReaderService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -31,6 +32,7 @@ class ClassQuickTabs extends Component
 
     public string $paginationTheme = 'tailwind';
 
+    #[Locked]
     public int $standardLinkId;
 
     public string $activeTab = 'notice';

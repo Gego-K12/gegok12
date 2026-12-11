@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -40,11 +41,12 @@ class PageShow extends Component
 {
     use Common, LogActivity;
 
+    #[Locked]
     public int $pageId;
 
     public function mount(int $id): void
     {
-        $page = ClassRoomPage::where('id', $id)->first();
+        $page = ClassRoomPage::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
         abort_unless($page, 404);
 
         $this->pageId = $page->id;
@@ -52,7 +54,9 @@ class PageShow extends Component
 
     protected function currentPage(): ClassRoomPage
     {
-        return ClassRoomPage::findOrFail($this->pageId);
+        return ClassRoomPage::where('id', $this->pageId)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
     }
 
     protected function pageDetailFor(ClassRoomPage $page): ClassRoomPageDetail

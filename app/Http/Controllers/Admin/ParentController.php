@@ -122,7 +122,7 @@ class ParentController extends Controller
     public function show($name)
     {
         //
-        $user = ParentUser::where('name', $name)->first();
+        $user = ParentUser::where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
         $userprofile = Userprofile::where('user_id', $user->id)->first();
         $parentprofile = $user->getParentDetails();
 
@@ -142,7 +142,7 @@ class ParentController extends Controller
     public function showChildren($name)
     {
         //
-        $parent = ParentUser::where('name', $name)->first();
+        $parent = ParentUser::where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         return ChildrenResource::collection($parent->children);
     }
@@ -156,7 +156,7 @@ class ParentController extends Controller
     public function showFeedbacks($name)
     {
         //
-        $parent = ParentUser::where('name', $name)->first();
+        $parent = ParentUser::where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
         $conversation = Feedback::where('parent_id', $parent->id)->get();
 
         return FeedbackResource::collection($conversation);
@@ -171,7 +171,7 @@ class ParentController extends Controller
     public function showActivityLog($name)
     {
         //
-        $user = ParentUser::with('userprofile')->where('name', $name)->first();
+        $user = ParentUser::with('userprofile')->where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         if (Gate::allows('member', $user)) {
             $activitylog = ActivityLog::where('subject_id', $user->id)->paginate(5);
@@ -191,7 +191,7 @@ class ParentController extends Controller
     public function edit($name)
     {
         //
-        $user = ParentUser::where('name', $name)->first();
+        $user = ParentUser::where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         if (Gate::allows('member', $user)) {
             return view('/admin/parent/edit', ['user' => $user]);
@@ -208,10 +208,11 @@ class ParentController extends Controller
      */
     public function destroy($name)
     {
+        $user = ParentUser::where('name', $name)->where('school_id', Auth::user()->school_id)->firstOrFail();
+
         \DB::beginTransaction();
 
         try {
-            $user = ParentUser::where('name', $name)->first();
             $studentparentlink = StudentParentLink::where('parent_id', $user->id)->first();
 
             if ($studentparentlink) {

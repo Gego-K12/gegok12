@@ -12,7 +12,6 @@ use App\Models\TelephoneDirectory;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Exception;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Log;
@@ -52,7 +51,7 @@ class TelephoneDirectoryController extends Controller
     public function show($id)
     {
         //
-        $telephonedirectory = TelephoneDirectory::where('id', $id)->first();
+        $telephonedirectory = TelephoneDirectory::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         return view('/admin/telephonedirectory/show', ['telephonedirectory' => $telephonedirectory]);
     }
@@ -66,7 +65,7 @@ class TelephoneDirectoryController extends Controller
     public function edit($id)
     {
         //
-        $telephonedirectory = TelephoneDirectory::where('id', $id)->first();
+        $telephonedirectory = TelephoneDirectory::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         return view('/admin/telephonedirectory/edit', ['telephonedirectory' => $telephonedirectory]);
     }
@@ -80,8 +79,9 @@ class TelephoneDirectoryController extends Controller
     public function destroy($id)
     {
         //
+        $telephonedirectory = TelephoneDirectory::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
+
         try {
-            $telephonedirectory = TelephoneDirectory::where('id', $id)->first();
             $telephonedirectory->delete();
 
             $message = trans('messages.delete_success_msg', ['module' => 'Telephone Directory']);

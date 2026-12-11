@@ -12,7 +12,10 @@ use App\Models\Post;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 /**
@@ -33,6 +36,7 @@ class PostEdit extends Component
 {
     use Common, LogActivity, WithFileUploads;
 
+    #[Locked]
     public int $postId;
 
     public string $description = '';
@@ -45,7 +49,7 @@ class PostEdit extends Component
 
     public string $postedAt = '';
 
-    /** @var array<\Livewire\Features\SupportFileUploads\TemporaryUploadedFile> */
+    /** @var array<TemporaryUploadedFile> */
     public array $newAttachments = [];
 
     public function mount(int $id): void
@@ -89,13 +93,13 @@ class PostEdit extends Component
     {
         $rules = [
             'description' => ['required'],
-            'visibility' => ['required'],
+            'visibility' => ['required', 'in:all_class,select_class,select_page'],
             'newAttachments' => ['nullable', 'array', 'max:6'],
             'newAttachments.*' => ['image', 'mimes:jpeg,png,jpg', 'max:512'],
         ];
 
         if ($this->visibility === 'select_class') {
-            $rules['visibleFor'] = ['required'];
+            $rules['visibleFor'] = ['required', Rule::exists('standards_link', 'id')->where('school_id', Auth::user()->school_id)];
         }
 
         if ($this->postLater) {
@@ -135,6 +139,8 @@ class PostEdit extends Component
 
         if ($this->postLater) {
             $post->post_created_at = date('Y-m-d H:i:s', strtotime($this->postedAt));
+            // Rescheduling must also un-publish, or the post stays live.
+            $post->is_posted = 0;
             $post->status = 'pending';
         } else {
             $post->post_created_at = date('Y-m-d H:i:s');

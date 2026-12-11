@@ -14,6 +14,7 @@ use App\Models\CustomField;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\SpatieTag;
+use App\Models\StandardLink;
 use App\Models\StudentAcademic;
 use App\Models\User;
 use App\Models\Userprofile;
@@ -21,7 +22,10 @@ use App\Models\Users\StudentUser;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use App\Traits\RegisterUser;
+use Gegok12\Fee\Models\Fee;
+use Gegok12\Fee\Models\FeePayment;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -294,6 +298,44 @@ class StudentList extends Component
         $this->selected = [];
     }
 
+    /**
+     * $selected round-trips through the browser; intersect it with this
+     * school's students so a bulk action can never touch foreign users.
+     *
+     * @return array<int, int>
+     */
+    protected function scopedSelectedIds(): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $this->selected)));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $allowed = StudentUser::where('school_id', Auth::user()->school_id)
+            ->ByRole(User::STUDENT_USERGROUP_ID)
+            ->whereIn('id', $ids)
+            ->pluck('id')
+            ->all();
+
+        // Preserve the caller's selection order.
+        return array_values(array_intersect($ids, $allowed));
+    }
+
+    /**
+     * Groups visible to this school: class groups for one of its own
+     * standard links, plus global (no standard link) groups.
+     */
+    protected function schoolGroupsQuery()
+    {
+        $schoolId = Auth::user()->school_id;
+
+        return Group::where(function ($q) use ($schoolId) {
+            $q->whereNull('standardLink_id')
+                ->orWhereIn('standardLink_id', StandardLink::where('school_id', $schoolId)->select('id'));
+        });
+    }
+
     protected function requireSelection(): bool
     {
         if (empty($this->selected)) {
@@ -332,10 +374,18 @@ class StudentList extends Component
             'tagName.required' => 'Please enter a tag name.',
         ], ['tagName' => 'Tag name']);
 
+        $selectedIds = $this->scopedSelectedIds();
+
+        if ($selectedIds === []) {
+            session()->flash('error', 'Please select at least one student.');
+
+            return;
+        }
+
         $tag = SpatieTag::findOrCreate(trim($this->tagName), 'student');
 
-        foreach ($this->selected as $studentId) {
-            $student = StudentUser::find($studentId);
+        foreach ($selectedIds as $studentId) {
+            $student = StudentUser::where('school_id', Auth::user()->school_id)->find($studentId);
 
             if ($student && ! $student->tags()->where('tags.id', $tag->id)->exists()) {
                 $student->attachTag($tag);
@@ -378,8 +428,19 @@ class StudentList extends Component
         // matching the old List.vue, which pushed each student's `parent_id`
         // array (App\Http\Resources\User -- itself an array of parent ids for
         // that one student) as a single entry -- not a flattened/deduped list.
-        $selectedStudents = StudentUser::whereIn('id', $this->selected)->get()->keyBy('id');
-        $parentIdGroups = collect($this->selected)->map(function ($studentId) use ($selectedStudents) {
+        $selectedIds = $this->scopedSelectedIds();
+
+        if ($selectedIds === []) {
+            session()->flash('error', 'Please select at least one student.');
+
+            return;
+        }
+
+        $selectedStudents = StudentUser::where('school_id', Auth::user()->school_id)
+            ->whereIn('id', $selectedIds)
+            ->get()
+            ->keyBy('id');
+        $parentIdGroups = collect($selectedIds)->map(function ($studentId) use ($selectedStudents) {
             $student = $selectedStudents->get($studentId);
 
             return $student ? $student->parents->pluck('parent_id')->all() : [];
@@ -387,7 +448,7 @@ class StudentList extends Component
 
         $payload = (object) [
             'selected' => $parentIdGroups,
-            'selectedUsers' => $this->selected,
+            'selectedUsers' => array_map('strval', $selectedIds),
             'subject' => $this->subject,
             'message' => $this->message,
             'send_later' => $this->sendLater,
@@ -423,9 +484,10 @@ class StudentList extends Component
     public function submitShift(): void
     {
         $this->validate([
-            'shiftStandard' => ['required'],
+            'shiftStandard' => ['required', Rule::exists('standards_link', 'id')->where('school_id', Auth::user()->school_id)],
         ], [
             'shiftStandard.required' => 'Please select a class to shift to.',
+            'shiftStandard.exists' => 'Please select a valid class to shift to.',
         ]);
 
         if (! ($this->shiftAckScope && $this->shiftAckRecords && $this->shiftAckIrreversible)) {
@@ -437,7 +499,9 @@ class StudentList extends Component
         $schoolId = Auth::user()->school_id;
         $academicYear = SiteHelper::getAcademicYear($schoolId);
 
-        foreach ($this->selected as $studentId) {
+        $selectedIds = $this->scopedSelectedIds();
+
+        foreach ($selectedIds as $studentId) {
             $studentAcademic = StudentAcademic::where('user_id', $studentId)
                 ->where('school_id', $schoolId)
                 ->where('academic_year_id', $academicYear->id)
@@ -455,7 +519,7 @@ class StudentList extends Component
                 continue;
             }
 
-            $user = User::where('id', $studentId)->first();
+            $user = User::where('id', $studentId)->where('school_id', $schoolId)->firstOrFail();
             $user->usergroup_id = 9;
             $user->save();
 
@@ -474,7 +538,7 @@ class StudentList extends Component
             $this->CreateAlumni($data, '', 9, $schoolId, $user);
         }
 
-        session()->flash('success', count($this->selected).' students shifted successfully');
+        session()->flash('success', count($selectedIds).' students shifted successfully');
         $this->closeShiftModal();
         $this->selected = [];
     }
@@ -501,14 +565,25 @@ class StudentList extends Component
     public function submitGroup(): void
     {
         $this->validate([
-            'groupId' => ['required', 'exists:groups,id'],
+            'groupId' => ['required', function ($attribute, $value, $fail) {
+                if (! $this->schoolGroupsQuery()->whereKey($value)->exists()) {
+                    $fail('Selected group invalid');
+                }
+            }],
         ], [
             'groupId.required' => 'Please select group',
-            'groupId.exists' => 'Selected group invalid',
         ]);
 
+        $selectedIds = $this->scopedSelectedIds();
+
+        if ($selectedIds === []) {
+            session()->flash('error', 'Please select at least one student.');
+
+            return;
+        }
+
         $existingMembers = GroupMember::where('group_id', $this->groupId)
-            ->whereIn('member_id', $this->selected)
+            ->whereIn('member_id', $selectedIds)
             ->pluck('member_id')
             ->toArray();
 
@@ -523,7 +598,7 @@ class StudentList extends Component
             return;
         }
 
-        foreach ($this->selected as $studentId) {
+        foreach ($selectedIds as $studentId) {
             GroupMember::create([
                 'group_id' => $this->groupId,
                 'member_id' => $studentId,
@@ -573,7 +648,7 @@ class StudentList extends Component
         $schoolId = Auth::user()->school_id;
         $academicYear = SiteHelper::getAcademicYear($schoolId);
 
-        $fees = \Gegok12\Fee\Models\Fee::where('school_id', $schoolId)
+        $fees = Fee::where('school_id', $schoolId)
             ->where('academic_year_id', $academicYear->id)
             ->with('standardLink');
 
@@ -613,11 +688,25 @@ class StudentList extends Component
 
         $schoolId = Auth::user()->school_id;
         $academicYear = SiteHelper::getAcademicYear($schoolId);
-        $firstUserId = $this->selected[0];
-        $firstUser = User::where('id', $firstUserId)->first();
+        $selectedIds = $this->scopedSelectedIds();
+
+        if ($selectedIds === []) {
+            session()->flash('error', 'Please select at least one student.');
+
+            return;
+        }
+
+        $firstUserId = $selectedIds[0];
+        $firstUser = User::where('id', $firstUserId)->where('school_id', $schoolId)->firstOrFail();
         $firstStandardLink = optional(optional($firstUser->studentAcademicLatest)->standardLink)->StandardSection;
 
-        $fee = \Gegok12\Fee\Models\Fee::where('id', $this->feeId)->first();
+        $fee = Fee::where('id', $this->feeId)->where('school_id', $schoolId)->first();
+
+        if (! $fee) {
+            $this->addError('feeId', 'Select Any One Fee');
+
+            return;
+        }
         $feeStandardLabel = $fee->standardLink_id === null ? '--' : optional($fee->standardLink)->StandardSection;
 
         if ($feeStandardLabel !== '--' && $feeStandardLabel !== $firstStandardLink) {
@@ -626,7 +715,7 @@ class StudentList extends Component
             return;
         }
 
-        $alreadyPaid = \Gegok12\Fee\Models\FeePayment::whereHas('fee', function ($q) use ($schoolId, $academicYear) {
+        $alreadyPaid = FeePayment::whereHas('fee', function ($q) use ($schoolId, $academicYear) {
             $q->where('school_id', $schoolId)->where('academic_year_id', $academicYear->id);
         })->where('fee_id', $this->feeId)->where('user_id', $firstUserId)->where('status', 1)->exists();
 
@@ -636,7 +725,7 @@ class StudentList extends Component
             return;
         }
 
-        $applicable = \Gegok12\Fee\Models\FeePayment::whereHas('fee', function ($q) use ($schoolId, $academicYear) {
+        $applicable = FeePayment::whereHas('fee', function ($q) use ($schoolId, $academicYear) {
             $q->where('school_id', $schoolId)->where('academic_year_id', $academicYear->id);
         })->where('fee_id', $this->feeId)->where('user_id', $firstUserId)->where('status', 0)->exists();
 
@@ -649,11 +738,16 @@ class StudentList extends Component
         $count = 0;
         $feepayment = null;
 
-        foreach ($this->selected as $userId) {
-            $user = User::where('id', $userId)->first();
+        foreach ($selectedIds as $userId) {
+            $user = User::where('id', $userId)->where('school_id', $schoolId)->first();
+
+            if (! $user) {
+                continue;
+            }
+
             $standardLink = optional(optional($user->studentAcademicLatest)->standardLink)->StandardSection;
 
-            $alreadyPaidForUser = \Gegok12\Fee\Models\FeePayment::whereHas('fee', function ($q) use ($schoolId, $academicYear) {
+            $alreadyPaidForUser = FeePayment::whereHas('fee', function ($q) use ($schoolId, $academicYear) {
                 $q->where('school_id', $schoolId)->where('academic_year_id', $academicYear->id);
             })->where('fee_id', $this->feeId)->where('user_id', $userId)->where('status', 1)->exists();
 
@@ -665,11 +759,11 @@ class StudentList extends Component
                 continue;
             }
 
-            $existingUnpaid = \Gegok12\Fee\Models\FeePayment::whereHas('fee', function ($q) use ($schoolId, $academicYear) {
+            $existingUnpaid = FeePayment::whereHas('fee', function ($q) use ($schoolId, $academicYear) {
                 $q->where('school_id', $schoolId)->where('academic_year_id', $academicYear->id);
             })->where('fee_id', $this->feeId)->where('user_id', $userId)->where('status', 0)->first();
 
-            $feepayment = $existingUnpaid ?: new \Gegok12\Fee\Models\FeePayment;
+            $feepayment = $existingUnpaid ?: new FeePayment;
             $feepayment->fee_id = $this->feeId;
             $feepayment->user_id = $userId;
             $feepayment->paid_amount = $fee->amount;
@@ -796,7 +890,7 @@ class StudentList extends Component
             'transports' => SiteHelper::getTransportList(),
             'castes' => SiteHelper::getCasteList(),
             'tags' => SpatieTag::where('type', 'student')->orderBy('order_column')->get(),
-            'groups' => Group::all(),
+            'groups' => $this->schoolGroupsQuery()->get(),
             'feesEnabled' => $this->feesEnabled(),
             'fees' => $this->showFeesModal ? $this->feeOptions() : collect(),
             'exportableColumns' => $this->exportableColumns,

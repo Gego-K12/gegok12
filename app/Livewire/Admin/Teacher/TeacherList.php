@@ -130,8 +130,8 @@ class TeacherList extends Component
         $query = TeacherUser::where('school_id', $schoolId)
             ->ByRole(5)
             ->with([
-                'standardLink' => fn($q) => $q->where('academic_year_id', $academicYear->id),
-                'teacherlink' => fn($q) => $q->where('academic_year_id', $academicYear->id),
+                'standardLink' => fn ($q) => $q->where('academic_year_id', $academicYear->id),
+                'teacherlink' => fn ($q) => $q->where('academic_year_id', $academicYear->id),
                 'teacherlink.standardLink',
                 'teacherlink.subject',
                 'lastLogin',
@@ -199,7 +199,7 @@ class TeacherList extends Component
 
     public function selectAllMatching(): void
     {
-        $this->selected = $this->baseQuery()->pluck('id')->map(fn($id) => (string) $id)->all();
+        $this->selected = $this->baseQuery()->pluck('id')->map(fn ($id) => (string) $id)->all();
     }
 
     public function clearSelection(): void
@@ -231,8 +231,23 @@ class TeacherList extends Component
             'executedAt' => [$this->sendLater ? 'required' : 'nullable'],
         ], [], ['subject' => 'Subject', 'message' => 'Message', 'executedAt' => 'Date and Time']);
 
+        // $selected round-trips through the browser: keep only members of
+        // this school (and of this list's usergroups).
+        $selectedIds = TeacherUser::where('school_id', Auth::user()->school_id)
+            ->ByRole(5)
+            ->whereIn('id', array_map('intval', $this->selected))
+            ->pluck('id')
+            ->map(fn ($id) => (string) $id)
+            ->all();
+
+        if ($selectedIds === []) {
+            session()->flash('error', 'Please select at least one member.');
+
+            return;
+        }
+
         $data = (object) [
-            'selected' => $this->selected,
+            'selected' => $selectedIds,
             'subject' => $this->subject,
             'message' => $this->message,
             'send_later' => $this->sendLater,
@@ -279,8 +294,7 @@ class TeacherList extends Component
         Session::put('teacher_headings', array_values($this->exportColumns));
         $this->closeExportModal();
 
-
-        return redirect()->to(url('/admin/teacher/export') . '?' . $this->filterQueryString());
+        return redirect()->to(url('/admin/teacher/export').'?'.$this->filterQueryString());
     }
 
     protected function filterQueryString(): string

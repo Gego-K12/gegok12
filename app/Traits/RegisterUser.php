@@ -163,14 +163,17 @@ trait RegisterUser
      */
     public function UpdateUser($data, $school_id, $academic_year_id, $user_id, $path)
     {
+        // Resolve the target scoped to the caller's school before the
+        // try/catch so a foreign id 404s instead of being silently logged.
+        $user = User::where('id', $user_id)->where('school_id', $school_id)->firstOrFail();
+
         \DB::beginTransaction();
         try {
-            $user = User::where('id', $user_id)->first();
             if (! is_null($data->registration_number)) {
                 $user->registration_number = $data->registration_number;
             }
             $user->save();
-            $userprofile = Userprofile::where('user_id', $user_id)->first();
+            $userprofile = Userprofile::where('user_id', $user->id)->first();
 
             $userprofile->firstname = $data->firstname;
             if (! is_null($data->lastname)) {
@@ -357,9 +360,9 @@ trait RegisterUser
             }
 
             if ($student_id != null) {
-                $student = User::where('id', $student_id)->first();
+                $student = User::where('id', $student_id)->where('school_id', $school_id)->first();
             } else {
-                $student = User::where('name', $data->ref_name)->first();
+                $student = User::where('name', $data->ref_name)->where('school_id', $school_id)->first();
             }
             $studentparentlink = StudentParentLink::where([['school_id', $school_id], ['student_id', $student->id], ['parent_id', $user->id]])->first();
 
@@ -416,6 +419,9 @@ trait RegisterUser
      */
     public function UpdateParent($student_id, $data, $school_id, $user_id)
     {
+        // Scope the target parent to the caller's school before the try/catch.
+        User::where('id', $user_id)->where('school_id', $school_id)->firstOrFail();
+
         \DB::beginTransaction();
         try {
             $userprofile = Userprofile::where('user_id', $user_id)->first();
@@ -470,12 +476,12 @@ trait RegisterUser
             }
 
             if ($student_id != null) {
-                $student = User::where('id', $student_id)->first();
+                $student = User::where('id', $student_id)->where('school_id', $school_id)->first();
             } elseif (! empty($data->ref_name)) {
-                $student = User::where('name', $data->ref_name)->first();
+                $student = User::where('name', $data->ref_name)->where('school_id', $school_id)->first();
             } else {
-                $link = StudentParentLink::where('parent_id', $user_id)->orderByDesc('id')->first();
-                $student = $link != null ? User::where('id', $link->student_id)->first() : null;
+                $link = StudentParentLink::where('parent_id', $user_id)->where('school_id', $school_id)->orderByDesc('id')->first();
+                $student = $link != null ? User::where('id', $link->student_id)->where('school_id', $school_id)->first() : null;
             }
 
             if ($student != null) {
@@ -680,6 +686,10 @@ trait RegisterUser
      */
     public function UpdateTeacher($data, $school_id, $academic_year, $user_id, $path)
     {
+        // Scope the target to the caller's school before the try/catch; the
+        // role detach/re-add below must never reach another school's user.
+        $user = User::where('id', $user_id)->where('school_id', $school_id)->firstOrFail();
+
         \DB::beginTransaction();
         try {
             $userprofile = Userprofile::where('user_id', $user_id)->first();
@@ -762,7 +772,6 @@ trait RegisterUser
                 }
             }
 
-            $user = User::where('id', $user_id)->first();
             $user->roles()->detach();
 
             if ($data->designation == 'principal') {

@@ -8,6 +8,7 @@
 namespace App\Livewire\Admin;
 
 use App\Models\Plugin;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -26,8 +27,10 @@ use Livewire\Component;
  */
 class ProfileExtraTabs extends Component
 {
+    #[Locked]
     public $entityId;
 
+    #[Locked]
     public $scope;
 
     public $expandedSlug = null;

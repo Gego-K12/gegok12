@@ -21,11 +21,14 @@ use App\Traits\Common;
 use App\Traits\LogActivity;
 use App\Traits\SmsProcess;
 use Exception;
+use Gegok12\Fee\Models\Fee;
+use Gegok12\Fee\Models\FeeGroup;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Log;
 use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Class AdmissionController
@@ -64,7 +67,7 @@ class AdmissionController extends Controller
      * Export the admin admission list to an Excel file, honoring the same
      * filters applied on the admission-list Livewire page.
      *
-     * @return \Symfony\Component\HttpFoundation\BinaryFileResponse
+     * @return BinaryFileResponse
      */
     public function export(Request $request)
     {
@@ -84,7 +87,11 @@ class AdmissionController extends Controller
     public function admissionlist(Request $request)
     {
         $academic_year = SiteHelper::getAcademicYear(Auth::user()->school_id);
-        $admissions = Admission::where([['school_id', Auth::user()->school_id], ['academic_year_id', $academic_year->id]])->where('application_status', 'Draft')->orWhere('application_status', 'Pending')->paginate(10);
+        $admissions = Admission::where([['school_id', Auth::user()->school_id], ['academic_year_id', $academic_year->id]])
+            ->where(function ($query) {
+                $query->where('application_status', 'Draft')->orWhere('application_status', 'Pending');
+            })
+            ->paginate(10);
 
         $admissions = AdmissionResource::collection($admissions);
 
@@ -98,12 +105,17 @@ class AdmissionController extends Controller
      */
     public function show($id)
     {
-        $admission = Admission::where('school_id', Auth::user()->school_id)->where('id', $id)->where('application_status', 'Draft')->orWhere('application_status', 'Pending')->first();
+        $admission = Admission::where('school_id', Auth::user()->school_id)
+            ->where('id', $id)
+            ->where(function ($query) {
+                $query->where('application_status', 'Draft')->orWhere('application_status', 'Pending');
+            })
+            ->firstOrFail();
 
-        $sections = StandardLink::where('standard_id', $admission->standard_id)->get();
+        $sections = StandardLink::where('school_id', Auth::user()->school_id)->where('standard_id', $admission->standard_id)->get();
 
         if (class_exists('Gegok12\Fee\Models\FeeGroup')) {
-            $fee = \Gegok12\Fee\Models\FeeGroup::where('school_id', Auth::user()->school_id)->get();
+            $fee = FeeGroup::where('school_id', Auth::user()->school_id)->get();
         }
 
         $array = [];
@@ -142,7 +154,7 @@ class AdmissionController extends Controller
      */
     public function edit($id)
     {
-        $admission = Admission::where('id', $id)->first();
+        $admission = Admission::where('school_id', Auth::user()->school_id)->where('id', $id)->firstOrFail();
 
         return view('/admin/admission/edit', ['admission' => $admission]);
     }
@@ -156,12 +168,18 @@ class AdmissionController extends Controller
      */
     public function update(AdmissionFormRequest $request, $id)
     {
-        try {
-            $admission = Admission::where('id', $id)->first();
+        $admission = Admission::where('school_id', Auth::user()->school_id)->where('id', $id)->firstOrFail();
 
+        // Re-approving an application that was already approved as paid would
+        // enrol the student and create both parent accounts a second time.
+        $alreadyEnrolled = $admission->application_status === 'Approved' && $admission->payment_status === 'paid';
+
+        try {
             $admission->application_status = $request->application_status;
 
-            if ($request->application_status == 'Approved') {
+            if ($request->application_status == 'Approved' && $alreadyEnrolled) {
+                $admission->save();
+            } elseif ($request->application_status == 'Approved') {
                 $admission->section_id = $request->section_id;
                 $admission->fee_group_id = $request->fee_group_id;
                 $admission->payment_status = $request->payment_status;
@@ -171,7 +189,7 @@ class AdmissionController extends Controller
                 $standardLink_id = StandardLink::where([['school_id', Auth::user()->school_id], ['standard_id', $admission->standard_id], ['section_id', $admission->section_id]])->first();
 
                 if (class_exists('Gegok12\Fee\Models\Fee')) {
-                    $fee = \Gegok12\Fee\Models\Fee::where([['school_id', Auth::user()->school_id], ['fee_group_id', $request->fee_group_id]])->first();
+                    $fee = Fee::where([['school_id', Auth::user()->school_id], ['fee_group_id', $request->fee_group_id]])->first();
                 }
 
                 if ($request->payment_status == 'paid') {
@@ -233,9 +251,9 @@ class AdmissionController extends Controller
 
     public function destroy($id)
     {
-        try {
-            $admission = Admission::where('id', $id)->first();
+        $admission = Admission::where('school_id', Auth::user()->school_id)->where('id', $id)->firstOrFail();
 
+        try {
             $admission->delete();
 
             $message = trans('messages.delete_success_msg', ['module' => 'Admission']);

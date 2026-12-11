@@ -7,6 +7,7 @@
 
 namespace App\Livewire\Admin\Teacher\Profile;
 
+use App\Livewire\Admin\Teacher\Profile\Concerns\ResolvesSchoolTeacher;
 use App\Models\Notes as NotesModel;
 use App\Models\User;
 use App\Traits\Common;
@@ -14,6 +15,7 @@ use App\Traits\LogActivity;
 use App\Traits\NotesProcess;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -22,23 +24,27 @@ use Livewire\Component;
  */
 class Notes extends Component
 {
-    use Common, LogActivity, NotesProcess;
+    use Common, LogActivity, NotesProcess, ResolvesSchoolTeacher;
 
+    #[Locked]
     public string $name;
 
+    #[Locked]
     public $entityId;
 
+    #[Locked]
     public $schoolId;
 
     public string $notes = '';
 
+    #[Locked]
     public $editingId = null;
 
     public function mount(string $name)
     {
         $this->name = $name;
 
-        $teacher = User::where('name', $name)->first();
+        $teacher = $this->resolveSchoolTeacherByName($name);
         $this->entityId = $teacher->id;
         $this->schoolId = $teacher->school_id;
     }
@@ -58,9 +64,21 @@ class Notes extends Component
         ];
     }
 
+    /**
+     * A note on THIS member in the signed-in admin's school, or 404.
+     */
+    protected function memberNote($id): NotesModel
+    {
+        return NotesModel::where('id', $id)
+            ->where('entity_id', $this->entityId)
+            ->where('entity_name', User::class)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
+    }
+
     public function edit(int $id): void
     {
-        $note = NotesModel::where('id', $id)->first();
+        $note = $this->memberNote($id);
 
         abort_unless(Gate::allows('note', $note), 403);
 
@@ -75,14 +93,17 @@ class Notes extends Component
 
     public function save(): void
     {
+        $teacher = $this->resolveSchoolTeacherById($this->entityId);
+        $existing = $this->editingId !== null ? $this->memberNote($this->editingId) : null;
+
         $this->validate();
 
         $userId = Auth::id();
 
-        if ($this->editingId === null) {
-            $note = $this->createNotes($this->notes, $this->schoolId, $this->entityId, User::class, $userId, $userId);
+        if ($existing === null) {
+            $note = $this->createNotes($this->notes, $teacher->school_id, $teacher->id, User::class, $userId, $userId);
         } else {
-            $note = NotesModel::where('id', $this->editingId)->first();
+            $note = $existing;
             $note->notes = $this->notes;
             $note->save();
         }
@@ -100,7 +121,7 @@ class Notes extends Component
 
     public function delete(int $id): void
     {
-        $note = NotesModel::where('id', $id)->first();
+        $note = $this->memberNote($id);
         $note->delete();
 
         $this->doActivityLog(
@@ -121,6 +142,7 @@ class Notes extends Component
         $tasks = NotesModel::where([
             ['entity_id', $this->entityId],
             ['entity_name', User::class],
+            ['school_id', Auth::user()->school_id],
         ])->orderByDesc('id')->get();
 
         return view('livewire.admin.teacher.profile.notes', ['tasks' => $tasks]);

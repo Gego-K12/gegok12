@@ -15,7 +15,10 @@ use App\Traits\AdmissionUser;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use App\Traits\SmsProcess;
+use Gegok12\Fee\Models\Fee;
+use Gegok12\Fee\Models\FeeGroup;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -52,6 +55,7 @@ class AdmissionEdit extends Component
 {
     use AdmissionUser, Common, LogActivity, SmsProcess;
 
+    #[Locked]
     public int $admissionId;
 
     public string $applicationStatus = '';
@@ -64,14 +68,16 @@ class AdmissionEdit extends Component
 
     public function mount(int $id): void
     {
-        $admission = Admission::where('school_id', Auth::user()->school_id)->where('id', $id)->first();
-        abort_unless($admission, 404);
+        $admission = Admission::where('school_id', Auth::user()->school_id)->where('id', $id)->firstOrFail();
 
         $this->admissionId = $admission->id;
         $this->applicationStatus = $admission->application_status ?? '';
         $this->sectionId = $admission->section_id ? (string) $admission->section_id : '';
         $this->feeGroupId = $admission->fee_group_id ? (string) $admission->fee_group_id : '';
-        $this->paymentStatus = $admission->application_payment_status ?? '';
+        // `payment_status` is the admission-fee status chosen on approval
+        // (what save() writes); `application_payment_status` is the separate
+        // application-form fee and must not be read here.
+        $this->paymentStatus = $admission->payment_status ?? '';
     }
 
     protected function currentAdmission(): Admission
@@ -88,9 +94,9 @@ class AdmissionEdit extends Component
     {
         $admission = $this->currentAdmission();
 
-        return StandardLink::where('standard_id', $admission->standard_id)->with('section')->get()
-            ->map(fn($standardLink) => ['id' => $standardLink->section_id, 'name' => $standardLink->section->name])
-            ->filter(fn($section) => $section['id'] !== null)
+        return StandardLink::where('school_id', Auth::user()->school_id)->where('standard_id', $admission->standard_id)->with('section')->get()
+            ->map(fn ($standardLink) => ['id' => $standardLink->section_id, 'name' => $standardLink->section->name])
+            ->filter(fn ($section) => $section['id'] !== null)
             ->values();
     }
 
@@ -100,7 +106,7 @@ class AdmissionEdit extends Component
             return collect();
         }
 
-        return \Gegok12\Fee\Models\FeeGroup::where('school_id', Auth::user()->school_id)->get();
+        return FeeGroup::where('school_id', Auth::user()->school_id)->get();
     }
 
     protected function rules(): array
@@ -135,14 +141,18 @@ class AdmissionEdit extends Component
     {
         $this->validate();
 
-        //dd($this->applicationStatus);
+        // dd($this->applicationStatus);
 
         $admission = $this->currentAdmission();
+
+        // Already approved as paid => the student/parents already exist.
+        $alreadyEnrolled = $admission->application_status === 'Approved' && $admission->payment_status === 'paid';
+
         $admission->application_status = $this->applicationStatus;
 
-        //dd($this->paymentStatus);
-
-        if ($this->applicationStatus === 'Approved') {
+        if ($this->applicationStatus === 'Approved' && $alreadyEnrolled) {
+            $admission->save();
+        } elseif ($this->applicationStatus === 'Approved') {
             $admission->section_id = $this->sectionId;
             $admission->fee_group_id = $this->feeGroupId ?: null;
             $admission->payment_status = $this->paymentStatus ?: null;
@@ -156,19 +166,19 @@ class AdmissionEdit extends Component
 
             $fee = null;
             if (class_exists('Gegok12\Fee\Models\Fee')) {
-                $fee = \Gegok12\Fee\Models\Fee::where([
+                $fee = Fee::where([
                     ['school_id', Auth::user()->school_id],
                     ['fee_group_id', $this->feeGroupId],
                 ])->first();
             }
 
             if ($this->paymentStatus === 'paid' && $standardLink) {
-                //dd("GG");
+                // dd("GG");
 
                 $student = $this->CreateStudent($admission, 6, $standardLink->id, $admission->avatar, $fee, Auth::user());
                 $father = $this->CreateStudentFather($student->id, $admission, 7);
 
-                //dd($student);
+                // dd($student);
 
                 if ($father->email != null) {
                     event(new AdmissionApprovalEvent([

@@ -20,62 +20,51 @@ class ImpersonateController extends Controller
     use Common;
 
     /**
-     * Display a listing of the resource.
-     *
-     * @return Response
+     * Sign in as a teacher of the admin's school.
      */
     public function impersonate($id)
     {
-        try {
-            $user = User::find($id);
+        Auth::user()->setImpersonating($this->impersonationTarget($id)->id);
 
-            $is_admin = $this->is_admin($user->id);
-            if ($is_admin == false) {
-                Auth::user()->setImpersonating($user->id);
-            } else {
-                \Session::put('Impersonate disabled for this user.');
-            }
-
-            return redirect('/teacher/dashboard');
-        } catch (Exception $e) {
-            Log::info($e->getMessage());
-        }
+        return redirect('/teacher/dashboard');
     }
 
+    /**
+     * Sign in as a librarian of the admin's school.
+     */
     public function librarianimpersonate($id)
     {
-        try {
-            $user = User::find($id);
+        Auth::user()->setImpersonating($this->impersonationTarget($id)->id);
 
-            $is_admin = $this->is_admin($user->id);
-            if ($is_admin == false) {
-                Auth::user()->setImpersonating($user->id);
-            } else {
-                \Session::put('Impersonate disabled for this user.');
-            }
-
-            return redirect('/library/dashboard');
-        } catch (Exception $e) {
-            Log::info($e->getMessage());
-        }
+        return redirect('/library/dashboard');
     }
 
+    /**
+     * Sign in as a student of the admin's school.
+     */
     public function studentimpersonate($id)
     {
-        try {
-            $user = User::find($id);
+        Auth::user()->setImpersonating($this->impersonationTarget($id)->id);
 
-            $is_admin = $this->is_admin($user->id);
-            if ($is_admin == false) {
-                Auth::user()->setImpersonating($user->id);
-            } else {
-                \Session::put('Impersonate disabled for this user.');
-            }
+        return redirect('/student/dashboard');
+    }
 
-            return redirect('/student/dashboard');
-        } catch (Exception $e) {
-            Log::info($e->getMessage());
-        }
+    /**
+     * The user a school admin may sign in as: someone in the admin's own school
+     * who is not a site admin, school admin or school sub-admin.
+     *
+     * Anything else 404s, so ids from other schools can't be probed.
+     */
+    private function impersonationTarget($id): User
+    {
+        return User::where('school_id', Auth::user()->school_id)
+            ->whereNotIn('usergroup_id', [
+                User::SITEADMIN_USERGROUP_ID,
+                User::SITESUBADMIN_USERGROUP_ID,
+                User::SCHOOLADMIN_USERGROUP_ID,
+                User::SCHOOLSUBADMIN_USERGROUP_ID,
+            ])
+            ->findOrFail($id);
     }
 
     public function schoolAdminimpersonate($id)

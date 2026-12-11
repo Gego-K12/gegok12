@@ -9,12 +9,14 @@ namespace App\Livewire\Teacher\Homework;
 
 use App\Events\Notification\SingleNotificationEvent;
 use App\Events\SinglePushEvent;
+use App\Livewire\Teacher\Concerns\TeacherScope;
 use App\Models\Homework;
 use App\Models\StudentHomework;
 use App\Traits\Common;
 use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -31,16 +33,19 @@ use Livewire\WithPagination;
  */
 class HomeworkShow extends Component
 {
-    use Common, LivewireAlert, LogActivity, WithPagination;
+    use Common, LivewireAlert, LogActivity, TeacherScope, WithPagination;
 
     public string $paginationTheme = 'tailwind';
 
+    #[Locked]
     public int $homeworkId;
 
     public string $search = '';
 
+    #[Locked]
     public ?int $viewFilesFor = null;
 
+    #[Locked]
     public ?int $editCommentsFor = null;
 
     public string $comments = '';
@@ -62,9 +67,27 @@ class HomeworkShow extends Component
         $this->resetPage();
     }
 
+    protected function homework(): Homework
+    {
+        return Homework::with('standardLink')
+            ->where('id', $this->homeworkId)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
+    }
+
+    /**
+     * A submission of THIS homework (which is itself school-scoped).
+     */
+    protected function submission($id): StudentHomework
+    {
+        return StudentHomework::where('id', $id)
+            ->where('homework_id', $this->homework()->id)
+            ->firstOrFail();
+    }
+
     public function viewFiles(int $id): void
     {
-        $this->viewFilesFor = $id;
+        $this->viewFilesFor = $this->submission($id)->id;
     }
 
     public function closeViewFiles(): void
@@ -74,7 +97,8 @@ class HomeworkShow extends Component
 
     public function openComments(int $id): void
     {
-        $this->editCommentsFor = $id;
+        abort_unless($this->canManageOwnedBy($this->homework()->teacher_id), 403);
+        $this->editCommentsFor = $this->submission($id)->id;
         $this->comments = '';
         $this->resetErrorBag();
     }
@@ -102,11 +126,15 @@ class HomeworkShow extends Component
 
     public function saveComments(): void
     {
+        // Only the homework's own teacher (or a principal) may check it.
+        $homework = $this->homework();
+        abort_unless($this->canManageOwnedBy($homework->teacher_id), 403);
+
         $this->validate();
 
         $studentHomework = StudentHomework::with('student.parents.userParent')
             ->where('id', $this->editCommentsFor)
-            ->whereHas('homework', fn ($q) => $q->where('school_id', Auth::user()->school_id))
+            ->where('homework_id', $homework->id)
             ->firstOrFail();
 
         if ($studentHomework->status === 'checked') {
@@ -157,7 +185,7 @@ class HomeworkShow extends Component
 
     public function render()
     {
-        $homework = Homework::with('standardLink')->where('id', $this->homeworkId)->first();
+        $homework = $this->homework();
 
         $submissions = StudentHomework::with(['student.userprofile', 'student.studentAcademicLatest', 'teacher'])
             ->where('homework_id', $this->homeworkId)
@@ -190,7 +218,7 @@ class HomeworkShow extends Component
         ]);
 
         $viewFiles = $this->viewFilesFor
-            ? (optional(StudentHomework::find($this->viewFilesFor))->AttachmentPath ?? [])
+            ? (optional(StudentHomework::where('id', $this->viewFilesFor)->where('homework_id', $homework->id)->first())->AttachmentPath ?? [])
             : [];
 
         return view('livewire.teacher.homework.homework-show', [

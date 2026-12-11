@@ -46,7 +46,9 @@ class CustomFieldManager extends Component
 
     public function toggleStatus($id)
     {
-        $field = CustomField::findOrFail($id);
+        $field = CustomField::where('id', $id)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
         $field->update(['status' => ! $field->status]);
     }
 
@@ -55,11 +57,11 @@ class CustomFieldManager extends Component
         $schoolId = Auth::user()->school_id;
 
         $fieldsQuery = CustomField::where('school_id', $schoolId)
-            ->with(['entityConfigs' => fn($query) => $query->where('is_enabled', true)])
+            ->with(['entityConfigs' => fn ($query) => $query->where('is_enabled', true)])
             ->orderBy('id', 'desc');
 
         if ($this->search) {
-            $fieldsQuery = $fieldsQuery->where('label', 'like', '%' . $this->search . '%');
+            $fieldsQuery = $fieldsQuery->where('label', 'like', '%'.$this->search.'%');
         }
 
         $fields = $fieldsQuery->paginate(10);

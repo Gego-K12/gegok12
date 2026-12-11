@@ -14,6 +14,7 @@ use App\Models\StudentParentLink;
 use App\Models\User;
 use App\Models\Userprofile;
 use Exception;
+use Gegok12\Fee\Models\FeePayment;
 use Illuminate\Support\Str;
 use Log;
 
@@ -186,7 +187,7 @@ trait AdmissionUser
             if (SiteHelper::gfeeEnabled()) {
 
                 if ($data->payment_status == 'paid') {
-                    $feepayment = new \Gegok12\Fee\Models\FeePayment;
+                    $feepayment = new FeePayment;
 
                     $feepayment->fee_id = $fee->id;
                     $feepayment->user_id = $user->id;
@@ -199,7 +200,7 @@ trait AdmissionUser
 
                     $feepayment->save();
                 } else {
-                    $feepayment = new \Gegok12\Fee\Models\FeePayment;
+                    $feepayment = new FeePayment;
 
                     $feepayment->fee_id = $fee->id;
                     $feepayment->user_id = $user->id;
@@ -316,7 +317,7 @@ trait AdmissionUser
                 $user->name = $data->mother_name;
             }*/
             $user->password = bcrypt('password'); // demo
-            $user->email = $data->motherr_email;
+            $user->email = $data->mother_email;
             $user->mobile_no = $data->mother_mobile_no;
             $user->email_verification_code = Str::random(40);
 

@@ -3,7 +3,7 @@
         <div class="bg-white border-b-8 border-gray-100 shadow-sm rounded-t-lg p-4 mb-px" wire:key="post-{{ $post['id'] }}">
             <div class="flex items-start justify-between gap-3">
                 <div class="flex-1 min-w-0">
-                    <p class="text-sm text-gray-800" wire:ignore.self>{!! $post['description'] !!}</p>
+                    <p class="text-sm text-gray-800" wire:ignore.self>{!! \Purify::clean($post['description']) !!}</p>
                 </div>
 
                 <div class="flex items-center gap-4 shrink-0">

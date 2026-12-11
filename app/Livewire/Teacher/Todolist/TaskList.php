@@ -120,6 +120,8 @@ class TaskList extends Component
     {
         $task = app(TaskReaderService::class)->find($id, Auth::user()->school_id);
         abort_unless($task, 404);
+        // Only the task's creator may delete it (matches the list UI).
+        abort_unless((int) $task->user_id === (int) Auth::id(), 403);
 
         TaskAssignee::where('task_id', $task->id)->get()->each->delete();
         $task->delete();

@@ -31,6 +31,7 @@ use Log;
 class HomeWorkController extends Controller
 {
     use Common;
+
     //
     use LogActivity;
 
@@ -199,7 +200,7 @@ class HomeWorkController extends Controller
      */
     public function show($id)
     {
-        $homework = Homework::where('id', $id)->first();
+        $homework = Homework::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
 
         return view('/teacher/homework/show', ['homework' => $homework]);
     }
@@ -211,7 +212,7 @@ class HomeWorkController extends Controller
      */
     public function edit($id)
     {
-        $homework = Homework::where('id', $id)->first();
+        $homework = Homework::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
 
         return view('/teacher/homework/edit', ['homework' => $homework]);
     }
@@ -227,7 +228,7 @@ class HomeWorkController extends Controller
 
         $teacherlist = TeacherResource::collection($teacherlink)->groupby(['standardLink_id', 'subject_id']);
 
-        $homework = Homework::where('id', $id)->first();
+        $homework = Homework::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
 
         $array = [];
 
@@ -257,7 +258,7 @@ class HomeWorkController extends Controller
     {
         //
         try {
-            $work = Homework::where('id', $id)->first();
+            $work = Homework::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
 
             $work->standardLink_id = $request->standardLink_id;
             $work->subject_id = $request->subject_id;
@@ -321,7 +322,7 @@ class HomeWorkController extends Controller
     public function destroy($id)
     {
         try {
-            $homework = Homework::where('id', $id)->first();
+            $homework = Homework::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
             if (Gate::allows('homework', $homework)) {
                 $array = [];
 

@@ -9,10 +9,12 @@ use App\Models\CustomField;
 use App\Models\CustomFieldEntityConfig;
 use Auth;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class CustomFieldForm extends Component
 {
+    #[Locked]
     public ?int $field_id = null;
 
     public $label = '';
@@ -39,7 +41,7 @@ class CustomFieldForm extends Component
         'staff' => 'Staff',
         'parent' => 'Parent',
         'admission' => 'Admission',
-        'event' => 'Event'
+        'event' => 'Event',
 
     ];
 
@@ -64,7 +66,10 @@ class CustomFieldForm extends Component
             return;
         }
 
-        $field = CustomField::with(['options', 'entityConfigs'])->findOrFail($id);
+        $field = CustomField::with(['options', 'entityConfigs'])
+            ->where('id', $id)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
 
         $this->field_id = $field->id;
         $this->label = $field->label;
@@ -73,7 +78,7 @@ class CustomFieldForm extends Component
         $this->validationPattern = $field->validation_pattern;
         $this->field_type = $field->field_type;
         $this->status = $field->status;
-        $this->options = $field->options->map(fn($option) => [
+        $this->options = $field->options->map(fn ($option) => [
             'option_label' => $option->option_label,
             'option_value' => $option->option_value,
         ])->values()->all();
@@ -131,26 +136,32 @@ class CustomFieldForm extends Component
 
         while (
             CustomField::where('school_id', $schoolId)
-            ->where('field_name', $fieldName)
-            ->when($this->field_id, fn($query) => $query->where('id', '!=', $this->field_id))
-            ->exists()
+                ->where('field_name', $fieldName)
+                ->when($this->field_id, fn ($query) => $query->where('id', '!=', $this->field_id))
+                ->exists()
         ) {
-            $fieldName = $baseFieldName . '_' . (++$suffix);
+            $fieldName = $baseFieldName.'_'.(++$suffix);
         }
 
-        $field = CustomField::updateOrCreate(
-            ['id' => $this->field_id],
-            [
-                'school_id' => $schoolId,
-                'field_name' => $fieldName,
-                'label' => $this->label,
-                'placeholder' => $this->placeholder ?: null,
-                'instructions' => $this->instructions ?: null,
-                'validation_pattern' => CustomField::normalizePattern($this->validationPattern),
-                'field_type' => $this->field_type,
-                'status' => $this->status,
-            ]
-        );
+        $attributes = [
+            'school_id' => $schoolId,
+            'field_name' => $fieldName,
+            'label' => $this->label,
+            'placeholder' => $this->placeholder ?: null,
+            'instructions' => $this->instructions ?: null,
+            'validation_pattern' => CustomField::normalizePattern($this->validationPattern),
+            'field_type' => $this->field_type,
+            'status' => $this->status,
+        ];
+
+        if ($this->field_id) {
+            $field = CustomField::where('id', $this->field_id)
+                ->where('school_id', $schoolId)
+                ->firstOrFail();
+            $field->update($attributes);
+        } else {
+            $field = CustomField::create($attributes);
+        }
 
         $field->options()->delete();
 

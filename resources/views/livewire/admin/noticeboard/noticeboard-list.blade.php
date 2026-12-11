@@ -58,7 +58,7 @@
                             <td class="py-3 px-2"><p class="font-semibold text-xs">{{ $notice['type'] }}</p></td>
                             <td class="py-3 px-2"><p class="font-semibold text-xs">{{ $notice['class_name'] }}</p></td>
                             <td class="py-3 px-2"><p class="font-semibold text-xs">{{ $notice['title'] }}</p></td>
-                            <td class="py-3 px-2"><div class="font-semibold text-xs">{!! \Illuminate\Support\Str::limit($notice['description'], 140) !!}</div></td>
+                            <td class="py-3 px-2"><div class="font-semibold text-xs">{{ \Illuminate\Support\Str::limit(strip_tags($notice['description'] ?? ''), 140) }}</div></td>
                             <td class="py-3 px-2"><p class="font-semibold text-xs">{{ $notice['publish_date'] }}</p></td>
                             <td class="py-3 px-2"><p class="font-semibold text-xs">{{ $notice['expire_date'] }}</p></td>
                             <td class="py-3 px-2">

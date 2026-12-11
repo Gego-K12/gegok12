@@ -7,6 +7,8 @@
 
 namespace App\Http\Controllers\Payroll;
 
+use Illuminate\Support\Facades\Auth;
+
 use App\Http\Controllers\Controller;
 use App\Models\TransactionAccount;
 use Illuminate\Http\Request;
@@ -71,7 +73,7 @@ class AccountController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $account = TransactionAccount::find($id);
+        $account = TransactionAccount::where('school_id', Auth::user()->school_id)->findOrFail($id);
         $account->name = $request->name;
         $account->key = $request->key;
         $account->update();
@@ -87,7 +89,7 @@ class AccountController extends Controller
      */
     public function destroy($id)
     {
-        $account = TransactionAccount::find($id);
+        $account = TransactionAccount::where('school_id', Auth::user()->school_id)->findOrFail($id);
         $account->delete();
 
         return back()->with('success', 'Account deleted successfully');

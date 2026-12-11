@@ -6,6 +6,7 @@ use App\Models\Country;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Rule;
 use Livewire\Component;
 
@@ -71,6 +72,7 @@ class CountryForm extends Component
      *
      * @var int|string|null
      */
+    #[Locked]
     public $countryEditId;
 
     /**
@@ -128,7 +130,7 @@ class CountryForm extends Component
 
         return redirect()->route('admin.setting.countries');
 
-        //return redirect(url('/siteadmin/setting/countries'));
+        // return redirect(url('/siteadmin/setting/countries'));
     }
 
     /**

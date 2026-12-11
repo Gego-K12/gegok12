@@ -16,6 +16,7 @@ use App\Traits\Common;
 use App\Traits\LogActivity;
 use App\Traits\TodolistProcess;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -45,6 +46,7 @@ class TaskEdit extends Component
 {
     use Common, LogActivity, TodolistProcess;
 
+    #[Locked]
     public int $taskId;
 
     public string $assignee = 'self';
@@ -70,8 +72,7 @@ class TaskEdit extends Component
     public function mount(int $taskId): void
     {
         $schoolId = Auth::user()->school_id;
-        $task = app(TaskReaderService::class)->find($taskId, $schoolId);
-        abort_unless($task, 404);
+        $task = $this->ownTask($taskId);
 
         $this->taskId = $task->id;
         $this->assignee = $task->type;
@@ -96,6 +97,26 @@ class TaskEdit extends Component
         }
     }
 
+    /**
+     * Same school AND created by the logged-in user -- only a task's creator
+     * may edit it (the list only offers Edit to the creator, too).
+     */
+    protected function ownTask(int $taskId)
+    {
+        $task = app(TaskReaderService::class)->find($taskId, Auth::user()->school_id);
+        abort_unless($task, 404);
+        abort_unless((int) $task->user_id === (int) Auth::id(), 403);
+
+        return $task;
+    }
+
+    protected const SELECTION_FIELDS = ['selectedStudentIds', 'selectedTeacherIds'];
+
+    protected function assertSelectionField(string $field): void
+    {
+        abort_unless(in_array($field, self::SELECTION_FIELDS, true), 422);
+    }
+
     public function updatedAssignee(): void
     {
         $this->standardLinkId = '';
@@ -105,11 +126,13 @@ class TaskEdit extends Component
 
     public function selectAllIds(string $field, array $ids): void
     {
-        $this->{$field} = $ids;
+        $this->assertSelectionField($field);
+        $this->{$field} = array_values(array_map('intval', array_filter($ids, 'is_numeric')));
     }
 
     public function clearSelection(string $field): void
     {
+        $this->assertSelectionField($field);
         $this->{$field} = [];
     }
 
@@ -159,6 +182,7 @@ class TaskEdit extends Component
 
     public function save()
     {
+        $this->ownTask($this->taskId);
         $this->validate();
 
         $schoolId = Auth::user()->school_id;

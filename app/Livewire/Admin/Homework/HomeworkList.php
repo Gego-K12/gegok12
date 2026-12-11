@@ -20,6 +20,7 @@ use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -54,10 +55,13 @@ class HomeworkList extends Component
 
     public string $search = '';
 
+    #[Locked]
     public string $role = 'teacher';
 
+    #[Locked]
     public ?int $approvalTargetId = null;
 
+    #[Locked]
     public string $approvalAction = '';
 
     public string $principalComments = '';
@@ -87,7 +91,13 @@ class HomeworkList extends Component
 
     public function openApprovalModal(int $id, string $action): void
     {
-        $this->approvalTargetId = $id;
+        abort_unless(in_array($action, ['approve', 'reject'], true), 404);
+
+        $homework = Homework::where('id', $id)
+            ->where('school_id', Auth::user()->school_id)
+            ->firstOrFail();
+
+        $this->approvalTargetId = $homework->id;
         $this->approvalAction = $action;
         $this->principalComments = '';
         $this->resetErrorBag();
@@ -117,6 +127,8 @@ class HomeworkList extends Component
 
     public function submitApproval(): void
     {
+        abort_unless(in_array($this->approvalAction, ['approve', 'reject'], true), 404);
+
         $this->validate();
 
         $homework = Homework::where('id', $this->approvalTargetId)
@@ -174,7 +186,7 @@ class HomeworkList extends Component
 
     protected function notifyTeacher(int $teacherId, string $message): void
     {
-        $teacher = User::find($teacherId);
+        $teacher = User::where('id', $teacherId)->where('school_id', Auth::user()->school_id)->first();
 
         if (! $teacher) {
             return;
@@ -254,7 +266,7 @@ class HomeworkList extends Component
             'id' => $homework->id,
             'class_name' => optional($homework->standardLink)->StandardSection,
             'subject_name' => optional($homework->subject)->name ?? '--',
-            'description' => Str::limit((string) $homework->description, 50),
+            'description' => Str::limit(strip_tags((string) $homework->description), 50),
             'date' => $homework->date ? $homework->date->format('d-m-Y') : '--',
             'submission_date' => $homework->submission_date ? date('d-m-Y', strtotime($homework->submission_date)) : '--',
             'attachment' => $homework->attachment ? $homework->AttachmentPath : null,

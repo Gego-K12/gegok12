@@ -70,7 +70,7 @@ class AssignmentController extends Controller
 
     public function view($id)
     {
-        $assignment = Assignment::where('id', $id)->first();
+        $assignment = Assignment::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
         $viewers = $assignment->viewers()->latest()->paginate(10);
 
         return view('/teacher/assignment/view', ['assignment' => $assignment, 'viewers' => $viewers]);
@@ -85,7 +85,7 @@ class AssignmentController extends Controller
     public function edit($id)
     {
         //
-        $assignment = Assignment::where('id', $id)->first();
+        $assignment = Assignment::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
         if ($assignment->status != 'completed') {
             return view('/teacher/assignment/edit', ['assignment' => $assignment]);
         }
@@ -100,8 +100,9 @@ class AssignmentController extends Controller
     public function destroy($id)
     {
         //
+        $assignment = Assignment::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
+
         try {
-            $assignment = Assignment::where('id', $id)->first();
             if (Gate::allows('assignment', $assignment)) {
                 $assignment->status = 'cancel';
                 $assignment->save();

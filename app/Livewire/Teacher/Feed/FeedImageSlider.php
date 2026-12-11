@@ -8,6 +8,8 @@
 namespace App\Livewire\Teacher\Feed;
 
 use App\Models\Post;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -23,6 +25,7 @@ use Livewire\Component;
  */
 class FeedImageSlider extends Component
 {
+    #[Locked]
     public int $postId;
 
     public int $index = 0;
@@ -34,7 +37,9 @@ class FeedImageSlider extends Component
 
     protected function attachments(): array
     {
-        $post = Post::find($this->postId);
+        $post = Post::where('id', $this->postId)
+            ->where('school_id', Auth::user()->school_id)
+            ->first();
 
         return $post ? ($post->AttachmentPath ?? []) : [];
     }

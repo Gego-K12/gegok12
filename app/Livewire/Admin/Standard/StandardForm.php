@@ -3,8 +3,11 @@
 namespace App\Livewire\Admin\Standard;
 
 use App\Models\Standard;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
+use Illuminate\View\View;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -21,6 +24,7 @@ class StandardForm extends Component
      *
      * @var int|null
      */
+    #[Locked]
     public $standard_id;
 
     /**
@@ -54,7 +58,9 @@ class StandardForm extends Component
     {
         if ($id) {
 
-            $standard = Standard::findOrFail($id);
+            $standard = Standard::where('id', $id)
+                ->where('school_id', auth()->user()->school_id)
+                ->firstOrFail();
 
             $this->standard_id = $standard->id;
 
@@ -69,7 +75,7 @@ class StandardForm extends Component
     /**
      * Render the standard form view.
      *
-     * @return \Illuminate\View\View
+     * @return View
      */
     public function render()
     {
@@ -79,7 +85,7 @@ class StandardForm extends Component
     /**
      * Create a new standard or update the existing one being edited.
      *
-     * @return \Illuminate\Http\RedirectResponse
+     * @return RedirectResponse
      */
     public function save()
     {
@@ -91,25 +97,22 @@ class StandardForm extends Component
             'status' => 'required|boolean',
         ]);
 
-        Standard::updateOrCreate(
+        $attributes = [
+            'school_id' => auth()->user()->school_id,
+            'name' => $this->name,
+            'slug' => Str::slug($this->name),
+            'order' => $this->order,
+            'status' => $this->status,
+        ];
 
-            ['id' => $this->standard_id],
-
-            [
-
-                'school_id' => auth()->user()->school_id,
-
-                'name' => $this->name,
-
-                'slug' => Str::slug($this->name),
-
-                'order' => $this->order,
-
-                'status' => $this->status,
-
-            ]
-
-        );
+        if ($this->standard_id) {
+            Standard::where('id', $this->standard_id)
+                ->where('school_id', auth()->user()->school_id)
+                ->firstOrFail()
+                ->update($attributes);
+        } else {
+            Standard::create($attributes);
+        }
 
         $this->alert('success', 'Standard updated successfully');
 

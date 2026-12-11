@@ -5,6 +5,7 @@ namespace App\Livewire\Teacher\Assignment;
 use App\Events\Notification\SingleNotificationEvent;
 use App\Events\SinglePushEvent;
 use App\Helpers\SiteHelper;
+use App\Livewire\Teacher\Concerns\TeacherScope;
 use App\Models\Assignment;
 use App\Models\AssignmentApproval;
 use App\Models\StandardLink;
@@ -16,6 +17,7 @@ use App\Traits\LogActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -35,7 +37,7 @@ use Livewire\WithPagination;
  */
 class AssignmentList extends Component
 {
-    use Common, LivewireAlert, LogActivity, WithPagination;
+    use Common, LivewireAlert, LogActivity, TeacherScope, WithPagination;
 
     public string $paginationTheme = 'tailwind';
 
@@ -45,10 +47,14 @@ class AssignmentList extends Component
 
     public string $search = '';
 
+    #[Locked]
+    // View hint only; every action re-checks the role via userIsPrincipal().
     public bool $isPrincipal = false;
 
+    #[Locked]
     public ?int $approvalTargetId = null;
 
+    #[Locked]
     public string $approvalAction = '';
 
     public string $principalComments = '';
@@ -76,7 +82,10 @@ class AssignmentList extends Component
 
     public function openApprovalModal(int $id, string $action): void
     {
-        abort_unless($this->isPrincipal, 403);
+        abort_unless($this->userIsPrincipal(), 403);
+        abort_unless(in_array($action, ['approve', 'reject'], true), 422);
+
+        Assignment::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         $this->approvalTargetId = $id;
         $this->approvalAction = $action;
@@ -108,7 +117,8 @@ class AssignmentList extends Component
 
     public function submitApproval(): void
     {
-        abort_unless($this->isPrincipal, 403);
+        abort_unless($this->userIsPrincipal(), 403);
+        abort_unless(in_array($this->approvalAction, ['approve', 'reject'], true), 422);
         $this->validate();
 
         $schoolId = Auth::user()->school_id;
@@ -163,6 +173,7 @@ class AssignmentList extends Component
     {
         $assignment = Assignment::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
         abort_unless($assignment, 404);
+        abort_unless($this->canManageOwnedBy($assignment->teacher_id), 403);
 
         $assignment->status = 'cancel';
         $assignment->save();
@@ -232,7 +243,7 @@ class AssignmentList extends Component
                 ['academic_year_id', $academicYear->id],
                 ['status', $this->status],
             ])
-            ->when(! $this->isPrincipal, fn ($q) => $q->where('teacher_id', Auth::id()))
+            ->when(! $this->userIsPrincipal(), fn ($q) => $q->where('teacher_id', Auth::id()))
             ->when($this->standardLinkId !== '', fn ($q) => $q->where('standardLink_id', $this->standardLinkId))
             ->when($this->search !== '', function ($q) {
                 $q->where(function ($sub) {

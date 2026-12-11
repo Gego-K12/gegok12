@@ -117,7 +117,7 @@ class LeaveController extends Controller
     public function view($id)
     {
         //
-        $leave = TeacherLeaveApplication::where('id', $id)->first();
+        $leave = TeacherLeaveApplication::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         return view('/teacher/leave/show', ['leave' => $leave]);
     }
@@ -131,7 +131,7 @@ class LeaveController extends Controller
     public function edit($id)
     {
         //
-        $leave = TeacherLeaveApplication::where('id', $id)->first();
+        $leave = TeacherLeaveApplication::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         return view('/teacher/leave/edit', ['leave' => $leave]);
     }
@@ -145,8 +145,13 @@ class LeaveController extends Controller
     public function destroy($id)
     {
         //
+        // Only the applicant may cancel their own leave application.
+        $leave = TeacherLeaveApplication::where('id', $id)
+            ->where('school_id', Auth::user()->school_id)
+            ->where('user_id', Auth::id())
+            ->firstOrFail();
+
         try {
-            $leave = TeacherLeaveApplication::where('id', $id)->first();
 
             $leave->status = 'cancelled';
             $leave->save();
@@ -196,7 +201,7 @@ class LeaveController extends Controller
         $school_id = Auth::user()->school_id;
         $academic_year = SiteHelper::getAcademicYear($school_id);
 
-        $leave = TeacherLeaveApplication::where('id', $id)->first();
+        $leave = TeacherLeaveApplication::where('id', $id)->where('school_id', $school_id)->firstOrFail();
 
         $array['teacher_name'] = $leave->teacher->FullName;
         $array['from_date'] = date('d-m-Y', strtotime($leave->from_date));
@@ -212,7 +217,7 @@ class LeaveController extends Controller
     public function approveCreate($id)
     {
         //
-        $leave = TeacherLeaveApplication::where('id', $id)->first();
+        $leave = TeacherLeaveApplication::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         return view('/teacher/leave/approvecreate', ['leave' => $leave]);
     }
@@ -227,8 +232,9 @@ class LeaveController extends Controller
     public function approveStore(LeaveApproveRequest $request, $id)
     {
         //
+        $leave = TeacherLeaveApplication::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
+
         try {
-            $leave = TeacherLeaveApplication::where('id', $id)->first();
 
             $leave->comments = $request->comments;
             $leave->approved_by = Auth::id();
@@ -268,7 +274,7 @@ class LeaveController extends Controller
     public function rejectCreate($id)
     {
         //
-        $leave = TeacherLeaveApplication::where('id', $id)->first();
+        $leave = TeacherLeaveApplication::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
 
         return view('/teacher/leave/rejectcreate', ['leave' => $leave]);
     }
@@ -283,8 +289,9 @@ class LeaveController extends Controller
     public function rejectStore(LeaveApproveRequest $request, $id)
     {
         //
+        $leave = TeacherLeaveApplication::where('id', $id)->where('school_id', Auth::user()->school_id)->firstOrFail();
+
         try {
-            $leave = TeacherLeaveApplication::where('id', $id)->first();
 
             $leave->comments = $request->comments;
             $leave->approved_by = Auth::id();

@@ -26,6 +26,7 @@ use App\Http\Middleware\RedirectIfAuthenticated;
 use App\Http\Middleware\TrimStrings;
 use App\Http\Middleware\TrustProxies;
 use App\Http\Middleware\VerifyCsrfToken;
+use App\Http\Middleware\VerifyParentChild;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Auth\Middleware\AuthenticateWithBasicAuth;
 use Illuminate\Auth\Middleware\Authorize;
@@ -127,6 +128,7 @@ class Kernel extends HttpKernel
         'verifyotp' => MustBeOTP::class, // verify otp while school registration
         'alumni' => MustBeAlumni::class,
         'child' => EnsureChildBelongsToParent::class,
+        'verify.child' => VerifyParentChild::class, // parent API: {student_id} must be caller's own child
 
     ];
 }

@@ -126,7 +126,7 @@ class PayrollTemplateController extends Controller
 
     public function editshow($id)
     {
-        return new TemplateResource(PayrollTemplate::find($id));
+        return new TemplateResource(PayrollTemplate::where('school_id', Auth::user()->school_id)->findOrFail($id));
     }
 
     /**
@@ -141,7 +141,7 @@ class PayrollTemplateController extends Controller
         \DB::beginTransaction();
         try {
 
-            $template = PayrollTemplate::find($id);
+            $template = PayrollTemplate::where('school_id', Auth::user()->school_id)->findOrFail($id);
             $template->name = $request->name;
             $template->status = $request->status;
             $template->created_by = Auth::id();
@@ -179,7 +179,7 @@ class PayrollTemplateController extends Controller
      */
     public function destroy($id)
     {
-        $template = PayrollTemplate::find($id);
+        $template = PayrollTemplate::where('school_id', Auth::user()->school_id)->findOrFail($id);
         /*if(count($template->salaries())>0)
         {
           $res['message'] = 'Template used at many salary structure';

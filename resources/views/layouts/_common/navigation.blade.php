@@ -146,11 +146,11 @@
                                 </div>
                                 <div class="py-2 leading-loose">
                                     @if($portal['features']['changePassword'])
-                                    {{--<li class="hover:bg-gray-200">
-                                                    <a href="{{ url($portal['features']['changePassword']) }}" dusk="password-link" class="text-sm no-underline text-black px-3">
-                                    <span>Change Password</span>
-                                    </a>
-                </li>--}}
+                <li class="hover:bg-gray-200">
+                    <a href="{{ url($portal['features']['changePassword']) }}" dusk="password-link" class="text-sm no-underline text-black px-3">
+                        <span>Change Password</span>
+                    </a>
+                </li>
                 @endif
                 @if($portal['features']['editProfile'])
                 <li class="hover:bg-gray-200">

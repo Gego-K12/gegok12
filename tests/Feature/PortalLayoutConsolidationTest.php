@@ -234,6 +234,25 @@ class PortalLayoutConsolidationTest extends TestCase
         $response->assertSee('admin-sidebar');
     }
 
+    public function test_profile_menu_shows_change_password_link_for_admin_and_receptionist()
+    {
+        $school = School::factory()->create();
+        $this->satisfyAdminOnboarding($school);
+        $admin = User::factory()->schoolAdmin()->for($school)->create();
+        $receptionist = User::factory()->receptionist()->for($school)->create();
+
+        // /admin/dashboard can't run on SQLite (see above), so use another admin page.
+        $this->actingAs($admin)->get('/admin/changepassword')
+            ->assertOk()
+            ->assertSee('dusk="password-link"', false)
+            ->assertSee(url('/admin/changepassword'), false);
+
+        $this->actingAs($receptionist)->get('/receptionist/dashboard')
+            ->assertOk()
+            ->assertSee('dusk="password-link"', false)
+            ->assertSee(url('/receptionist/changepassword/'), false);
+    }
+
     public function test_parent_landing_on_admin_dashboard_gets_redirected_to_parent_dashboard()
     {
         $school = School::factory()->create();

@@ -1,131 +1,124 @@
 # GegoK12 Plugin System — Architecture & Developer Guide
 
-This is the reference doc for building a plugin against this app's custom
-plugin/install system. It's written to be handed to a developer *or* pasted
-into an AI coding session as context for scaffolding a new plugin — it
-covers the full architecture, every hook type, the install/uninstall
-lifecycle, and the gotchas that have actually bitten this system in
-practice.
+This guide explains how to build a plugin for GegoK12. It covers the
+architecture, every extension point (hook), the install and uninstall
+lifecycle, and the rules that keep plugins working reliably.
 
-Core files:
+Key files in core:
 
-- `app/Models/Plugin.php` — one DB row per plugin; every hook's scoping
-  query and view-name convention lives here.
-- `app/Services/PluginInstaller.php` — the non-interactive install/uninstall
-  executor (composer/npm/artisan, route wiring, custom_addon.js patching).
-- `app/Livewire/SiteAdmin/PluginConsole.php` (+ its Blade view) — the
-  operator-facing "stage an install" screen.
-- `app/Console/Commands/Gegok12/NewPlugin.php` — interactive scaffolder for
-  local plugin development.
-- `app/Console/Commands/Gegok12/ExtractPlugin.php` — turns a local plugin
-  into a standalone git repo for distribution.
+| File | Role |
+|---|---|
+| `app/Models/Plugin.php` | One database row per plugin. Every hook's query and view-name convention lives here. |
+| `app/Services/PluginInstaller.php` | Runs installs and uninstalls: Composer, npm, Artisan, route wiring and `custom_addon.js` patching. |
+| `app/Livewire/SiteAdmin/PluginConsole.php` | The **Plugin Management** list page. |
+| `app/Livewire/SiteAdmin/StagePluginInstall.php` | The page where an operator stages a new install. |
+| `app/Console/Commands/ProcessPluginInstalls.php` | Scheduled command that performs staged installs and uninstalls. |
+| `app/Console/Commands/Gegok12/NewPlugin.php` | Scaffolds a new plugin for local development. |
+| `app/Console/Commands/Gegok12/ExtractPlugin.php` | Turns a local plugin into a standalone git repository for distribution. |
 
 ---
 
-## 1. The big picture
+## 1. Overview
 
-A plugin is a small Composer package that lives at
-`custompackages/{vendor}/{slug}` during local development, and can later be
-installed into any GegoK12 install via **git URL**, **uploaded zip**, or (for
-local dev only) a **composer path repository**. Once installed, it can hook
-into specific, pre-defined extension points in the host app — sidebar menus,
-dashboard widgets, an admin "Tools" flyout, entity detail pages, and
-every-page content wrapping — without ever touching the host app's own
-source files.
+A plugin is a small Composer package. During development it lives at
+`custompackages/{vendor}/{slug}`; it can then be installed into any GegoK12
+site from a **git URL**, an **uploaded zip**, or (local development only) a
+**Composer path repository**.
 
-The `plugins` DB table is the single source of truth for "what's installed
-and what does it hook into." Every hook query filters on `status =
-'installed'` first, so a `staged`/`failed`/`uninstalled` plugin never
-renders anything.
+Once installed, a plugin hooks into predefined extension points in the host
+app: sidebar menus, dashboard widgets, the admin "Tools" menu, entity detail
+pages, page content and the login page. It never edits core source files.
 
-### Install lifecycle (status flow)
+The `plugins` table is the single source of truth for what is installed and
+what it hooks into. Every hook query filters on `status = 'installed'`, so a
+plugin that is staged, failed or uninstalled never renders anything.
+
+### Install lifecycle
 
 ```
 staged → installing → installed → (uninstall_staged → uninstalling → uninstalled)
                     ↘ failed                                        ↘ failed
 ```
 
-Nothing runs synchronously in a web request. `PluginConsole::stageInstall()`
-only ever writes a `status = 'staged'` row; the actual composer/npm/migrate
-work happens later, off-request, in the scheduled command
-`gego:processplugininstalls` (`app/Console/Commands/ProcessPluginInstalls.php`),
-which picks up exactly one staged (or uninstall_staged) plugin per run and
-hands it to `PluginInstaller`.
+Nothing heavy runs during a web request. `StagePluginInstall::stageInstall()`
+only writes a row with `status = 'staged'`. The Composer, npm and migration
+work happens later in the scheduled command `gego:processplugininstalls`,
+which takes one staged (or `uninstall_staged`) plugin per run and passes it
+to `PluginInstaller`.
 
-**No automatic rollback.** If step 5 of `install()` fails, steps 1–4's
-effects (composer.json changes, extracted files, etc.) are left in place —
-retrying is expected to resume from where it left off, not start clean.
-`prepareZipSource()` explicitly detects and resumes from a half-finished
-extraction for exactly this reason.
+**There is no automatic rollback.** If a step fails, the effects of earlier
+steps (Composer changes, extracted files and so on) stay in place, and a
+retry resumes from where it stopped. `prepareZipSource()` detects and resumes
+a half-finished extraction for this reason.
 
 ---
 
-## 2. Plugin package anatomy
+## 2. Package structure
 
 ```
 custompackages/{vendor}/{slug}/
 ├── composer.json                          # standard Composer package manifest
-├── plugin.json                            # this system's own manifest (see §3)
+├── plugin.json                            # the plugin manifest (see below)
 ├── readme.md
 ├── src/
-│   ├── {Slug}ServiceProvider.php          # publishes migrations/views/routes/assets
+│   ├── {Slug}ServiceProvider.php          # publishes migrations, views, routes and assets
 │   └── Http/Controllers/{Portal}/{Slug}Controller.php   # one per targeted portal
 ├── database/migrations/
 ├── routes/{portal}.php                    # one per targeted portal
 └── resources/
     ├── views/
-    │   ├── {portal}/{slug}/index.blade.php     # the plugin's own page(s)
-    │   └── plugins/{slug}/                     # hook partials — see §5
-    └── assets/js/g{slug}.js                    # Vue component registration entry point
+    │   ├── {portal}/{slug}/index.blade.php     # the plugin's own pages
+    │   └── plugins/{slug}/                     # hook partials (see §5)
+    └── assets/js/g{slug}.js                    # registers the plugin's Vue components
 ```
 
 ### composer.json
 
-Standard Composer package fields. Notably `"type": "library"`,
+Standard Composer fields, notably `"type": "library"`,
 `"minimum-stability": "dev"`, and Laravel auto-discovery under
-`extra.laravel.providers`. The host app registers this package via a
-`{"type": "path", "url": "custompackages/{vendor}/{slug}"}` (or `"vcs"` for
-git) entry appended to the **host app's own** `composer.json` — not the
+`extra.laravel.providers`. The installer registers the package by adding a
+`{"type": "path", "url": "custompackages/{vendor}/{slug}"}` entry (or a
+`"vcs"` entry for git) to the **host app's** `composer.json`, not the
 plugin's.
 
-### plugin.json — the manifest of record
+### plugin.json
 
-This is the file everything else reads: `PluginInstaller::peekManifest()`
-reads it (without extracting) to auto-fill the PluginConsole zip-upload
-form, `validateManifest()` enforces its required keys at real install time,
-and `Plugin::create()` mirrors its fields into the DB row.
+The manifest every other step reads. `PluginInstaller::peekManifest()` reads
+it without extracting to pre-fill the zip-upload form, `validateManifest()`
+enforces the required keys at install time, and `Plugin::create()` copies
+its fields into the database row.
 
 | Key | Required? | Notes |
 |---|---|---|
-| `slug` | **required** | alpha-numeric/dash/underscore, must be globally unique |
-| `name` | **required** | display name |
-| `version` | **required** | e.g. `1.0.0` |
-| `vendor` | **required** | e.g. `gegok12` — forms `custompackages/{vendor}/{slug}` |
-| `composer_package` | **required** | e.g. `gegok12/work-permission` |
-| `provider_class` | **required** | fully-qualified service provider class |
-| `portal` | **required** | array or comma-separated string: `web`, `admin`, `teacher`, `student`, `api` — can target several at once |
-| `seeder_class` | optional | run once via `db:seed --class=` at the end of install |
-| `description` | optional | free text, informational only — no consumer reads it yet (see §9) |
-| `author_name`, `author_email`, `license`, `thumbnail`, `cover_image` | optional | same — informational, future-proofing for a catalog that doesn't exist yet |
-| `has_menu` | optional | see §5.1 |
-| `has_dashboard_widget` | optional | see §5.2 |
-| `has_tools_menu` | optional | see §5.3 (Admin portal only) |
-| `has_profile_tab` + `profile_tab_label` + `profile_tab_scope` | optional | see §5.4 |
-| `has_before_content` / `has_after_content` | optional | see §5.5 |
+| `slug` | **required** | Letters, digits, dashes and underscores; must be unique |
+| `name` | **required** | Display name |
+| `version` | **required** | For example `1.0.0` |
+| `vendor` | **required** | For example `acme`; forms `custompackages/{vendor}/{slug}` |
+| `composer_package` | **required** | For example `acme/attendance-report` |
+| `provider_class` | **required** | Fully qualified service provider class |
+| `portal` | **required** | Array or comma-separated list of `web`, `admin`, `teacher`, `student`, `api`; a plugin can target several |
+| `seeder_class` | optional | Run once with `db:seed --class=` at the end of install |
+| `description`, `author_name`, `author_email`, `license`, `thumbnail`, `cover_image` | optional | Informational; not displayed anywhere yet |
+| `has_menu` | optional | See §5.1 |
+| `has_dashboard_widget` | optional | See §5.2 |
+| `has_tools_menu` | optional | See §5.3 (Admin portal only) |
+| `has_profile_tab` + `profile_tab_label` + `profile_tab_scope` | optional | See §5.4 |
+| `has_before_content` / `has_after_content` | optional | See §5.5 |
 
-**Important asymmetry**: for a **zip** install, `plugin.json` is peeked at
-upload time (auto-fills the form) and *actually validated* at install time.
-For a **git** install, the code isn't fetched until install time, so there's
-no manifest to read yet — the operator types every field manually into
-`PluginConsole`'s form, and whatever they typed becomes the DB row (no
-cross-check against the real `plugin.json` the repo eventually contains).
-For a **path** install (`gegok12:newPlugin`), the scaffolder writes both the
-DB row and `plugin.json` itself in the same command, so they can't drift.
+How the manifest is used depends on the install source:
+
+- **Zip:** `plugin.json` pre-fills the form at upload time and is validated
+  at install time.
+- **Git:** the code isn't fetched until install time, so the operator enters
+  every field by hand on the stage page, and those values become the
+  database row. They are not checked against the repository's
+  `plugin.json`, so make sure they match.
+- **Path** (`gegok12:newPlugin`): the scaffolder writes the database row and
+  `plugin.json` together, so they always match.
 
 ### The service provider
 
-Every scaffolded provider's `boot()` publishes four groups via
-`$this->publishes([...], '{slug}-{group}')`:
+A scaffolded provider's `boot()` publishes four groups:
 
 ```php
 $this->publishes([__DIR__.'/../database/migrations/' => database_path('migrations')], '{slug}-migrations');
@@ -134,40 +127,45 @@ $this->publishes([__DIR__.'/../routes/{portal}.php' => base_path('routes/g{slug}
 $this->publishes([__DIR__.'/../resources/assets/' => resource_path('assets')], '{slug}-components');
 ```
 
-`PluginInstaller::publishAssets()` runs `php artisan vendor:publish
---provider={provider_class} --force` — every group publishes every time,
-there's no per-group selection.
+`PluginInstaller::publishAssets()` runs
+`php artisan vendor:publish --provider={provider_class} --force`, so every
+group is published on every install.
+
+Published files belong to the plugin, not to core. They are listed in core's
+`.gitignore` so they can't be committed by mistake; keep it that way when
+you add new publish targets.
 
 ---
 
-## 3. The install() pipeline, in order
+## 3. The install pipeline
+
+`install()` runs these steps in order:
 
 ```php
-prepareZipSource() / preparePathSource() / prepareGitSource()   // register the composer repository
+prepareZipSource() / preparePathSource() / prepareGitSource()   // register the Composer repository
 runComposerRequire()          // composer require {package}:{version}
-publishAssets()                // vendor:publish --force
-checkHookPartials()             // WARN (non-fatal) if a declared hook's view wasn't published
-wireRoutes()                    // append a require guard into routes/{portal}.php per portal
-patchCustomAddonJs()            // inject an import + register call into resources/assets/js/custom_addon.js
-runNpmBuild()                   // npm install && npm run prod  (Mix, not Vite — no "build" script);
-                                //   only if custom_addon.js changed or the plugin ships
-                                //   resources/assets, resources/views or package.json
-runMigrations()                 // php artisan migrate --force
-runSeeder()                     // php artisan db:seed --class={seeder_class}, only if declared
+publishAssets()               // vendor:publish --force
+checkHookPartials()           // logs a warning if a declared hook's view wasn't published
+wireRoutes()                  // add a require guard to routes/{portal}.php for each portal
+patchCustomAddonJs()          // add an import and register call to resources/assets/js/custom_addon.js
+runNpmBuild()                 // npm install && npm run prod (Laravel Mix); runs only if
+                              //   custom_addon.js changed or the plugin ships
+                              //   resources/assets, resources/views or package.json
+runMigrations()               // php artisan migrate --force
+runSeeder()                   // php artisan db:seed --class={seeder_class}, if declared
 ```
 
-`uninstall()` is the mirror image — `runComposerRemove()` (idempotent: skips
-if the package isn't in `composer.json`'s `require` anymore),
-`removeRepositoryEntry()`, `unwireRoutes()`, `unpatchCustomAddonJs()`,
-`removeExtractedSource()` (zip installs only — deletes the
-`custompackages/{vendor}/{slug}` copy), `runNpmBuild()`. **It deliberately
-never touches the plugin's own database tables, data, or published
-views/config** — re-installing later finds everything still there.
+`uninstall()` reverses this: `runComposerRemove()` (skipped if the package
+is no longer required), `removeRepositoryEntry()`, `unwireRoutes()`,
+`unpatchCustomAddonJs()`, `removeExtractedSource()` (zip installs only) and
+`runNpmBuild()`. **Uninstalling never touches the plugin's database tables,
+data, or published views and config**, so reinstalling later finds
+everything as it was.
 
-### wireRoutes() mechanics
+### Route wiring
 
-For each portal the plugin targets, it appends this guard to the *host
-app's* `routes/{portal}.php`:
+For each portal the plugin targets, `wireRoutes()` appends this guard to the
+host app's `routes/{portal}.php`:
 
 ```php
 if (file_exists(base_path('routes/g{slug}-{portal}.php'))) {
@@ -175,103 +173,103 @@ if (file_exists(base_path('routes/g{slug}-{portal}.php'))) {
 }
 ```
 
-`unwireRoutes()` strips exactly that block back out. (Cosmetic quirk: it
-leaves the blank line the block used to occupy — harmless, not worth
-"fixing".)
+`unwireRoutes()` removes exactly that block. It leaves an empty line where
+the block was; this is harmless.
 
-### patchCustomAddonJs() mechanics
+### custom_addon.js patching
 
-Inserts into `resources/assets/js/custom_addon.js`:
+The installer adds this import to `resources/assets/js/custom_addon.js`, at
+the top or after the first existing import:
+
 ```js
 import { register{Slug} } from './g{slug}'
 ```
-at the top (or after the first existing import), and inserts
-`{registerFn}(app)` as the first line inside
-`registerCustomAddon(app) { ... }`. `unpatchCustomAddonJs()` reverses both
-(same cosmetic blank-line quirk as routes).
+
+and adds `register{Slug}(app)` as the first line inside
+`registerCustomAddon(app) { ... }`. `unpatchCustomAddonJs()` removes both,
+leaving an empty line as with routes.
+
+Every plugin needs a `resources/assets/js/g{slug}.js` that exports
+`register{Slug}(app)`, even if it registers nothing, because the import is
+always added.
 
 ### Safety limits
 
-- Zip uploads: 50 MB max uncompressed, rejected on any zip-slip path entry
-  (`..`, absolute paths, Windows drive prefixes).
-- `VALID_PORTALS = ['web', 'admin', 'teacher', 'student', 'api']`.
-- Every shell step logs its full stdout/stderr to `plugins.log` (via
-  `Plugin::appendLog()`), viewable at `/plugins/{id}/log`.
+- Zip uploads are limited to 50 MB uncompressed and rejected if any entry
+  tries to escape the target folder (`..`, absolute paths, Windows drive
+  prefixes).
+- Valid portals: `web`, `admin`, `teacher`, `student`, `api`.
+- Every shell step logs its full output to the plugin's log, viewable at
+  `/plugins/{id}/log`.
+- Deleting a staged, failed or uninstalled plugin from **Plugin Management**
+  removes its database row and Composer entry. Its
+  `custompackages/{vendor}/{slug}` folder is deleted only for zip installs;
+  path and git installs keep their source.
 
 ---
 
-## 4. Testability seam (for anyone extending PluginInstaller itself)
+## 4. Testing the installer
 
-`PluginInstaller`'s constructor takes an injected `ProcessRunner` (interface
-at `App\Services\Process\ProcessRunner`, real implementation
-`SymfonyProcessRunner`, bound in `AppServiceProvider::register()`) instead
-of constructing `Symfony\Process` directly, plus optional
-`basePathOverride`/`storagePathOverride`/`resourcePathOverride` constructor
-args (all `null` in production — every real call site is container-resolved
-via `handle(PluginInstaller $installer)`). This lets
-`tests/Feature/PluginInstallerTest.php` fake every shell command
-(`Tests\Support\FakeProcessRunner`) and redirect every filesystem write into
-a throwaway temp tree, instead of mutating the real project.
+`PluginInstaller` receives a `ProcessRunner` through its constructor
+(interface `App\Services\Process\ProcessRunner`, real implementation
+`SymfonyProcessRunner`, bound in `AppServiceProvider::register()`), plus
+optional base, storage and resource path overrides that are `null` in
+production. This lets `tests/Feature/PluginInstallerTest.php` replace every
+shell command with `Tests\Support\FakeProcessRunner` and write to a
+temporary folder instead of the real project.
 
-You don't need any of this to build a plugin — it's only relevant if you're
-modifying `PluginInstaller` itself.
+You only need this if you are changing `PluginInstaller` itself.
 
 ---
 
 ## 5. Hook reference
 
-All hook queries live as `Plugin::scopeWith*For()` methods and are only
-ever true for `status = 'installed'` rows. Every hook's own Blade partial
-lives at `resources/views/plugins/{slug}/...` inside the plugin package
-(published there by `vendor:publish`).
+Every hook query is a `Plugin::scopeWith*For()` method and only matches
+plugins with `status = 'installed'`. Each hook renders a Blade partial from
+`resources/views/plugins/{slug}/...` in the plugin package, published by
+`vendor:publish`.
 
-### 5.1 `has_menu` — sidebar entry
+### 5.1 `has_menu`: sidebar entry
 
-- View: `plugins.{slug}.{portal}.menu` → `resources/views/plugins/{slug}/{portal}/menu.blade.php`
-- Rendered once per portal, inside that portal's own sidebar partial
-  (`layouts/{admin,teacher,student}/menu.blade.php`), via:
+- View: `plugins.{slug}.{portal}.menu`, i.e.
+  `resources/views/plugins/{slug}/{portal}/menu.blade.php`
+- Rendered in each portal's sidebar (`resources/views/layouts/{portal}/_menu.blade.php`):
   ```blade
-  @foreach(\App\Models\Plugin::withMenuFor('{portal}')->get() as $p)
-      @includeIf($p->menuViewName('{portal}'))
+  @foreach(\App\Models\Plugin::cachedHook('withMenuFor', '{portal}') as $plugin)
+      @includeIf($plugin->menuViewName('{portal}'))
   @endforeach
   ```
-- Portal-namespaced — a plugin targeting several portals can render
-  different links/labels in each.
+- Namespaced by portal, so a plugin targeting several portals can show
+  different links in each.
 
-### 5.2 `has_dashboard_widget` — dashboard card
+### 5.2 `has_dashboard_widget`: dashboard card
 
 - View: `plugins.{slug}.{portal}.dashboard-widget`
-- Rendered at the end of `{admin,teacher,student}/dashboard/dashboard.blade.php`,
-  same `@foreach`/`@includeIf` shape as menu.
+- Rendered at the end of the admin, teacher and student dashboards
+  (`{admin,teacher,student}/dashboard/dashboard.blade.php`).
 
-### 5.3 `has_tools_menu` — Admin "Tools" flyout entry
+### 5.3 `has_tools_menu`: admin "Tools" menu entry
 
-- View: `plugins.{slug}.tools-menu` (**not** portal-namespaced — Tools only
-  exists in Admin)
-- Rendered inside the Tools flyout `<ul>` in `layouts/admin/menu.blade.php`.
+- View: `plugins.{slug}.tools-menu` (not namespaced by portal; the Tools
+  menu exists only in the Admin portal)
+- Rendered inside the Tools menu in `layouts/admin/_menu.blade.php`.
 
-### 5.4 `has_profile_tab` — the "Additional Info" panel
+### 5.4 `has_profile_tab`: the "Additional Info" panel
 
-This is the one entity-detail-page hook, and the only one that's *not*
-portal-scoped — it's keyed by `profile_tab_scope` instead, and receives an
-`$entityId`.
+The one hook for entity detail pages. Instead of a portal, it is keyed by
+`profile_tab_scope`, and it receives the record's `$entityId`.
 
-- View: `plugins.{slug}.profile-tab` → `resources/views/plugins/{slug}/profile-tab.blade.php`,
-  included with `['entityId' => $entityId]`.
-- `profile_tab_scope` allowed values: `teacher`, `staff`, `student`,
-  `class`, `event`, or `both` (**`both` means teacher + staff only** — it
-  predates the other scopes and was never redefined to mean "all of
-  them"; there's no single value meaning "every scope").
-- Rendering component: `App\Livewire\Admin\ProfileExtraTabs` (+ its view
-  `resources/views/livewire/admin/profile-extra-tabs.blade.php`). It does
-  **not** give each matching plugin its own tab — every installed plugin
-  matching the requested scope gets one row inside a single "Additional
-  Info" panel (accordion-style, first row expanded by default, sorted
-  alphabetically by plugin name). This keeps a detail page's nav at
-  "native tabs + 1" no matter how many plugins hook into it, instead of
-  growing a new tab per plugin.
-- Embedded on 5 pages today, alongside each page's own *native* tab
-  component (Vue or otherwise) — never replacing it:
+- View: `plugins.{slug}.profile-tab`, i.e.
+  `resources/views/plugins/{slug}/profile-tab.blade.php`, included with
+  `['entityId' => $entityId]`.
+- `profile_tab_scope` values: `teacher`, `staff`, `student`, `class`,
+  `event`, or `both`. **`both` means teacher and staff only**; there is no
+  single value for every scope.
+- Rendered by `App\Livewire\Admin\ProfileExtraTabs`. All matching plugins
+  share one "Additional Info" panel, one row each (first row expanded,
+  sorted by plugin name), so a page gets at most one extra tab however many
+  plugins use it.
+- Available on these pages, next to each page's own tabs:
 
   | Page | File | `scope` |
   |---|---|---|
@@ -281,163 +279,137 @@ portal-scoped — it's keyed by `profile_tab_scope` instead, and receives an
   | Class detail | `admin/school/standardlinks/show_form.blade.php` | `class` |
   | Event detail | `admin/events/show.blade.php` | `event` |
 
-  Each is a single line:
+  Each page embeds it with one line:
   ```blade
   @livewire('admin.profile-extra-tabs', ['entityId' => $record->id, 'scope' => '{scope}'])
   ```
-  placed directly after that page's native tab component.
 
-- To add this hook to a **new** detail page, you only need the entity's
-  `id` and a new scope string — no DB migration required (`profile_tab_scope`
-  is a plain `string` column, not an `enum`; see §9 for why that matters).
-  Widen the `in:` validation list in `PluginConsole::rules()`
-  and the `<select>` in its Blade view, plus the `choice()` list in
-  `NewPlugin.php`, and drop the `@livewire(...)` line onto the page.
+- To add the panel to another detail page: pick a new scope string (no
+  migration needed; the column is a plain string), add it to the validation
+  list in `StagePluginInstall` and its form, and to the choices in
+  `NewPlugin.php`, then add the `@livewire(...)` line to the page.
 
-### 5.5 `has_before_content` / `has_after_content` — every-page wrapping
+### 5.5 `has_before_content` / `has_after_content`: page content
 
-- Views: `plugins.{slug}.{portal}.before-content` / `...after-content`
-- Wired into `layouts/{admin,teacher,student}/layout.blade.php`, wrapping
-  `@yield('content')`:
+- Views: `plugins.{slug}.{portal}.before-content` and
+  `plugins.{slug}.{portal}.after-content`
+- For logged-in portals, rendered around `@yield('content')` in the shared
+  portal layout, `layouts/_common/layout.blade.php` (and in the admin
+  settings layout):
   ```blade
-  @section('base-content')
-    @foreach(\App\Models\Plugin::withBeforeContentFor('{portal}')->get() as $p)
-      @includeIf($p->beforeContentViewName('{portal}'))
-    @endforeach
+  @foreach(\App\Models\Plugin::cachedHook('withBeforeContentFor', $portalKey) as $plugin)
+      @includeIf($plugin->beforeContentViewName($portalKey))
+  @endforeach
 
-    @yield('content')
+  @yield('content')
 
-    @foreach(\App\Models\Plugin::withAfterContentFor('{portal}')->get() as $p)
-      @includeIf($p->afterContentViewName('{portal}'))
-    @endforeach
-  @endsection
+  @foreach(\App\Models\Plugin::cachedHook('withAfterContentFor', $portalKey) as $plugin)
+      @includeIf($plugin->afterContentViewName($portalKey))
+  @endforeach
   ```
-- **This runs on every single page of that portal.** There is deliberately
-  no manifest field for "which page(s)" — a plugin scopes itself from
-  *inside its own view*:
+- **These views run on every page of the portal.** The manifest has no
+  "which pages" setting; a plugin limits itself inside its own view:
   ```blade
   @if(request()->is('admin/teacher/show/*'))
       {{-- your content --}}
   @endif
   ```
-  **Put the condition first**, before any real work (queries, computation)
-  — the view executes on every page load in the portal regardless of
-  whether the condition ends up matching. This mirrors WordPress's
-  `before_content`/`after_content` action-hook pattern, keyed on URL path
-  instead of a named route (this app names only ~4% of its routes, so
-  `Route::currentRouteName()` matching wasn't viable — `request()->is()`
-  works regardless).
-- **Guest pages — the `web` portal.** No logged-in portal uses the `web`
-  key, so `has_after_content` + `"portal": ["web"]` means "guest page".
-  Today only `auth/login.blade.php` renders it, directly below the login
-  card, via `plugins.{slug}.web.after-content`. (There's no `web`
-  before-content slot yet.) The lookup fails open: if the `plugins`
-  table doesn't exist yet, nothing is rendered and login keeps working.
-  This is how deployment-specific extras stay out of core, e.g. the
-  private `gegok12/demo` plugin that shows the demo site's credentials
-  panel.
+  Put the condition first, before any queries or other work, because the
+  view runs on every page load whether or not the condition matches. Match
+  on the URL path with `request()->is()` rather than on route names: most
+  routes in this app are unnamed.
+- **Guest pages: the `web` portal.** No logged-in portal uses the `web`
+  key, so `has_after_content` with `"portal": ["web"]` targets guest pages.
+  Currently only the login page (`auth/login.blade.php`) renders it,
+  directly below the login card, via `plugins.{slug}.web.after-content`.
+  There is no `web` before-content slot. If the `plugins` table doesn't
+  exist yet (a fresh install), nothing is rendered and login keeps working.
+  Use this for deployment-specific additions such as a banner or help
+  links, so they stay out of core.
 
 ---
 
-## 6. Building a new plugin, step by step
+## 6. Building a new plugin
 
-1. **Scaffold it**: `php artisan gegok12:newPlugin`. Interactive prompts,
-   in order: slug (validated, uniqueness-checked), display name, vendor
-   (default `gegok12`), version, description, author name/email, license
-   (default `MIT`), thumbnail/cover image paths, target portal(s), then one
-   confirm per hook (`has_menu`, `has_dashboard_widget`, `has_tools_menu`
-   if Admin is targeted, `has_profile_tab` → label + scope,
-   `has_before_content`, `has_after_content`), then who to attribute the
-   install to.
-2. The command writes the full package to
-   `custompackages/{vendor}/{slug}/` (see §2 for the layout — including a
-   working stub view for every hook you said yes to) **and** immediately
-   installs it (`source_type = 'path'`) — composer require, publish,
-   route-wiring, npm build, migrate, all run synchronously in your
-   terminal so you see the log right away.
-3. **Edit the plugin** at `custompackages/{vendor}/{slug}` — it's a normal
-   Composer path-repository package; changes to PHP/Blade are picked up
-   immediately, changes to `resources/assets/js/g{slug}.js` need `npm run
-   dev` (or `prod`) rebuilt.
-4. Re-running install isn't a thing you do here — for iterating on hooks
-   or routes after the initial scaffold, edit the plugin's files directly
-   and re-run whichever step changed (`php artisan vendor:publish
-   --provider={provider_class} --force`, `php artisan route:cache`-adjacent
-   concerns, etc.) rather than going through `PluginConsole` again.
+1. **Scaffold it** with `php artisan gegok12:newPlugin`. It asks, in order,
+   for the slug, display name, vendor (default `gegok12`), version,
+   description, author name and email, license (default `MIT`), thumbnail
+   and cover image paths, and target portals; then whether to enable each
+   hook (`has_menu`, `has_dashboard_widget`, `has_tools_menu` if Admin is
+   targeted, `has_profile_tab` with its label and scope,
+   `has_before_content`, `has_after_content`); then which user to record as
+   the installer.
+2. The command writes the package to `custompackages/{vendor}/{slug}/`,
+   including a working stub view for every hook you enabled, and installs it
+   immediately as a path install. Composer, publishing, route wiring, the npm
+   build and migrations run in your terminal, so you see the log right away.
+3. **Edit the plugin** in `custompackages/{vendor}/{slug}`. PHP and Blade
+   changes take effect immediately; changes to
+   `resources/assets/js/g{slug}.js` need `npm run dev` (or `prod`).
+4. To pick up changes to published files or routes, re-run the relevant step
+   directly, for example
+   `php artisan vendor:publish --provider={provider_class} --force`, rather
+   than installing again through Plugin Management.
 
 ---
 
 ## 7. Distributing a plugin
 
 `php artisan gegok12:extractPlugin {slug}` copies
-`custompackages/{vendor}/{slug}` into a standalone directory (default
-`storage/app/extracted-plugins/{slug}`, override with `--to`), `git init`s
-it, commits, and tags `v{version}` from the manifest. **It never pushes
-anywhere on its own** — pass both `--remote` and `--push` explicitly if you
-want it to. The local `custompackages/` copy (and the host app's composer
-path-repository wiring) is left completely untouched, so local dev keeps
-working after extraction.
+`custompackages/{vendor}/{slug}` into a standalone folder (default
+`storage/app/extracted-plugins/{slug}`, override with `--to`), initialises a
+git repository, commits, and tags `v{version}` from the manifest. **It never
+pushes on its own**; pass both `--remote` and `--push` to do that. Your
+local `custompackages/` copy and the host app's Composer wiring are left
+untouched, so local development keeps working.
 
-Once extracted and pushed (convention: under the `Gego-K12` GitHub org,
-matching where this app itself lives), it's installed elsewhere the normal
-way — paste the git URL into `PluginConsole`'s "Git URL" source option.
-There is no plugin registry/catalog/marketplace (deliberately not built —
-see §9); discovery is manual.
+Push the repository wherever you host your code, then install it on any
+GegoK12 site by entering its git URL on the stage page. There is no plugin
+marketplace or registry; share the repository URL directly.
 
 ---
 
-## 8. Quick reference — every file involved
+## 8. Quick reference
 
 | Concern | File |
 |---|---|
-| DB model, all hook scopes/view-name helpers | `app/Models/Plugin.php` |
-| Install/uninstall executor | `app/Services/PluginInstaller.php` |
-| Shell-out seam (interface / real / fake) | `app/Services/Process/{ProcessRunner,SymfonyProcessRunner}.php`, `tests/Support/FakeProcessRunner.php` |
-| Operator "stage an install" screen | `app/Livewire/SiteAdmin/PluginConsole.php` + `resources/views/livewire/site-admin/plugin-console.blade.php` |
-| Scheduled install/uninstall executor | `app/Console/Commands/ProcessPluginInstalls.php` (`gego:processplugininstalls`) |
-| Local dev scaffolder | `app/Console/Commands/Gegok12/NewPlugin.php` (`gegok12:newPlugin`) |
-| Graduate-to-standalone-repo command | `app/Console/Commands/Gegok12/ExtractPlugin.php` (`gegok12:extractPlugin`) |
-| "Additional Info" panel component | `app/Livewire/Admin/ProfileExtraTabs.php` + `resources/views/livewire/admin/profile-extra-tabs.blade.php` |
-| Sidebar/dashboard/tools-menu hook includes | `resources/views/layouts/{admin,teacher,student}/menu.blade.php`, `{admin,teacher,student}/dashboard/dashboard.blade.php` |
-| Before/after-content hook includes | `resources/views/layouts/{admin,teacher,student}/layout.blade.php` |
-| Detail pages embedding the Additional Info panel | `admin/teacher/show.blade.php`, `admin/staff/show.blade.php`, `admin/member/show.blade.php`, `admin/school/standardlinks/show_form.blade.php`, `admin/events/show.blade.php` |
-| Test coverage | `tests/Feature/PluginInstallerTest.php`, `PluginMultiPortalTest.php`, `PluginContentHooksTest.php`, `PluginContentHooksRenderingTest.php`, `ProfileExtraTabsTest.php`, `ClassDetailPageHookTest.php`, `EventDetailPageHookTest.php`, `ExtractPluginTest.php` |
+| Database model, hook scopes and view-name helpers | `app/Models/Plugin.php` |
+| Install and uninstall | `app/Services/PluginInstaller.php` |
+| Shell commands (interface, real, fake) | `app/Services/Process/{ProcessRunner,SymfonyProcessRunner}.php`, `tests/Support/FakeProcessRunner.php` |
+| Plugin Management list page | `app/Livewire/SiteAdmin/PluginConsole.php` + `resources/views/livewire/site-admin/plugin-console.blade.php` |
+| Stage-an-install page | `app/Livewire/SiteAdmin/StagePluginInstall.php` |
+| Scheduled install and uninstall | `app/Console/Commands/ProcessPluginInstalls.php` (`gego:processplugininstalls`) |
+| Local scaffolder | `app/Console/Commands/Gegok12/NewPlugin.php` (`gegok12:newPlugin`) |
+| Extract to a standalone repository | `app/Console/Commands/Gegok12/ExtractPlugin.php` (`gegok12:extractPlugin`) |
+| "Additional Info" panel | `app/Livewire/Admin/ProfileExtraTabs.php` + `resources/views/livewire/admin/profile-extra-tabs.blade.php` |
+| Sidebar and Tools menu hooks | `resources/views/layouts/{portal}/_menu.blade.php` |
+| Dashboard widget hook | `resources/views/{admin,teacher,student}/dashboard/dashboard.blade.php` |
+| Page content hooks | `resources/views/layouts/_common/layout.blade.php`, `resources/views/layouts/admin/settings-layout.blade.php` |
+| Login page hook | `resources/views/auth/login.blade.php` |
+| Tests | `tests/Feature/PluginInstallerTest.php`, `PluginConsoleDeleteTest.php`, `PluginConsoleSplitTest.php`, `PluginMultiPortalTest.php`, `PluginContentHooksTest.php`, `PluginContentHooksRenderingTest.php`, `LoginPagePluginHookTest.php`, `ProfileExtraTabsTest.php`, `ClassDetailPageHookTest.php` |
 
 ---
 
-## 9. Gotchas actually hit while building this system
+## 9. Rules and pitfalls
 
-- **Don't use `enum()` on the `plugins` table again.** `status`,
-  `source_type`, and `profile_tab_scope` all started as MySQL `enum`
-  columns, and every attempt to widen one needed a MySQL-only `ALTER TABLE
-  ... MODIFY` that silently no-ops on sqlite (sqlite's enum is a `CHECK`
-  constraint baked in at `CREATE TABLE` time, not a widenable column type)
-  — meaning new values were completely untestable until each column was
-  converted to a plain `string`. They're all `string` now; adding a new
-  `profile_tab_scope` value (like `class`/`event` were) needs **zero**
-  migration, just an app-layer validation-list update.
-- **`profile_tab_scope = 'both'` means teacher + staff only.** A real bug
-  shipped briefly during development: the "match `$scope` OR `both`"
-  fallback wasn't guarded, so widening the scope list to add `student`
-  meant `both`-scoped plugins silently started appearing on the student
-  page too. `scopeWithProfileTabFor()` now only applies the `both`
-  fallback when the query scope is `teacher` or `staff` — keep that guard
-  if you add more scopes.
-- **Livewire components must always render exactly one root HTML tag.**
-  `ProfileExtraTabs`'s view used to be a bare `@if(...) <div>...</div>
-  @endif` with nothing outside it — with zero matching plugins, that
-  produces no root tag at all, which crashes
-  (`RootTagMissingFromViewException`) rather than rendering nothing. Any
-  new Livewire hook component needs a permanent outer wrapper element.
-- **`unwireRoutes()`/`unpatchCustomAddonJs()` leave a blank line behind**
-  where the removed guard/import used to be. Cosmetic only, deliberately
-  left as-is.
-- **Only ~18/483 routes in `routes/admin.php` are named** (similarly sparse
-  in `teacher.php`/`student.php`) — never design a hook around
-  `Route::currentRouteName()`; use `request()->is('path/pattern/*')`
-  instead, which works regardless of naming.
-- **No plugin registry/marketplace exists, on purpose.** Considered and
-  deliberately scoped down to "extract to a standalone repo" only — no
-  catalog UI, no hosted service. `description`/`thumbnail`/`cover_image`/
-  `author_*`/`license` in `plugin.json` are pure future-proofing for if
-  that ever gets built; nothing reads them today.
+- **Use string columns, not `enum`, on the `plugins` table.** Widening a
+  MySQL `enum` needs an `ALTER TABLE ... MODIFY` that has no effect on
+  SQLite, where the test suite runs, so new values can't be tested.
+  `status`, `source_type` and `profile_tab_scope` are plain strings; adding
+  a new `profile_tab_scope` value needs no migration, only an update to the
+  validation list.
+- **Keep the `both` guard in `scopeWithProfileTabFor()`.** `both` matches
+  only when the requested scope is `teacher` or `staff`. Without that guard,
+  `both`-scoped plugins would also appear on student, class and event
+  pages.
+- **Give every Livewire hook view exactly one root element.** A view that is
+  only `@if(...) <div>...</div> @endif` renders no root tag when the
+  condition is false, and Livewire throws `RootTagMissingFromViewException`.
+  Wrap the content in a permanent outer element.
+- **Don't build hooks around route names.** Most routes are unnamed, so
+  `Route::currentRouteName()` is unreliable. Use
+  `request()->is('path/pattern/*')`.
+- **Keep published files inside your plugin's own folders.** Publish views
+  under your slug (for example `resources/views/{portal}/{slug}/` or
+  `resources/views/plugins/{slug}/`). Two plugins that publish the same path
+  overwrite each other when both are installed.

@@ -26,6 +26,12 @@ if (empty($step)) {
     exit;
 }
 
+// Steps such as composer install, npm install and the asset build can take
+// several minutes. Remove PHP's execution limit, and keep going if the browser
+// disconnects, so a slow step is not cut off half-way.
+set_time_limit(0);
+ignore_user_abort(true);
+
 // Run the installation step
 $result = runInstallationStep($step);
 

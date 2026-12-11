@@ -50,7 +50,12 @@ trait Common
         try {
             $path = \Storage::putFile($folder, $file, 'public');
         } catch (Exception $e) {
-            Log::info($e->getMessage());
+            $this->logStorageWriteFailure($folder, $e);
+        }
+
+        if ($path === false) {
+            $this->logStorageWriteFailure($folder);
+            $path = '';
         }
 
         return $path;
@@ -70,7 +75,12 @@ trait Common
         try {
             $path = \Storage::put($folder, $file, 'public');
         } catch (Exception $e) {
-            Log::info($e->getMessage());
+            $this->logStorageWriteFailure($folder, $e);
+        }
+
+        if ($path === false) {
+            $this->logStorageWriteFailure($folder);
+            $path = '';
         }
 
         return $path;
@@ -137,7 +147,12 @@ trait Common
         try {
             $path = \Storage::put($folder, $contents, 'public');
         } catch (Exception $e) {
-            Log::info($e->getMessage());
+            $this->logStorageWriteFailure($folder, $e);
+        }
+
+        if ($path === false) {
+            $this->logStorageWriteFailure($folder);
+            $path = '';
         }
 
         return $path;
@@ -158,10 +173,27 @@ trait Common
         try {
             $path = \Storage::putFileAs($folder, $contents, $filename);
         } catch (Exception $e) {
-            Log::info($e->getMessage());
+            $this->logStorageWriteFailure($folder.'/'.$filename, $e);
+        }
+
+        if ($path === false) {
+            $this->logStorageWriteFailure($folder.'/'.$filename);
+            $path = '';
         }
 
         return $path;
+    }
+
+    /**
+     * Log a failed storage write at error level, so a misconfigured disk shows up in the logs.
+     *
+     * @param  string  $target  Path that was being written
+     */
+    protected function logStorageWriteFailure($target, ?\Throwable $e = null)
+    {
+        Log::error('File upload failed: could not write "'.$target.'" to the "'.config('filesystems.default').'" disk. Check FILESYSTEM_DISK in .env.', [
+            'exception' => $e?->getMessage(),
+        ]);
     }
 
     /**

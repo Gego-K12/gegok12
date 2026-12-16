@@ -1,6 +1,11 @@
 {
-    "/js/app.js": "/js/app.js?id=0f811b03d8ff9ff5beef6d24de624fe9",
-    "/js/manifest.js": "/js/manifest.js?id=5a0247aedc9d891dae71641763638b00",
-    "/css/app.css": "/css/app.css?id=157b1712460e5167b169906b81fb114e",
-    "/js/vendor.js": "/js/vendor.js?id=ad0e0da16af3e8b33e25cf1220e39fdf"
+    "/js/app.js": "/js/app.js?id=90a70a1862ec1611dd52188c4e11046a",
+    "/js/manifest.js": "/js/manifest.js?id=95a15fa858022c8c7ca497a7d6aa48f4",
+    "/css/app.css": "/css/app.css?id=b408127d93111a3dd102ad78295ddf81",
+    "/js/vendor.js": "/js/vendor.js?id=aa7292a282d3609c5e066b6d4fbfe500",
+    "/vendor/fontawesome/css/all.min.css": "/vendor/fontawesome/css/all.min.css?id=42676d44cf5ec5b916ec6e09ae313734",
+    "/vendor/fontawesome/webfonts/fa-brands-400.woff2": "/vendor/fontawesome/webfonts/fa-brands-400.woff2?id=d6787e3db33b0dbf4a5c1088ea0eabdb",
+    "/vendor/fontawesome/webfonts/fa-regular-400.woff2": "/vendor/fontawesome/webfonts/fa-regular-400.woff2?id=36f63d04806fa16fec88d66f2ad5249b",
+    "/vendor/fontawesome/webfonts/fa-solid-900.woff2": "/vendor/fontawesome/webfonts/fa-solid-900.woff2?id=a8e591ebfe770353a4fb31470213fe41",
+    "/vendor/fontawesome/webfonts/fa-v4compatibility.woff2": "/vendor/fontawesome/webfonts/fa-v4compatibility.woff2?id=fbb2439135c66694b991c77722befd57"
 }

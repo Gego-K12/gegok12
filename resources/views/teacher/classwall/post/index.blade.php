@@ -16,7 +16,7 @@
          	</div>
       	</div>
         @include('partials.message')
-        <post-list url="{{ url('/') }}" entity_id="{{ $entity_id }}" entity_name="{{ $entity_name }}" mode="teacher" auth_id="{{ \Auth::id() }}" hidecolumns="false" id="null"></post-list>
+        @livewire('teacher.classwall.post-list')
    	</div>
 
 @endsection

@@ -79,16 +79,16 @@
       <tr class="border-t-2 border-b-2">
          <td class="py-3 px-2">Comments  :  </td>
          <td class="py-3 px-2">
-            @if($lessonplan->lessonplanapproval != null)
-               {{ $lessonplan->lessonplanapproval->comments }}
+            @if($lessonplan->lessonPlanApproval != null)
+               {{ $lessonplan->lessonPlanApproval->comments }}
             @else
                --
             @endif
          </td>
-      </tr> 
+      </tr>
    </table>
 </div>
 
 @if( (\request()->query('status') == 'approve') ||  (\request()->query('status') == 'reject') )
-   <approve-lesson-plan url="{{ url('/') }}" id="{{ $lessonplan->id }}" status="{{ \request()->query('status') }}"></approve-lesson-plan>
+   @livewire('teacher.lessonplan.lesson-plan-approval-form', ['id' => $lessonplan->id, 'action' => \request()->query('status')])
 @endif

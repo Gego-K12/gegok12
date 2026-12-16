@@ -12,8 +12,7 @@
             </h1>
          </div>
       </div>
-      @include('partials.message')
-      <edit-class url="{{ url('/') }}" id="{{ $standardLink->id }}"></edit-class>
+      @livewire('admin.standard-link.standard-link-form', ['id' => $standardLink->id])
    </div>
 @endsection
 

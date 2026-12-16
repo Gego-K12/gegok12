@@ -19,7 +19,7 @@
                               <table style="width: 100%;">
                                  <tbody>
                                      <tr>
-                                      <td style="padding: 5px;">{{--<img src="{{url('images/dm-logo.png')}}" style="height: 70px;">--}}</td>
+                                      <td style="padding: 5px;">@if($schoolLogo ?? null)<img src="{{ $schoolLogo }}" style="height: 70px;">@endif</td>
                                       <td style="width: 90%;padding: 5px;">
                                         <div style="padding-left: 15px;">
                                          <div class="text-base" style="font-weight: 500;color: #fff;font-weight: 800;font-size: 22px;">{{ Auth::user()->school->name }}</div>  
@@ -151,6 +151,11 @@
                     <!-- section 3 start -->
                     <div style="padding: 0 25px 10px 25px;color: #000;font-size: 13px;font-style: italic;font-weight: 800;">
                         <table style="width: 100%;">
+                           @if($principalSignature ?? null)
+                           <tr>
+                               <td style="text-align: right;"><img src="{{ $principalSignature }}" style="height: 35px;max-width: 140px;display: block;margin-left: auto;"></td>
+                           </tr>
+                           @endif
                            <tr>
                              <td style="text-align: right;">Signature of Principal</td>
                            </tr>

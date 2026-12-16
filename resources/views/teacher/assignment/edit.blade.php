@@ -13,6 +13,6 @@
          </div>
       </div>
       @include('partials.message')
-      <edit-assignment url="{{ url('/') }}" id="{{ $assignment->id }}"></edit-assignment>
+      @livewire('teacher.assignment.assignment-form', ['id' => $assignment->id])
    </div>
 @endsection

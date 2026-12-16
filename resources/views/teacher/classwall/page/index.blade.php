@@ -8,7 +8,7 @@
             </div>
         </div>
         @include('partials.message')
-        <page-list url="{{ url('/') }}" mode="teacher"></page-list>
+        @livewire('teacher.classwall.page-list')
     </div>
 
 @endsection

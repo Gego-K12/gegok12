@@ -133,7 +133,7 @@
         </select>  -->  
         <select class="tw-form-control w-full" v-model="city_id" name="city_id">
         <option value="">Select City</option>
-        <option v-for="city in citylist" :value="city.id" :key="city.id">
+        <option v-for="city in filteredCities" :value="city.id" :key="city.id">
           {{ city.name }}
         </option>
       </select>
@@ -204,6 +204,27 @@ export default {
           errors:[],
           success:null,
         }
+    },
+    computed:{
+      // Only offer the cities that belong to the selected state.
+      filteredCities()
+      {
+        if(!this.state_id)
+        {
+          return this.citylist;
+        }
+        return this.citylist.filter(city => String(city.state_id) === String(this.state_id));
+      },
+    },
+    watch:{
+      // A city from the previous state is no longer valid once the state changes.
+      state_id()
+      {
+        if(this.city_id && !this.filteredCities.some(city => String(city.id) === String(this.city_id)))
+        {
+          this.city_id='';
+        }
+      },
     },
     methods:{
             

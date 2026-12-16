@@ -8,9 +8,7 @@
             </a>
             <span class="mx-3">Edit Notice</span>
         </h1>
-        <div class="bg-white shadow px-3 py-3">
-            @include('partials.message')
-            <edit-circular id="{{ $notice->id }}" url="{{ url('/') }}"></edit-circular>  
-        </div>
+        @include('partials.message')
+        @livewire('admin.noticeboard.noticeboard-form', ['id' => $notice->id])
     </div>
 @endsection

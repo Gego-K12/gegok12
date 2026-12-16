@@ -9,6 +9,6 @@
             <span class="mx-3">Add To Do</span>
         </h1>
         @include('partials.message')
-        <create-todo url="{{ url('/') }}" searchquery="{{ $query }}" mode="teacher" hidecolumns="false"></create-todo>  
+        @livewire('teacher.todolist.task-create')
     </div>
 @endsection

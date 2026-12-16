@@ -3,6 +3,6 @@
 @section('content')
     <div class="relative">
         @include('partials.message')
-        <list-phone-number url="{{ url('/') }}" mode="admin"></list-phone-number>
+        @livewire('admin.telephonedirectory.telephonedirectory-list')
    </div>
 @endsection

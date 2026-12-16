@@ -2,7 +2,7 @@
     <div>
         <Teleport to="#student_count">
             <div class="">
-                <h1 class="admin-h1 my-3">Students ( {{ Object.keys(this.users).length }} )</h1>
+                <h1 class="admin-h1 mb-3 font-bold font-exo">Students ( {{ Object.keys(this.users).length }} )</h1>
             </div>
         </Teleport>
         <div v-if="this.success!=null" class="alert alert-success" id="success-alert">{{this.success}}</div>
@@ -25,8 +25,6 @@
         </div>
 
         <div>
-            <memberdetails :url="this.url"></memberdetails>
-            <div id="memberdetail"></div>
             <div class="my-8">
                 <div class="w-full flex flex-wrap items-center justify-between mb-4">
                     <div class="flex items-center text-sm">
@@ -40,22 +38,13 @@
                             <input class="opacity-0 absolute w-full h-full cursor-pointer" type="checkbox" @click="selectNone($event)" v-model="noneSelected"><span>Select None</span>
                         </div>
                     </div> 
-                    <div class="relative flex items-center w-full lg:w-1/3 md:w-1/3 lg:justify-end mx-3 lg:mx-0 md:mx-0 my-2 lg:my-0 md:my-0" v-if="this.selectedUsersCount > 0">
-                        <a
-                            href="#"
-                            class="no-underline text-white px-4 my-3 mx-1 flex items-center custom-green py-1 justify-center"
-                            @click="showModal('tag')"
-                        >
-                            Add Tag
-                        </a>
-                        <a href="#" class="btn btn-submit blue-bg text-white px-3 py-1 text-sm font-medium rounded mx-1" @click="showModal('message')">Send Message</a>
-                       <a href="#" class="btn btn-submit blue-bg text-white px-3 py-1  text-sm font-medium rounded mx-1" @click="showModal('shift')">Shift</a>
-                       <a href="#" class="no-underline text-white  px-4 my-3 mx-1 flex items-center custom-green py-1 justify-center" @click="showModal('group')">Add Group</a>
-                        <a v-if="isFeeEnabled" href="#" class="no-underline text-white  px-4 my-3 mx-1 flex items-center custom-green py-1 justify-center" @click="showModal('fees')">
-                            <span class="mx-1 text-sm font-semibold">Add Fees Details</span>
-                            <svg class="w-3 h-3 fill-current text-white" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 409.6 409.6" style="enable-background:new 0 0 409.6 409.6;" xml:space="preserve"><g><g><path d="M392.533,187.733H221.867V17.067C221.867,7.641,214.226,0,204.8,0s-17.067,7.641-17.067,17.067v170.667H17.067 C7.641,187.733,0,195.374,0,204.8s7.641,17.067,17.067,17.067h170.667v170.667c0,9.426,7.641,17.067,17.067,17.067 s17.067-7.641,17.067-17.067V221.867h170.667c9.426,0,17.067-7.641,17.067-17.067S401.959,187.733,392.533,187.733z"/></g></g></svg>
-                        </a>
-                        <!-- <a href="#" class="btn btn-submit blue-bg text-white text-sm font-medium rounded " @click="buspass()">Bus Pass</a> -->
+                    <div class="relative flex flex-wrap items-center gap-2 w-full lg:w-auto lg:justify-end mx-3 lg:mx-0 md:mx-0 my-2 lg:my-0 md:my-0" v-if="this.selectedUsersCount > 0">
+                        <a href="#" class="bulk-action-btn bulk-action-btn--green" @click="showModal('tag')">Add Tag</a>
+                        <a href="#" class="bulk-action-btn bulk-action-btn--blue" @click="showModal('message')">Send Message</a>
+                        <a href="#" class="bulk-action-btn bulk-action-btn--blue" @click="showModal('shift')">Shift</a>
+                        <a href="#" class="bulk-action-btn bulk-action-btn--green" @click="showModal('group')">Add Group</a>
+                        <a v-if="isFeeEnabled" href="#" class="bulk-action-btn bulk-action-btn--green" @click="showModal('fees')">Add Fees Details</a>
+                        <!-- <a href="#" class="bulk-action-btn bulk-action-btn--blue" @click="buspass()">Bus Pass</a> -->
                     </div>
                 </div>
                 <div class="flex flex-wrap" v-if="Object.keys(this.users).length > 0">
@@ -67,14 +56,14 @@
                                 <label></label>
                             </div>
 
-                            <div class="flex p-2  w-full" v-bind:class="[user['status']=='active' ? 'active': 'bg-red-300' ]" :id="user['id']" @click="enableform(user['name'])">
+                            <a class="flex p-2  w-full no-underline" v-bind:class="[user['status']=='active' ? 'active': 'bg-red-300' ]" :id="user['id']" :href="url + '/admin/student/show/' + encodeURIComponent(user.name)">
                                 <img :src="user['avatar']" class="w-16 h-16">
                                 <div class="px-2">
                                     <h2 class="font-bold text-base text-gray-700">{{ user['fullname'] }}</h2>
-                                    <p>{{ user['class'] }}</p>
-                                    <p v-if="birthday == 'true'">{{ user['date_of_birth'] }}</p>
+                                    <p class="text-gray-700">{{ user['class'] }}</p>
+                                    <p v-if="birthday == 'true'" class="text-gray-700">{{ user['date_of_birth'] }}</p>
                                 </div>
-                            </div>
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -90,64 +79,60 @@
 
         <div v-if="this.tab == 'message'" class="modal modal-mask">
             <div class="modal-wrapper px-4">
-                <div class="modal-container w-full  max-w-md px-8 mx-auto">
-                    <div class="modal-header flex justify-between items-center">
-                        <h2>Send Message</h2>
-                        <button id="close-button" class="modal-default-button text-2xl py-1"  @click="closeModal()">&times;</button>
+                <div class="modal-container gmodal w-full max-w-lg mx-auto">
+                    <div class="gmodal-head">
+                        <div class="gmodal-head-icon gmodal-head-icon--blue">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </div>
+                        <div>
+                            <h2 class="gmodal-title">Send Message</h2>
+                            <p class="gmodal-subtitle">To the parents of {{ selectedUsersCount }} selected student(s)</p>
+                        </div>
+                        <button type="button" class="gmodal-close" @click="closeModal()">&times;</button>
                     </div>
-                    <div class="modal-body">
-                        <div class="flex items-center">
-                            <div class="w-full lg:w-1/4"> 
-                                <label for="subject" class="tw-form-label">Subject</label>
-                            </div>
-                            <div class="my-2 w-full lg:w-3/4">
-                                <input type="text" name="subject" v-model="subject" class="tw-form-control w-full" placeholder="Enter Subject">
-                                <span v-if="errors.subject" class="text-red-500 text-xs font-semibold">{{errors.subject[0]}}</span>
-                            </div>
+
+                    <div class="gmodal-body">
+                        <div class="gmodal-field">
+                            <label for="subject" class="gmodal-label">Subject</label>
+                            <input type="text" id="subject" name="subject" v-model="subject" class="tw-form-control w-full" placeholder="Enter subject">
+                            <span v-if="errors.subject"><p class="text-red-500 text-xs font-semibold my-1">{{errors.subject[0]}}</p></span>
+                        </div>
+
+                        <div class="gmodal-field">
+                            <label for="message" class="gmodal-label">Message</label>
+                            <textarea id="message" name="message" v-model="message" class="tw-form-control w-full" rows="6" placeholder="Type your message to the parents..."></textarea>
+                            <span v-if="errors.message"><p class="text-red-500 text-xs font-semibold my-1">{{errors.message[0]}}</p></span>
+                        </div>
+
+                        <label class="gmodal-check" :class="{ 'gmodal-check--on': send_later }">
+                            <input type="checkbox" name="send_later" v-model="send_later" @click="enableDate($event)">
+                            <span>
+                                <span class="gmodal-check-title">Send later</span>
+                                <span class="gmodal-check-desc">Schedule delivery for a specific date and time instead of sending now.</span>
+                            </span>
+                        </label>
+
+                        <div class="gmodal-field gmodal-field--inset" v-if="this.show == 'executed'">
+                            <label for="executed_at" class="gmodal-label">Deliver on</label>
+                            <VueDatePicker
+                              v-model="executed_at"
+                              format="dd-MM-yyyy HH:mm:ss"
+                              model-type="format"
+                              :enable-time-picker="true"
+                              :is-24="true"
+                              :auto-apply="true"
+                              input-class-name="w-full rounded"
+                            />
+                            <span v-if="errors.executed_at"><p class="text-red-500 text-xs font-semibold my-1">{{errors.executed_at[0]}}</p></span>
                         </div>
                     </div>
-                    <div class="modal-body">
-                        <div class="flex">
-                            <div class="w-full lg:w-1/4">
-                                <label for="message" class="tw-form-label">Message</label>
-                            </div>
-                            <div class="w-full lg:w-3/4">
-                                <textarea type="text" name="message" v-model="message" class="tw-form-control w-full" rows="10" placeholder="Enter Message"></textarea>
-                                <span v-if="errors.message" class="text-red-500 text-xs font-semibold">{{errors.message[0]}}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-body">
-                        <div class="flex items-center">
-                            <div class="w-6">
-                                <input type="checkbox" name="send_later" v-model="send_later" class="tw-form-control w-full" @click="enableDate($event)">
-                            </div>
-                            <div class="mx-1"> 
-                                <label for="subject" class="tw-form-label">Send Later</label>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-body" v-if="this.show == 'executed'">
-                        <div class="flex">
-                            <div class="w-full lg:w-1/4">
-                                <label for="executed_at" class="tw-form-label">Date Time</label>
-                            </div>
-                            <div class="w-full lg:w-3/4">
-                                <VueDatePicker
-                                  v-model="executed_at"
-                                  format="dd-MM-yyyy HH:mm:ss"
-                                  model-type="format"
-                                  :enable-time-picker="true"
-                                  :is-24="true"
-                                  :auto-apply="true"
-                                  input-class-name="w-full rounded"
-                                />
-                                <span v-if="errors.executed_at" class="text-red-500 text-xs font-semibold">{{errors.executed_at[0]}}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="my-6">
-                        <a href="#" class="btn btn-submit blue-bg text-white rounded px-3 py-1 mr-3 text-sm font-medium" @click="submit()">Send</a>
+
+                    <div class="gmodal-foot">
+                        <button type="button" class="gmodal-btn gmodal-btn--ghost" @click="closeModal()">Cancel</button>
+                        <button type="button" class="gmodal-btn gmodal-btn--primary" @click="submit()">
+                            <i class="fa-solid fa-paper-plane mr-2 text-xs"></i>
+                            {{ send_later ? 'Schedule Message' : 'Send Message' }}
+                        </button>
                     </div>
                 </div>
             </div>
@@ -156,28 +141,63 @@
 
          <div v-if="this.tab == 'shift'" class="modal modal-mask">
             <div class="modal-wrapper px-4">
-                <div class="modal-container w-full  max-w-md px-8 mx-auto">
-                    <div class="modal-header flex justify-between items-center">
-                        <h2>Shift Students</h2>
-                        <button id="close-button" class="modal-default-button text-2xl py-1"  @click="closeModal()">&times;</button>
+                <div class="modal-container gmodal w-full max-w-lg mx-auto">
+                    <div class="gmodal-head">
+                        <div class="gmodal-head-icon">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                        <div>
+                            <h2 class="gmodal-title">Shift Students</h2>
+                            <p class="gmodal-subtitle">Move {{ selectedUsersCount }} selected student(s) to another class</p>
+                        </div>
+                        <button type="button" class="gmodal-close" @click="closeModal()">&times;</button>
                     </div>
-                    <div class="modal-body">
-                        <div class="flex items-center">
-                            <div class="w-full lg:w-1/4"> 
-                                <label for="subject" class="tw-form-label">Select Standard</label>
-                            </div>
-                            <div class="my-2 w-full lg:w-3/4">
-                                 <select class="tw-form-control w-full" id="shift_std" v-model="shift_std" name="shift_std">
+
+                    <div class="gmodal-body">
+                        <div class="gmodal-alert">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <span>This is a rarely used, critical action — records for the current academic year are rewritten immediately.</span>
+                        </div>
+
+                        <div class="gmodal-field">
+                            <label for="shift_std" class="gmodal-label">Move to class</label>
+                            <select class="tw-form-control w-full" id="shift_std" v-model="shift_std" name="shift_std">
                                 <option value="" disabled>Select Class</option>
                                 <option v-for="standard in standardLinks" v-bind:value="standard.id">{{ standard.standard_section }}</option>
                             </select>
-                            <span v-if="errors.shift_std"><p class="text-red-500 text-xs font-semibold">{{errors.shift_std[0]}}</p></span>
-                            </div>
+                            <span v-if="errors.shift_std"><p class="text-red-500 text-xs font-semibold my-1">{{errors.shift_std[0]}}</p></span>
                         </div>
+
+                        <p class="gmodal-label">Before you continue, acknowledge each point</p>
+
+                        <label class="gmodal-check" :class="{ 'gmodal-check--on': shiftAcks.scope }">
+                            <input type="checkbox" v-model="shiftAcks.scope">
+                            <span>
+                                <span class="gmodal-check-title">Selection verified</span>
+                                <span class="gmodal-check-desc">The shift applies to every selected student, not only the ones visible on this page.</span>
+                            </span>
+                        </label>
+                        <label class="gmodal-check" :class="{ 'gmodal-check--on': shiftAcks.records }">
+                            <input type="checkbox" v-model="shiftAcks.records">
+                            <span>
+                                <span class="gmodal-check-title">Records follow the class</span>
+                                <span class="gmodal-check-desc">Each student's class for the current academic year changes immediately — attendance, exams and fee records follow the new class.</span>
+                            </span>
+                        </label>
+                        <label class="gmodal-check" :class="{ 'gmodal-check--on': shiftAcks.irreversible }">
+                            <input type="checkbox" v-model="shiftAcks.irreversible">
+                            <span>
+                                <span class="gmodal-check-title">No undo</span>
+                                <span class="gmodal-check-desc">A wrong shift can only be corrected by manually shifting the students back.</span>
+                            </span>
+                        </label>
                     </div>
-                    
-                    <div class="my-6">
-                        <a href="#" class="btn btn-submit blue-bg text-white rounded px-3 py-1 mr-3 text-sm font-medium" @click="shiftstudents()">Shift</a>
+
+                    <div class="gmodal-foot">
+                        <button type="button" class="gmodal-btn gmodal-btn--ghost" @click="closeModal()">Cancel</button>
+                        <button type="button" class="gmodal-btn gmodal-btn--primary" :disabled="!shiftReady" @click="shiftstudents()">
+                            Shift {{ selectedUsersCount }} Student(s)
+                        </button>
                     </div>
                 </div>
             </div>
@@ -290,115 +310,102 @@
             </div>
         </div>
         <div v-if="this.tab == 'group'" class="modal modal-mask">
-    <div class="modal-wrapper px-4">
-        <div class="modal-container w-full max-w-md px-8 mx-auto">
+    <div class="modal-wrapper px-4" @click.self="closeModal()">
+        <div class="modal-container gmodal w-full max-w-md mx-auto">
+            <div class="gmodal-head">
+                <div class="gmodal-head-icon gmodal-head-icon--green">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+                <div>
+                    <h2 class="gmodal-title">Add To Group</h2>
+                    <p class="gmodal-subtitle">Add {{ selectedUsersCount }} selected student(s) to a group</p>
+                </div>
+                <button type="button" class="gmodal-close" @click="closeModal()">&times;</button>
+            </div>
 
-            <div class="modal-header flex justify-between items-center">
-                <h2>Add Students To Group</h2>
+            <div class="gmodal-body">
+                <div class="gmodal-field">
+                    <label for="group_id" class="gmodal-label">Group</label>
+                    <select id="group_id" v-model="group_id" class="tw-form-control w-full">
+                        <option value="">&mdash; Choose a group &mdash;</option>
+                        <option
+                            v-for="group in groups"
+                            :key="group.id"
+                            :value="group.id"
+                        >
+                            {{ group.group_name ? group.group_name.replace(/\b\w/g, char => char.toUpperCase()) : '' }}
+                        </option>
+                    </select>
+                    <span v-if="errors.group_id"><p class="text-red-500 text-xs font-semibold my-1">{{ errors.group_id[0] }}</p></span>
+                    <span v-if="errors.selectedUsers"><p class="text-red-500 text-xs font-semibold my-1">{{ errors.selectedUsers[0] }}</p></span>
+                </div>
+            </div>
 
-                <button
-                    class="modal-default-button text-2xl py-1"
-                    @click="closeModal()"
-                >
-                    &times;
+            <div class="gmodal-foot">
+                <button type="button" class="gmodal-btn gmodal-btn--ghost" @click="closeModal()">Cancel</button>
+                <button type="button" class="gmodal-btn gmodal-btn--primary" :disabled="!group_id" @click="submitGroup()">
+                    <i class="fa-solid fa-layer-group mr-2 text-xs"></i>
+                    Add To Group
                 </button>
             </div>
-
-            <div class="modal-body">
-
-                <label class="tw-form-label">Select Group</label>
-
-                <select
-                    class="tw-form-control w-full"
-                    v-model="group_id"
-                >
-                    <option value="">Select Group</option>
-
-                    <option
-                        v-for="group in groups"
-                        :key="group.id"
-                        :value="group.id"
-                    >
-                        {{ group.group_name }}
-                    </option>
-
-                </select>
-
-                <span
-                    v-if="errors.group_id"
-                    class="text-red-500 text-xs font-semibold"
-                >
-                    {{ errors.group_id[0] }}
-                </span>
-
-                <span
-                    v-if="errors.selectedUsers"
-                    class="text-red-500 text-xs font-semibold block mt-2"
-                >
-                    {{ errors.selectedUsers[0] }}
-                </span>
-
-            </div>
-
-
-            <div class="my-6">
-                <a
-                    href="#"
-                    class="btn btn-submit blue-bg text-white rounded px-3 py-1 mr-3 text-sm font-medium"
-                    @click="submitGroup()"
-                >
-                    Update Group
-                </a>
-            </div>
-
         </div>
     </div>
 </div>
 <div v-if="this.tab == 'tag'" class="modal modal-mask">
-    <div class="modal-wrapper px-4">
-        <div class="modal-container w-full max-w-md px-8 mx-auto">
+    <div class="modal-wrapper px-4" @click.self="closeModal()">
+        <div class="modal-container gmodal w-full max-w-md mx-auto">
+            <div class="gmodal-head">
+                <div class="gmodal-head-icon gmodal-head-icon--green">
+                    <i class="fa-solid fa-tag"></i>
+                </div>
+                <div>
+                    <h2 class="gmodal-title">Add Tag</h2>
+                    <p class="gmodal-subtitle">Tag {{ selectedUsersCount }} selected student(s)</p>
+                </div>
+                <button type="button" class="gmodal-close" @click="closeModal()">&times;</button>
+            </div>
 
-            <div class="modal-header flex justify-between items-center">
-                <h2>Add Tag To Students</h2>
+            <div class="gmodal-body">
+                <div class="gmodal-field">
+                    <label class="gmodal-label">Existing tag</label>
+                    <select v-model="tag_name" class="tw-form-control w-full">
+                        <option value="">&mdash; Choose a tag &mdash;</option>
+                        <option v-for="tag in tags" :key="tag.id" :value="tag.tag_name">
+                            {{ tag.tag_name }}
+                        </option>
+                    </select>
+                </div>
 
-                <button
-                    class="modal-default-button text-2xl py-1"
-                    @click="closeModal()"
-                >
-                    &times;
+                <div class="gmodal-divider"><span>or</span></div>
+
+                <button type="button" class="gmodal-toggle" :class="{ 'gmodal-toggle--open': showNewTag }" @click="showNewTag = !showNewTag">
+                    <span><i class="fa-solid fa-plus mr-2"></i>Create a new tag</span>
+                    <i class="fa-solid fa-chevron-down gmodal-toggle-chevron"></i>
+                </button>
+
+                <transition name="slide-down">
+                    <div v-if="showNewTag" class="gmodal-field gmodal-field--inset">
+                        <label class="gmodal-label">Tag name</label>
+                        <input
+                            type="text"
+                            v-model="new_tag_name"
+                            placeholder="e.g. Needs Extra Support"
+                            class="tw-form-control w-full"
+                        />
+                    </div>
+                </transition>
+
+                <span v-if="errors.tag_name"><p class="text-red-500 text-xs font-semibold my-1">{{ errors.tag_name[0] }}</p></span>
+                <span v-if="errors.selectedUsers"><p class="text-red-500 text-xs font-semibold my-1">{{ errors.selectedUsers[0] }}</p></span>
+            </div>
+
+            <div class="gmodal-foot">
+                <button type="button" class="gmodal-btn gmodal-btn--ghost" @click="closeModal()">Cancel</button>
+                <button type="button" class="gmodal-btn gmodal-btn--primary" :disabled="!tag_name && !new_tag_name.trim()" @click="submitTag()">
+                    <i class="fa-solid fa-tag mr-2 text-xs"></i>
+                    Save Tag
                 </button>
             </div>
-
-            <div class="modal-body">
-
-                <label class="tw-form-label">Tag Name</label>
-
-                <input
-                    type="text"
-                    class="tw-form-control w-full"
-                    v-model="tag_name"
-                    placeholder="Enter Tag Name"
-                >
-
-                <span
-                    v-if="errors.tag_name"
-                    class="text-red-500 text-xs font-semibold"
-                >
-                    {{ errors.tag_name[0] }}
-                </span>
-
-            </div>
-
-            <div class="my-6">
-                <a
-                    href="#"
-                    class="btn btn-submit blue-bg text-white rounded px-3 py-1"
-                    @click="submitTag()"
-                >
-                    Save Tag
-                </a>
-            </div>
-
         </div>
     </div>
 </div>
@@ -407,7 +414,6 @@
 
 <script>
     import { bus } from "../../app";
-    import memberdetails from './Detail';
     import { VueDatePicker } from '@vuepic/vue-datepicker'
     import '@vuepic/vue-datepicker/dist/main.css'
 
@@ -416,7 +422,6 @@
 
         components:
         {
-            memberdetails,
             VueDatePicker,
         },
         data(){
@@ -448,10 +453,14 @@
                 checkedNames:[],
                 standardLinks:[],
                 shift_std:'',
+                shiftAcks: { scope: false, records: false, irreversible: false },
                 isFeeEnabled: window.AppConfig?.gfee_enabled ?? false,
                 groups: [],
                 group_id: '',
                 tag_name: '',
+                tags: [],
+                new_tag_name: '',
+                showNewTag: false,
             }
         },
 
@@ -477,14 +486,22 @@
             filteredNames () 
             {
                 let users = this.users
-                if (this.selectedLetter) 
+                if (this.selectedLetter)
                 {
-                    users = users.filter((name) => {
-                        let firstLetter = name.charAt(0).toUpperCase()
+                    // users are objects from /admin/students/find, not name
+                    // strings -- calling charAt on the object throws and
+                    // freezes the whole component render.
+                    users = users.filter((user) => {
+                        let firstLetter = (user.firstname || '').charAt(0).toUpperCase()
                         return firstLetter === this.selectedLetter
                     })
                 }
                 return users
+            },
+
+            shiftReady ()
+            {
+                return this.shiftAcks.scope && this.shiftAcks.records && this.shiftAcks.irreversible
             }
         },
 
@@ -527,13 +544,6 @@
                 this.standardLink_id = standardLink_id;
             },
 
-            enableform(val)
-            {
-                this.success=null;
-                $('#show-detail').removeClass('hide-menu').addClass('block');
-                bus.emit("dataMemberName", val);
-            },
-            
             sortMembers(name)
             {
                 this.selectedLetter= name; 
@@ -637,18 +647,64 @@
                 }
                 if(this.selectedUsersCount > 0)
                 {
-                    alert(value);
+
                     this.tab = value;
 
+                    if(value == 'shift')
+                    {
+                        // acknowledgments must be re-checked on every open
+                        this.shiftAcks = { scope: false, records: false, irreversible: false };
+                    }
                     if(value == 'group')
                     {
                         this.getGroups();
+                    }
+                    if(value == 'tag')
+                    {
+                        this.getTags();
                     }
                 }
                 else
                 {
                   alert("Select Students")
                 }
+            },
+            getTags()
+            {
+                axios.get('/admin/student-tags')
+                .then(response => {
+                    this.tags = response.data.tags;
+                })
+                .catch(error => {
+                    console.log('ERROR', error.response);
+                });
+            },
+            submitTag()
+            {
+                this.errors = [];
+                this.success = null;
+
+                const name = this.new_tag_name.trim() || this.tag_name;
+
+                if (!name) {
+                    this.errors = { tag_name: ["Please select or enter a tag name."] };
+                    return;
+                }
+
+                axios.post('/admin/tags/add-students', {
+                    tag_name: name,
+                    selectedUsers: this.selectedUsers,
+                }).then(response => {
+
+                    this.success = response.data.message;
+                    this.tab = 0;
+                    window.location.reload();
+
+                }).catch(error => {
+
+                    this.errors = error.response.data.errors;
+
+                });
             },
             getGroups()
             {
@@ -687,9 +743,13 @@
 
             shiftstudents()
             {
+                // Shifting rewrites academic records with no undo -- require
+                // every acknowledgment even if the disabled button is bypassed.
+                if (!this.shiftReady) { return; }
+
                 this.errors=[];
                 this.success=null;
-                
+
                 axios.post('/admin/student/shift',{
                   //selected:this.selected, 
                   selectedUsers:this.selectedUsers,
@@ -789,30 +849,14 @@
 
                 });
             },
-            submitTag()
-            {
-                this.errors = [];
-                this.success = null;
-
-                axios.post('/admin/tags/add-students', {
-                    tag_name: this.tag_name,
-                    selectedUsers: this.selectedUsers,
-                }).then(response => {
-
-                    this.success = response.data.message;
-                    this.tab = 0;
-                    window.location.reload();
-
-                }).catch(error => {
-
-                    this.errors = error.response.data.errors;
-
-                });
-            },
 
             closeModal()
             {
                 this.tab = 0;
+                this.tag_name = '';
+                this.new_tag_name = '';
+                this.showNewTag = false;
+                this.shiftAcks = { scope: false, records: false, irreversible: false };
             },
 
             addNotify(e)
@@ -903,6 +947,35 @@
 </script>
 
 <style scoped>
+  .bulk-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.375rem 0.9rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #fff;
+    border-radius: 0.375rem;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  .bulk-action-btn--green {
+    background-color: #00c982;
+  }
+
+  .bulk-action-btn--green:hover {
+    background-color: #00b374;
+  }
+
+  .bulk-action-btn--blue {
+    background-color: #3492e2;
+  }
+
+  .bulk-action-btn--blue:hover {
+    background-color: #2c7dc4;
+  }
+
   .modal-mask {
     position: fixed;
     z-index: 9998;
@@ -972,4 +1045,316 @@
   {
     color:red;
   }
+  .modal-mask {
+    position: fixed;
+    z-index: 9998;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    transition: opacity 0.2s ease;
+}
+
+.modal-wrapper {
+    margin: auto;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.modal-container {
+    animation: modal-pop 0.2s ease-out;
+}
+
+@keyframes modal-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.96) translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+.slide-down-enter-active,
+.slide-down-leave-active {
+  transition: all 0.2s ease;
+  overflow: hidden;
+}
+.slide-down-enter-from,
+.slide-down-leave-to {
+  opacity: 0;
+  max-height: 0;
+}
+.slide-down-enter-to,
+.slide-down-leave-from {
+  opacity: 1;
+  max-height: 100px;
+}
+
+/* --- gmodal: header / body / footer modal layout (Shift Students) --- */
+/* Overrides .modal-container's fixed height + flat padding, so it must
+   stay below that rule in this style block. */
+.gmodal {
+    padding: 0;
+    height: auto;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+
+.gmodal-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.gmodal-head-icon {
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 9999px;
+    background: #fef3c7;
+    color: #b45309;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+}
+
+.gmodal-head-icon--blue {
+    background: #dbeafe;
+    color: #1d6fb8;
+}
+
+.gmodal-head-icon--green {
+    background: #d1fae5;
+    color: #047857;
+}
+
+.gmodal-title {
+    margin: 0;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #1f2937;
+    line-height: 1.3;
+}
+
+.gmodal-subtitle {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #6b7280;
+}
+
+.gmodal-close {
+    margin-left: auto;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9999px;
+    font-size: 1.25rem;
+    line-height: 1;
+    color: #6b7280;
+    background: transparent;
+}
+
+.gmodal-close:hover {
+    background: #f3f4f6;
+    color: #111827;
+}
+
+.gmodal-body {
+    padding: 1.25rem 1.5rem;
+    overflow-y: auto;
+}
+
+.gmodal-alert {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    color: #92400e;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    border-radius: 0.375rem;
+    padding: 0.625rem 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.gmodal-alert i {
+    margin-top: 0.15rem;
+}
+
+.gmodal-field {
+    margin-bottom: 1.25rem;
+}
+
+.gmodal-field--inset {
+    margin: 0.5rem 0 0.25rem;
+    padding: 0.75rem;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.375rem;
+}
+
+.gmodal-divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1rem 0;
+}
+
+.gmodal-divider::before,
+.gmodal-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #e5e7eb;
+}
+
+.gmodal-divider span {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #9ca3af;
+}
+
+.gmodal-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #4b5563;
+    background: #fff;
+    border: 1px dashed #d1d5db;
+    border-radius: 0.375rem;
+    cursor: pointer;
+    transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+
+.gmodal-toggle:hover {
+    border-color: #00c982;
+    background: #f0fdf7;
+    color: #047857;
+}
+
+.gmodal-toggle-chevron {
+    font-size: 0.7rem;
+    transition: transform .15s ease;
+}
+
+.gmodal-toggle--open .gmodal-toggle-chevron {
+    transform: rotate(180deg);
+}
+
+.gmodal-label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #6b7280;
+    margin: 0 0 0.5rem;
+}
+
+.gmodal-check {
+    display: flex;
+    gap: 0.625rem;
+    align-items: flex-start;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.375rem;
+    padding: 0.625rem 0.75rem;
+    margin-bottom: 0.5rem;
+    cursor: pointer;
+    transition: border-color .15s ease, background-color .15s ease;
+}
+
+.gmodal-check:hover {
+    border-color: #9ca3af;
+}
+
+.gmodal-check--on {
+    border-color: #00c982;
+    background: #f0fdf7;
+}
+
+.gmodal-check input {
+    margin-top: 0.2rem;
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    accent-color: #00c982;
+}
+
+.gmodal-check-title {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.gmodal-check-desc {
+    display: block;
+    font-size: 0.75rem;
+    color: #6b7280;
+    line-height: 1.45;
+}
+
+.gmodal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.875rem 1.5rem;
+    background: #f9fafb;
+    border-top: 1px solid #e5e7eb;
+}
+
+.gmodal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 1.1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    border-radius: 0.375rem;
+    transition: background-color .15s ease;
+}
+
+.gmodal-btn--ghost {
+    background: #fff;
+    color: #374151;
+    border: 1px solid #d1d5db;
+}
+
+.gmodal-btn--ghost:hover {
+    background: #f3f4f6;
+}
+
+.gmodal-btn--primary {
+    background: #3492e2;
+    color: #fff;
+    border: 1px solid transparent;
+}
+
+.gmodal-btn--primary:hover:not(:disabled) {
+    background: #2c7dc4;
+}
+
+.gmodal-btn--primary:disabled {
+    background: #9ca3af;
+    cursor: not-allowed;
+    opacity: .7;
+}
 </style>

@@ -12,10 +12,8 @@
             </h1>
          </div>
       </div>
-      <div class="bg-white shadow px-3 py-2">
       @include('partials.message')
-      <edit-discipline url="{{ url('/') }}" id="{{ $discipline->id }}"></edit-discipline>
-      </div>
+      @livewire('admin.discipline.discipline-form', ['id' => $discipline->id])
    </div>
 @endsection
 

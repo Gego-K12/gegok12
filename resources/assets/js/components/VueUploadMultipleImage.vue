@@ -239,7 +239,7 @@ export default {
             this.images.push({name: file.name, path: dataURI, highlight: 0, default: 0})
           }
           this.$emit('upload-success', formData, this.images.length - 1, this.images)
-          bus.$emit('limit-exceeded',count);
+          bus.emit('limit-exceeded',count);
         }
       }
       reader.readAsDataURL(file)
@@ -344,7 +344,7 @@ export default {
     },
     isValidNumberOfImages(amount) {
       if (amount > this.maxImage) {
-        bus.$emit('limit-exceeded', amount)
+        bus.emit('limit-exceeded', amount)
         
         return false
       } else {

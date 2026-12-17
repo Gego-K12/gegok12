@@ -39,6 +39,11 @@ mix.js("resources/assets/js/app.js", "public/js")
     .extract()
     .sass("resources/assets/sass/app.scss", "public/css");
 
+// Standalone FullCalendar bundle for the Livewire admin Events page, which
+// loads it with mix('js/calendar.js') after app.js. Its node_modules land in
+// the shared vendor.js through extract() above.
+mix.js("resources/assets/js/calendar.js", "public/js");
+
 // Font Awesome is linked directly from the layout <head> (not imported via
 // app.js) so icons render on first paint instead of popping in after the JS
 // bundle executes and injects the styles.

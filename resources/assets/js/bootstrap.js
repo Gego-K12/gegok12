@@ -49,14 +49,28 @@ if (token) {
 
 import Echo from "laravel-echo";
 
+// Stays a global: add-on views call `new Pusher(...)` directly.
 window.Pusher = require("pusher-js");
 
-window.Echo = new Echo({
-    broadcaster: "pusher",
-    key: process.env.MIX_PUSHER_APP_KEY,
-    cluster: process.env.MIX_PUSHER_APP_CLUSTER,
-    forceTLS: true
-});
+// Mix fills MIX_PUSHER_APP_KEY in at build time from .env. pusher-js throws
+// on a missing key, which stopped app.js before any Vue component mounted.
+// Without a key, use Echo's no-op "null" broadcaster instead: window.Echo
+// keeps its whole channel API for core and add-ons, and nothing connects to
+// Pusher. Its interceptors stay off so requests carry no fake X-Socket-ID
+// (the Pusher PHP SDK rejects one on ->toOthers() broadcasts). Live updates
+// need assets built with the site's own key.
+const pusherKey = process.env.MIX_PUSHER_APP_KEY;
+
+window.Echo = new Echo(
+    pusherKey
+        ? {
+              broadcaster: "pusher",
+              key: pusherKey,
+              cluster: process.env.MIX_PUSHER_APP_CLUSTER,
+              forceTLS: true,
+          }
+        : { broadcaster: "null", withoutInterceptors: true }
+);
 
 // window.Echo = new Echo({
 //     broadcaster: "pusher",

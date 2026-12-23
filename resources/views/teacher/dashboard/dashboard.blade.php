@@ -26,7 +26,7 @@
                                     <p>{{ ucwords($noticeboard->type) }}</p>
                                 </div>
                                 <div class="my-1">
-                                    <p class="text-sm text-gray-900 font-semibold">{!! $noticeboard->description !!}</p>
+                                    <p class="text-sm text-gray-900 font-semibold">{!! \Purify::clean($noticeboard->description) !!}</p>
                                 </div>
                                 <div class="text-sm my-1">
                                     <p class="text-gray-500">

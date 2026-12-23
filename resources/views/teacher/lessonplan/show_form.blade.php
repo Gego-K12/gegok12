@@ -26,7 +26,7 @@
       </tr>
       <tr class="border-b-2">
          <td class="py-3 px-2 w-1/5">Objective  :  </td>
-         <td class="py-3 px-2">{!! $lessonplan->objective !!}</td>
+         <td class="py-3 px-2">{!! \Purify::clean($lessonplan->objective) !!}</td>
       </tr> 
       <tr class="border-b-2">
          <td class="py-3 px-2 w-1/5">Duration : </td>
@@ -34,19 +34,19 @@
       </tr>
       <tr class="border-b-2">
          <td class="py-3 px-2 w-1/5">Materials Required   : </td>
-         <td class="py-3 px-2">{!! $lessonplan->materials_required !!}</td>
+         <td class="py-3 px-2">{!! \Purify::clean($lessonplan->materials_required) !!}</td>
       </tr>
       <tr class="border-b-2">
          <td class="py-3 px-2 w-1/5">Introduction  :  </td>
-         <td class="py-3 px-2">{!! $lessonplan->introduction !!}</td>
+         <td class="py-3 px-2">{!! \Purify::clean($lessonplan->introduction) !!}</td>
       </tr>
       <tr class="border-b-2">
          <td class="py-3 px-2 w-1/5">Procedure  :  </td>
-         <td class="py-3 px-2">{!! $lessonplan->procedure !!}</td>
+         <td class="py-3 px-2">{!! \Purify::clean($lessonplan->procedure) !!}</td>
       </tr> 
       <tr class="border-b-2">
          <td class="py-3 px-2 w-1/5">Conclusion : </td>
-         <td class="py-3 px-2">{!! $lessonplan->conclusion !!}</td>
+         <td class="py-3 px-2">{!! \Purify::clean($lessonplan->conclusion) !!}</td>
       </tr>
       <tr class="border-b-2">
          <td class="py-3 px-2 w-1/5">Assessment   : </td>

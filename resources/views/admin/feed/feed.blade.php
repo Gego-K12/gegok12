@@ -65,7 +65,7 @@
                                         @endif
                                     @endif
                                     <div>
-                                        <p class="py-3 font-semibold">{!! htmlspecialchars_decode(nl2br(e($feed->description))) !!}</p>
+                                        <p class="py-3 font-semibold">{!! \Purify::clean(nl2br((string) $feed->description)) !!}</p>
                                     </div>
                                 </div>
                                 <div> 

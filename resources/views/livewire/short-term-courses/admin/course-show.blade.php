@@ -93,7 +93,7 @@
                     </div>
                     <div class="col-span-2">
                         <dt class="text-xs text-gray-500">Description</dt>
-                        <dd class="prose prose-sm max-w-none">{!! $course->description ?: '—' !!}</dd>
+                        <dd class="prose prose-sm max-w-none">{!! $course->description ? \Purify::clean($course->description) : '—' !!}</dd>
                     </div>
                     <div>
                         <dt class="text-xs text-gray-500">Created By</dt>

@@ -33,7 +33,7 @@
 		    </tr>
 		    <tr class="border-b-2">
 		        <td class="py-3 px-2 w-1/5">Objective  :  </td>
-		        <td class="py-3 px-2">{!! $objective !!}</td>
+		        <td class="py-3 px-2">{!! \Purify::clean($objective) !!}</td>
 		    </tr> 
 		    <tr class="border-b-2">
 		        <td class="py-3 px-2 w-1/5">Duration : </td>
@@ -41,19 +41,19 @@
 		    </tr>
 		    <tr class="border-b-2">
 		        <td class="py-3 px-2 w-1/5">Materials Required   : </td>
-		        <td class="py-3 px-2">{!! $materials_required !!}</td>
+		        <td class="py-3 px-2">{!! \Purify::clean($materials_required) !!}</td>
 		    </tr>
 		    <tr class="border-b-2">
 		        <td class="py-3 px-2 w-1/5">Introduction  :  </td>
-		        <td class="py-3 px-2">{!! $introduction !!}</td>
+		        <td class="py-3 px-2">{!! \Purify::clean($introduction) !!}</td>
 		    </tr>
 		    <tr class="border-b-2">
 		        <td class="py-3 px-2 w-1/5">Procedure  :  </td>
-		        <td class="py-3 px-2">{!! $procedure !!}</td>
+		        <td class="py-3 px-2">{!! \Purify::clean($procedure) !!}</td>
 		    </tr> 
 		    <tr class="border-b-2">
 		        <td class="py-3 px-2 w-1/5">Conclusion : </td>
-		        <td class="py-3 px-2">{!! $conclusion !!}</td>
+		        <td class="py-3 px-2">{!! \Purify::clean($conclusion) !!}</td>
 		    </tr>
 		    <tr class="border-b-2">
 		        <td class="py-3 px-2 w-1/5">Assessment   : </td>
